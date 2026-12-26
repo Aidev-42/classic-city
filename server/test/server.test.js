@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
-import { checkPlayer, checkBlocks, link } from '../rules.js';
+import { checkPlayer, checkBlocks, link, mostIncome, mostPeople } from '../rules.js';
 import { race, grid, TRACK, WAIT, week } from '../race.js';
 import { credit, like, likes, orderMsg, orderOf, visited, whileAway, DAY } from '../together.js';
 import { watch, page, badge } from '../watch.js';
@@ -434,4 +434,46 @@ test('the record of the chain: one failure is bad luck, three in a row are down'
   assert.doesNotMatch(badge(j), /early/);
   w.note(true, { slot: 91, hash: 'x', ms: 1 }, t + 31 * 24 * H);
   assert.equal(Object.keys(w.S.hours).length, 1, 'older than 30 days is forgotten');
+});
+test('nobody earns faster than a city can: many small steps are counted together', () => {
+  const now = NOW,
+    b = [
+      ['house', 1, 2, 3],
+      ['rows', 2, 2, 2],
+    ],
+    at = (hold, t, o = {}) => ({ ...p(3), b, hold, at: t, ...o }),
+    all = { a: at(100, now) },
+    book = {};
+  // a script that adds a little every half second
+  let hold = 100,
+    n = 0,
+    t = now;
+  for (; n < 2000; n++) {
+    t += 500;
+    const e = checkPlayer('a', at(hold + 50, t), all, t, book);
+    if (e) {
+      assert.equal(e, 'balance grew too fast');
+      break;
+    }
+    hold += 50;
+    all.a = at(hold, t);
+  }
+  assert.ok(hold <= 100 + 2600, 'it stops after what fits at once: ' + hold);
+  // a refused step costs nothing, and time heals it
+  assert.equal(checkPlayer('a', at(hold + 50, t + 60_000), all, t + 60_000, book), '');
+  assert.ok(mostIncome(b, 0) > 80 && mostIncome(b, 0) < 260, String(mostIncome(b, 0)));
+  assert.ok(mostIncome(b, 20_000) < mostIncome(b, 0) / 2, 'a full purse gets less support');
+  // eight hours without a connection
+  assert.equal(checkPlayer('a', at(hold + 9000, t + 8 * 3_600_000), all, t + 8 * 3_600_000, { ...book }), '');
+  assert.match(checkPlayer('a', at(hold + 3e5, t + 8 * 3_600_000), all, t + 8 * 3_600_000, { ...book }), /too fast/);
+});
+test('people, buildings and the supply have to add up', () => {
+  const b = [['house', 1, 2, 1]],
+    all = { a: { ...p(3), b, hold: 100, at: NOW }, b: { ...p(3), k: 9, hold: 9_999_000, at: NOW } };
+  assert.equal(mostPeople(b), 8);
+  assert.match(checkPlayer('a', { ...p(3), b, pop: 40 }, all, NOW + 5000), /more people/);
+  assert.equal(checkPlayer('a', { ...p(3), b, pop: 8, hold: 100 }, all, NOW + 5000), '');
+  assert.match(checkPlayer('a', { ...p(3), b, hold: 1500 }, all, NOW + 5000), /not that much SOLC/);
+  const many = Array.from({ length: 60 }, (_, i) => ['tower', i % 20, (i / 20) | 0, 4]);
+  assert.match(checkPlayer('a', { ...p(3), b: many }, all, NOW + 5000), /buildings do not fit/);
 });

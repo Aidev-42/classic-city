@@ -42,6 +42,7 @@ function hud(dt) {
   }
   for (const i of ['bB', 'cB', 'rB', 'hB', 'tB', 'togB']) $(i).classList.toggle('hot', g.btn === i && !place1);
   $('act').classList.toggle('hot', !!g.act);
+  $('moB').classList.toggle('hot', (g.btn === 'cB' || g.btn === 'tB') && !place1);
   for (const k in RES) {
     const e = $('r_' + k),
       v = Math.floor(G.res[k]);
@@ -57,6 +58,9 @@ function hud(dt) {
     const h = home();
     drawStats();
     drawDay();
+    drawNext();
+    drawVisit();
+    drawClock();
     if (TIP.e && !TIP.e.isConnected) tipHide();
     else if (TIP.e && !TIP.until) tipShow(TIP.e, TIP.k);
     $('cB').hidden = !has('workshop');
@@ -66,22 +70,11 @@ function hud(dt) {
     // a new player sees the goal and nothing else until the first house stands
     $('hud').classList.toggle('new', G.step < 3 && G.b.length < 2);
     $('talk').hidden = !N.room || !!place1 || W < 821;
-    $('like').hidden = !guest || !window.__server || !N.ready || !!IN;
-    if (guest) {
-      const n = likesOf(N.all.get(guest.id)),
-        v = votedFor(guest.id);
-      put($('like'), `${v ? 'You voted for this city' : 'Vote for this city'}${n ? ` · ${n}` : ''}`);
-      $('like').disabled = v;
-    }
     put($('togN'), N.lobby.length > 1 ? `${N.lobby.length} online` : N.db ? 'Shared world' : 'Solo');
     const L = wbLeft(),
       m = Math.ceil((WBP - (Date.now() % WBP)) / 60000);
     put($('ev'), L > 0 && G.wb !== wbNow() ? 'Cluster restart on Genesis now' : `Cluster restart in ${m} min`);
     $('ev').hidden = G.step < 12 || !!place1 || m > 5 || (wait > 0 && W < 821);
-    put($('poS'), `Slot ${liveNow() ? '' : '≈'}${wSlot().toLocaleString('en')}`);
-    put($('poE'), `Day ${wDay()} · ${isNight() ? 'night' : 'day'}`);
-    put($('poH'), w2h(ph).slice(0, 14));
-    $('poR').style.background = `conic-gradient(var(--ok) ${phase() * 360}deg,#29463a 0)`;
   }
   put($('dash').firstChild, G.ride ? 'Boost' : swims() ? 'Swim' : P.air > 0.12 ? 'Roll' : 'Jump');
   const small = g.small;

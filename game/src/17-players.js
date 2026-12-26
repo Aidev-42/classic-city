@@ -306,7 +306,7 @@ async function netStart() {
   N.db = db;
   if (room) {
     N.room = room;
-    const pr = () => room.presence({ b: HERE.k, n: G.name, u: N.uid }).catch(() => {});
+    const pr = () => room.presence({ b: HERE.k, n: G.name, u: N.uid, d: doing() }).catch(() => {});
     N.pr = pr;
     pr();
     room.onPeers(
@@ -401,6 +401,7 @@ function settle() {
       if (n > 0) {
         c[k] = g[k];
         G.res[k] += n;
+        logged(k, n, `from ${p.n}`);
         got += (got ? ', ' : '') + `${n} ${RES[k].n}`;
       }
     }
@@ -585,7 +586,8 @@ function drawPeers(dt) {
     }
     const nm = noLinks(str(d.n, 16)) || 'Player',
       lv = num(d.lv, 1, 999) | 0;
-    put(a.el, `${nm} · ${lv}`);
+    const cr = crewOf(N.all.get(p.by || d.u)?.in);
+    put(a.el, `${nm} · ${lv}${cr ? ` · ${cr.n}` : ''}`);
     a.el.style.color = d.c >= 0 ? NE[num(d.c, 0, 3) | 0] : '';
     place(a.el, a.p, rd === 'ship' ? 5.5 : 3.1);
     const s = d.s;

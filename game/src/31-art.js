@@ -18,6 +18,7 @@ function collect(p) {
   const e = p.ed;
   if (!e || G.co[p.id]?.t === e.t || copies(p.id, e.t) >= EDN || G.res.solc < e.p) return;
   G.res.solc -= e.p;
+  logged('solc', -e.p, `for "${e.n}"`);
   const g = G.gift[p.id] || (G.gift[p.id] = {});
   g.solc = (g.solc || 0) + e.p * 0.95;
   G.co[p.id] = { t: e.t, im: e.im, n: e.n, by: p.n };
@@ -107,6 +108,7 @@ function step(dt) {
   while (G.step <= LAST && STEPS[G.step][0]()) {
     G.step++;
     if (G.step > 1) sfx.coin(5);
+    opened(G.step);
   }
   askTick(dt);
   coffee -= dt;
@@ -238,12 +240,15 @@ function step(dt) {
         }
         n.hp[0]--;
         n.t[0] = 0.1;
-        gain1(k, (k === 'wood' && G.tools.axe) || (k === 'stone' && G.tools.pick) ? 2 : 1);
+        gain1(k, (k === 'wood' && G.tools.axe) || (k === 'stone' && G.tools.pick) ? 2 : 1, FROM[k]);
+        sfx.blow(k);
+        gatherT = t;
         burst(V(n.x, n.y + 1.2, n.z), 5, [RES[k].k, '#fff'], 4.5);
         if (n.hp[0] <= 0) {
           n.back = 70;
           burst(V(n.x, n.y + 1.4, n.z), n.kind === 'tree' ? 6 : 16, [RES[k].k, n.kind === 'tree' ? '#5fb350' : '#fff'], 7);
           broken(n);
+          sfx.fall();
           shake = Math.max(shake, 0.12);
         }
         plot(n);
@@ -292,7 +297,7 @@ function step(dt) {
       c.p.z += (P.p.z - c.p.z) * k;
     }
     if (d < 1) {
-      gain1('solc', 1);
+      gain1('solc', 1, 'found on the ground');
       coins.splice(i, 1);
     }
   }
@@ -307,7 +312,7 @@ function step(dt) {
           b.st -= x;
           G.earned += x;
           tick('earn', x);
-          gain1('solc', x);
+          gain1('solc', x, 'from your buildings');
           const j = fxN++ % FX;
           fx[j] = { p: V(b.x, b.y + 2.6, b.z), v: V((P.p.x - b.x) * 2, 6, (P.p.z - b.z) * 2), l: 0.5, r: 0 };
           fxI.setColorAt(j, col.set(YE).multiplyScalar(1.6));
@@ -324,7 +329,7 @@ function step(dt) {
   if (home() && G.step >= 17 && !G.bridge && Math.hypot(P.p.x - 35.5, P.p.z) < 2.6) {
     const c = { wood: 30, stone: 30, solc: 20 };
     if (!lack(c)) {
-      pay(c);
+      pay(c, 'for the bridge');
       G.bridge = 1;
       bridge(true);
       entry('build bridge');
@@ -352,7 +357,7 @@ function step(dt) {
   for (const p of POI)
     if (!G.poi.includes(p.id) && Math.hypot(p.x - P.p.x, p.z - P.p.z) < 10) {
       G.poi.push(p.id);
-      const pg = grant(25);
+      const pg = grant(25, 'for a discovery');
       xp(40);
       burst(P.p.clone().add(V(0, 2, 0)), 40, [YE, PK, CY, GR], 10);
       sfx.build();
@@ -378,6 +383,9 @@ function tail1x(dt) {
   awayTick(dt);
   nameTick(dt);
   lessonTick(dt);
+  goalTick(dt);
+  didTick(dt);
+  runTick(dt);
   visitTick(dt);
   if ((sT -= dt) <= 0) {
     sT = 1;

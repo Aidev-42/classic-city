@@ -34,6 +34,7 @@ function tradeCoin(c, x) {
     if (G.res.solc < x) return;
     const o = buyCoin(c, x);
     G.res.solc -= x;
+    logged('solc', -x, `for ${c.n} coins`);
     t[0] += x;
     t[1] -= o;
     entry(`buy ${c.n} for ${x}`);
@@ -44,7 +45,7 @@ function tradeCoin(c, x) {
     if (!(n > 0 && o > 0)) return;
     t[0] -= o;
     t[1] += n;
-    gain1('solc', o);
+    gain1('solc', o, `for ${c.n} coins you sold`);
     entry(`sell ${c.n} for ${o.toFixed(2)}`);
     tick('trade', 10);
   }
@@ -61,6 +62,7 @@ function mintCoin(n) {
   if (coinsAll().some(c => c.n === n)) return say('Taken', 'A coin with this name is already on the market.');
   if (G.tk || G.res.solc < 100) return;
   G.res.solc -= 100;
+  logged('solc', -100, `to launch ${n}`);
   G.tk = { n, t: Date.now(), s: 100 };
   launchT = 69;
   entry(`launch coin ${n}`);

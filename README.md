@@ -26,9 +26,9 @@ This is an unofficial fan project. SOLC inside the game is play money.
 
 Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a phone, use the stick and the green button. Six short lessons explain the start, and **How to play** under **Your city** shows them again. A green arrow always points at your next goal. A red one points at a node that went dark: stand next to it and it starts again.
 
-**Space** jumps. Press it again in the air to roll. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **Chat**, together with quick messages. You can swim, but without a bridge the river is too strong to cross.
+**Space** jumps. Press it again in the air to roll. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **More, Chat**, together with quick messages. You can swim, but without a bridge the river is too strong to cross.
 
-Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city.
+Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city, **J** opens your goals and **O** the settings for sound and picture. On a phone these are under **More**.
 
 | | |
 | --- | --- |
@@ -57,7 +57,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 ## Good to know
 
-- **Do not give the game's SOLC real value.** The server refuses impossible moves, but the economy runs in each player's browser. A cheater can stay under the limits and earn faster than an honest player.
+- **Do not give the game's SOLC real value.** The server refuses impossible moves, but the economy runs in each player's browser. The server knows for every city how much it could have earned, built and given away since the last time, and refuses more. A cheater can still stay just under that limit and earn faster than an honest player.
 - Your city belongs to a key in your browser. Make a recovery code under **Your city**: it brings the city back on another device, or after you clear the browser.
 - When Solana Classic does not answer, the game counts slots by itself and catches up later.
 - Seals and the notary were tested on a local chain with Agave 3.0.14, not yet on Solana Classic itself. By default the server writes nothing to any chain.
@@ -66,7 +66,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 | Folder | What is in it |
 | --- | --- |
-| `game/src` | The game, in 53 files that are joined in order |
+| `game/src` | The game, in 69 files that are joined in order |
 | `game/client` | Connection to the server and to wallets |
 | `game/build.mjs` | Makes the playable version |
 | `server` | Web server, rules, saving, Solana Classic |

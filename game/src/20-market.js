@@ -37,7 +37,8 @@ function trade(k, n) {
     const o = sellFor(k, n);
     G.fv[k] = (G.fv[k] || 0) + o * lawV('fee');
     G.res[k] -= n;
-    gain1('solc', o);
+    gain1('solc', o, `for ${n} ${k} in Trade`);
+    logged(k, -n, 'sold in Trade');
     G.mk[k] = [e[0] - o, e[1] + n, now];
     tick('trade', n);
     entry(`sell ${n} ${k} for ${o.toFixed(2)}`);
@@ -46,7 +47,8 @@ function trade(k, n) {
     if (!(G.res.solc >= c)) return;
     G.fv[k] = (G.fv[k] || 0) + c * lawV('fee');
     G.res.solc -= c;
-    gain1(k, -n);
+    logged('solc', -c, `for ${-n} ${k} in Trade`);
+    gain1(k, -n, 'bought in Trade');
     G.mk[k] = [e[0] + c, e[1] + n, now];
     tick('trade', -n);
     entry(`buy ${-n} ${k} for ${c.toFixed(2)}`);

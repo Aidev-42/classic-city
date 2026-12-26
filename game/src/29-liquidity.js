@@ -20,6 +20,7 @@ function lpTick() {
       G.lf[k] = f;
       if (x > 0) {
         G.res.solc += x;
+        logged('solc', x, 'fees from the market pool');
         G.total += x;
         G.le = (G.le || 0) + x;
       }
@@ -33,6 +34,8 @@ function lend(k, n) {
   lpTick();
   G.res[k] -= n;
   G.res.solc -= c;
+  logged(k, -n, 'lent to the market');
+  logged('solc', -c, 'lent to the market');
   G.lp[k] = [a[0] + c, a[1] + n];
   entry(`lend ${n} ${k} and ${c.toFixed(1)}`);
   xp(15);
@@ -53,6 +56,8 @@ function unlend(k) {
   delete G.lp[k];
   G.mk[k] = [Math.max(-2e4, Math.min(2e4, e[0] + a[0] - o)), Math.max(-2e4, Math.min(2e4, e[1] + a[1] - g)), Date.now()];
   G.res.solc += o;
+  logged(k, g, 'back from the market');
+  logged('solc', o, 'back from the market');
   G.res[k] += g;
   entry(`take back ${g.toFixed(1)} ${k} and ${o.toFixed(1)}`);
   sfx.coin(4);

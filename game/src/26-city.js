@@ -13,11 +13,12 @@ const flow = () => fl,
   askRate = () => aided(city.pop) * aid(holdings()) * EC.basic * perkAll() + (has('faucet') ? 0.1 : 0),
   rawRate = () => askRate() * 60;
 /* money from the reserve: thin purses get all of it, full ones less */
-const grant = n => {
+const grant = (n, why = 'from the reserve') => {
   const g = Math.round(n * (0.25 + 0.75 * aid(holdings())) * 10) / 10;
   G.res.solc += g;
   G.total += g;
   X.grant += g;
+  logged('solc', g, why);
   return g;
 };
 /* what you spend on buildings and tools pays the builders, who live in your city */
@@ -132,6 +133,7 @@ function economy(dt) {
     due -= a;
     const c = Math.min(due, Math.max(0, G.res.solc));
     G.res.solc -= c;
+    RUN.pay += c;
     due -= c;
     G.hh += full - due;
     X.wages += full - due;
@@ -143,7 +145,10 @@ function economy(dt) {
       a = Math.min(due, b.st),
       c = Math.min(due - a, Math.max(0, G.res.solc - 5));
     b.st -= a;
-    if (c > 0) G.res.solc -= c;
+    if (c > 0) {
+      G.res.solc -= c;
+      RUN.pay += c;
+    }
     const x = a + Math.max(0, c);
     G.hh += x * 0.5;
     X.upkeep += x;
@@ -172,7 +177,10 @@ function economy(dt) {
           }
           G.res[u] -= w;
         }
-      if (G.res[k] < lim) G.res[k] += n;
+      if (G.res[k] < lim) {
+        G.res[k] += n;
+        RUN.make[k] = (RUN.make[k] || 0) + n;
+      }
     }
   }
   const wl = G.b.filter(b => b.id === 'wallet' && done(b));

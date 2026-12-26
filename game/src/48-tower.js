@@ -30,6 +30,7 @@ function give(k, n) {
   popUp(k, -n);
   const l = worldLv();
   G.res[k] -= n;
+  logged(k, -n, 'to Genesis');
   G.give[k] = (G.give[k] || 0) + n;
   xp((n * WT[k]) / 3);
   tick('give', n);
@@ -64,7 +65,7 @@ function dayTick(dt) {
   const d = o.done && o.mine >= SHARE && (G.od || 0) < o.d ? o.d : OD.prev && (G.od || 0) < OD.prev.d ? OD.prev.d : 0;
   if (!d) return;
   G.od = d;
-  const g = grant(60 * fl);
+  const g = grant(60 * fl, 'for the Tower of Days');
   xp(80);
   entry(`tower floor ${OD.tower.n}`);
   sfx.build();
@@ -221,7 +222,7 @@ function likePay() {
   if (G.li?.[0] !== w) G.li = [w, 0];
   if (n <= G.li[1]) return;
   const k = n - G.li[1],
-    g = grant(5 * k);
+    g = grant(5 * k, 'for votes');
   G.li[1] = n;
   AW.votes += k;
   save();
@@ -260,8 +261,3 @@ function bestTab(B) {
     ),
   );
 }
-$('like').onclick = () => {
-  const o = guest;
-  if (o) vote4(o);
-  document.activeElement?.blur();
-};

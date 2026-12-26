@@ -16,7 +16,7 @@ const TABS = {
   give: ['Genesis', 10],
   board: ['Board', 4],
   proof: ['Proof of History', 5],
-  real: ['Real chain', 5],
+  real: ['On the chain', 5],
   chain: ['Blocks', 16],
   eco: ['Economy', 12],
   note: ['Notary', 20],
@@ -85,7 +85,9 @@ function drawSoc() {
       off,
       ...(G.step >= 10 && OD.o ? [el('p', {}, orderLine())] : []),
       ...(window.__server && N.uid ? [btn('Invite a friend', invite, false, 'go')] : []),
+      ...onlineList(),
       ...newsList(),
+      ...(o.length ? [el('h3', {}, 'All cities')] : []),
       el(
         'div',
         { class: 'cols' },
@@ -96,7 +98,7 @@ function drawSoc() {
             const s = validSigns(p.id, p.hs, p.len),
               q = Math.max(1, Math.min(3, o.length)),
               did = G.signs[p.id]?.i === p.len,
-              on = N.lobby.some(x => x.by === p.id || x.presence.u === p.id);
+              on = onNow(p.id);
             return el(
               'div',
               { class: 'cd' },
@@ -109,21 +111,13 @@ function drawSoc() {
               el(
                 'div',
                 { class: 'two' },
-                btn('Visit', () => go(p.k)),
+                btn('Visit', () => go(p.k), HERE.k === p.k),
+                btn('About this city', () => citySheet(p)),
                 btn(
                   did ? 'Signed' : 'Check and sign',
                   () => {
-                    if (!p.len || !checkCity(p)) return say('Their history does not add up.', 'Do not sign it.');
-                    G.signs[p.id] = { i: p.len, h: p.head.slice(0, 16) };
-                    tick('sign', 1);
-                    xp(20);
-                    publish();
+                    signCity(p);
                     drawSoc();
-                    say(
-                      'Signed',
-                      `You replayed ${p.tail.l.reduce((a, e) => a + e.d, 0).toLocaleString('en')} hashes of ${p.n}'s history.`,
-                      4,
-                    );
                   },
                   did || !p.len,
                 ),
@@ -170,6 +164,7 @@ function drawSoc() {
           : 'Join a community, or start one. Each fellow member adds 4% to your city income, up to 20%.',
       ),
       off,
+      ...crewCard(),
       ...(me
         ? [
             btn('Leave ' + me.n, () => {
@@ -202,6 +197,7 @@ function drawSoc() {
               ),
             ),
           ]),
+      ...(all.length ? [el('h3', {}, 'All communities')] : []),
       el(
         'div',
         { class: 'cols' },
@@ -215,7 +211,7 @@ function drawSoc() {
               el(
                 'em',
                 {},
-                `${c.m || 'No motto yet.'} ${mem(id)} ${mem(id) === 1 ? 'member' : 'members'}, ${Math.round(pts(id))} points given to Genesis.`,
+                `${c.m || 'No motto yet.'} ${mem(id)} ${mem(id) === 1 ? 'member' : 'members'}, ${o.filter(p => p.in === id && onNow(p.id)).length + (G.in === id ? 1 : 0)} online, ${Math.round(pts(id))} points given to Genesis.`,
               ),
               btn(
                 G.in === id ? 'Your community' : 'Join',
@@ -317,11 +313,15 @@ function drawSoc() {
         {},
         "One fixed supply of 10 million. No SOLC is ever made up: every coin sits in the reserve, in somebody's hands or in a pool. The reserve supports small cities and thin purses first, and what people spend out of town goes back to it. So it never runs dry.",
       ),
+      reserveCard(),
       ...budget(),
       ...worldMoney(),
+      el('h3', {}, 'Your last activity'),
+      activity(12),
+      btn('See all of it', activitySheet),
       el('h3', {}, 'Real SOLC'),
       el('p', {}, 'SOLC in the game is play money with no value. Your real SOLC stays in your wallet.'),
-      btn('Open the real chain', () => social('real')),
+      btn('Your city on the chain', () => social('real')),
       el('p', { class: 'fine' }, 'SOLC mint shown on solanaclassic.io: 9Dhqtqn6CbMobNBcEZVDD6MUNJjsxdx4RNrtKWAUSoLC'),
     );
   }
@@ -483,13 +483,14 @@ const checkCity = p => headOk(p) && replay(p.tail.l, p.tail.f).ok;
 function gift(p, k, n) {
   if (G.res[k] < n || !N.uid) return;
   G.res[k] -= n;
+  logged(k, -n, `to ${p.n}`);
   const g = G.gift[p.id] || (G.gift[p.id] = {});
   g[k] = (g[k] || 0) + n;
   xp(5);
   tick('gift', 1);
   publish();
   save();
-  drawSoc();
+  if (!$('soc').hidden) drawSoc();
   say('Sent', `${n} ${RES[k].n} for ${p.n}.`, 2);
 }
 $('socX').onclick = () => shutAll();

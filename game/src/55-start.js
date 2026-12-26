@@ -7,9 +7,7 @@ function begin() {
   wave(true);
   try {
     ac ??= new AudioContext();
-    gain ??= ac.createGain();
-    gain.gain.value = 0.8;
-    gain.connect(ac.destination);
+    mixer();
     ac.resume();
   } catch {}
   document.activeElement?.blur();
@@ -43,6 +41,8 @@ function restore(s) {
   G = { ...fresh(), ...s, b: [] };
   AW.from = Math.max(AW.from, +s.t || 0);
   if (!Array.isArray(G.rl)) G.rl = [];
+  if (!Array.isArray(G.lg)) G.lg = [];
+  G.nw = (Array.isArray(G.nw) ? G.nw : []).filter(k => Object.hasOwn(TYPE, k));
   if (s.tu === undefined) G.tu = G.step > 3 ? 6 : 0; // whoever has played for a while knows all this
   G.look = fixLook(s.look);
   for (const q of s.b || [])
@@ -74,6 +74,7 @@ function restore(s) {
   const k = Number.isInteger(s.at) && s.at >= 0 ? s.at : G.k;
   HERE.k = G.k;
   settleIn(G.k);
+  oldGoals();
   if (k !== G.k) settleIn(k);
   P.p.set(Number.isFinite(+s.x) ? +s.x : 0, 0, Number.isFinite(+s.z) ? +s.z : 9);
   if (!inside(P.p.x, P.p.z) && !fly()) P.p.set(0, 0, k ? 9 : 14);
@@ -93,6 +94,7 @@ function boot(d) {
       s = JSON.parse(localStorage.getItem('yesterday-mp-v1'));
     } catch {}
   size();
+  if (SET.q !== 'auto') setPicture();
   if (s && s.v >= 5 && s.v <= 7 && Array.isArray(s.b)) restore(s);
   else {
     ph = h2w(GEN);
@@ -175,6 +177,7 @@ function tickFrame(n) {
     netWork();
   }
   music();
+  nature(dt);
   frN++;
   ren.shadowMap.autoUpdate = false;
   ren.shadowMap.needsUpdate = sun.castShadow && frN % shEvery === 0;
@@ -191,6 +194,7 @@ function tickFrame(n) {
 }
 /* keeps the picture fluid: first a little less resolution, then lighter shadows. It climbs back when there is room */
 function tune(a, n) {
+  if (SET.q !== 'auto' || PHOTO.on) return;
   if (a > 0.0205) {
     good = 0;
     if (ql < QL.length - 1) {
@@ -314,6 +318,20 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     CALL,
     OD,
     gain1,
+    SET,
+    HUM,
+    FIRSTS,
+    firstsLeft,
+    weekly,
+    jobs,
+    tick,
+    goalsSheet,
+    settingsSheet,
+    opensAfter,
+    logged,
+    PRF,
+    chainRows,
+    doing,
     AW,
     give,
     vote4,

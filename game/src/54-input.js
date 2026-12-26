@@ -22,6 +22,8 @@ addEventListener('keydown', e => {
     if (k === 'm') return bigMap();
     if (k === 'g') return social();
     if (k === 'l') return dress();
+    if (k === 'j') return goalsSheet();
+    if (k === 'o') return settingsSheet();
     if (k === 'enter' && !place1 && !paused) {
       e.preventDefault();
       sayOpen(true);
@@ -135,7 +137,7 @@ function move(e) {
   if (!pt || e.pointerId !== pt.id) return;
   let ox = pt.x,
     oy = pt.y,
-    r = 46;
+    r = 50;
   if (pt.m) {
     pj.copy(P.p)
       .setY(P.p.y + 1)
@@ -149,9 +151,16 @@ function move(e) {
     q = Math.hypot(dx, dy),
     k = Math.min(1, q / r) / (q || 1);
   pt.far = Math.max(pt.far, q);
+  // the stick follows a finger that goes too far, so turning back answers at once
+  if (!pt.m && q > r * 1.5) {
+    pt.x += dx * (1 - (r * 1.5) / q);
+    pt.y += dy * (1 - (r * 1.5) / q);
+    $('stick').style.left = pt.x + 'px';
+    $('stick').style.top = pt.y + 'px';
+  }
   mv.x = q < 8 ? 0 : dx * k;
   mv.y = q < 8 ? 0 : -dy * k;
-  if (!pt.m) $('stick').firstElementChild.style.transform = `translate(${mv.x * 36}px,${-mv.y * 36}px)`;
+  if (!pt.m) $('stick').firstElementChild.style.transform = `translate(${mv.x * 42}px,${-mv.y * 42}px)`;
 }
 cv.addEventListener('pointermove', move);
 const up = e => {

@@ -19,6 +19,7 @@ function stakeDay() {
   if (r > 0) G.staked += r;
   if (c > 0) {
     G.res.solc += c;
+    logged('solc', c, 'commission from delegators');
     G.dc = (G.dc || 0) + c;
   }
   G.total += r + c;

@@ -236,8 +236,8 @@ function restart(b, mine) {
     tick('fix', 1);
     xp(10);
     {
-      const g = grant(5);
-      sfx.build();
+      const g = grant(5, 'for restarting a node');
+      sfx.boot();
       say(`${nameOf(b)} is back`, `${g} SOLC for the repair.`, 2.6);
     }
   } else say(`${nameOf(b)} is back`, 'The night shift restarted it.', 2.6);

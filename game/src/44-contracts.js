@@ -5,7 +5,7 @@ const JOBS = [
   ['fix', 2, n => `Restart ${n} nodes`],
   ['new', 2, n => `Visit ${n} other blocks`],
   ['earn', 60, n => `Collect ${n} SOLC from your city`],
-  ['give', 30, n => `Give ${n} to Genesis`],
+  ['give', 30, n => `Give ${n} to the Tower or Genesis`],
   ['build', 3, n => `Build ${n} things`],
   ['trade', 40, n => `Trade ${n} goods on the market`],
   ['far', 1500, n => `Travel ${n} metres`],
@@ -45,14 +45,20 @@ function jobs() {
   return G.day;
 }
 function tick(k, n) {
+  weekTick(k, n);
   const d = jobs();
   d.c[k] = (d.c[k] || 0) + n;
   const j = JOBS.find(j => j[0] === k);
   if (d.j.includes(k) && !d.got.includes(k) && d.c[k] >= j[1]) {
     d.got.push(k);
-    const g = grant(40);
+    const g = grant(PAYS.day * fl, 'for a goal');
     xp(60);
     sfx.build();
-    say('Contract done', `${j[2](j[1])}. ${g} SOLC.`, 3.5);
+    say('Goal of the day done', `${j[2](j[1])}. ${g} SOLC.`, 3.5);
+    if (d.got.length === d.j.length)
+      setTimeout(() => {
+        weekTick('full', 1);
+        reward('All goals of the day', 'New ones come tomorrow', PAYS.all);
+      }, 3600);
   }
 }

@@ -203,6 +203,7 @@ function toss() {
   if (G.res.solc < 1) return say('Your purse is empty', 'Come back with one SOLC.', 2);
   if (!home()) return say('A fine fountain', 'Toss a coin in your own city: your people pick it up.', 3);
   G.res.solc -= 1;
+  logged('solc', -1, 'into the fountain');
   G.hh += 1;
   burst(V(0, 2.4, 0), 14, [YE, '#dcecf0'], 4);
   sfx.coin(6);
@@ -258,7 +259,7 @@ const OUT = {
     b => {
       if (!once('clean' + gk(b.i, b.j))) return say('They shine already', 'Come back tomorrow.', 2);
       xp(5);
-      const g = grant(2);
+      const g = grant(2, 'for clean panels');
       say('Spotless', `${g} SOLC for the work.`, 2);
     },
   ],
@@ -266,7 +267,7 @@ const OUT = {
     'Fill your bottle',
     () => {
       if (!once('faucet')) return say('One bottle a day', 'That is how a faucet stays open for everybody.', 3);
-      const g = grant(8);
+      const g = grant(8, 'from the Faucet');
       sfx.coin(4);
       say(`${g} SOLC`, 'From the reserve. Thin purses get more.', 3);
     },
@@ -316,7 +317,8 @@ function knock(c) {
             () => {
               if (G.res[a] < n || !once('k' + id)) return;
               G.res[a] -= n;
-              gain1(b, m);
+              logged(a, -n, `to ${nm}`);
+              gain1(b, m, `from ${nm}`);
               entry(`barter ${n} ${a} for ${m} ${b}`);
               xp(6);
               tick('trade', n);
@@ -335,7 +337,7 @@ const SPOT = {
     'Chip off a crystal',
     q =>
       skill('Find the crack', 3, ok => {
-        if (ok) gain1('crystal', ok + 1);
+        if (ok) gain1('crystal', ok + 1, 'from a geode');
         say(ok ? `${ok + 1} crystal` : 'It rings like a bell', ok ? 'The rest grows back by tomorrow.' : 'Nothing came off.', 2.4);
       }),
   ],
@@ -343,7 +345,7 @@ const SPOT = {
     'Search the racks',
     q =>
       skill('Pull out the good boards', 3, ok => {
-        if (ok) gain1('chips', ok + 1);
+        if (ok) gain1('chips', ok + 1, 'from old servers');
         say(ok ? `${ok + 1} chips` : 'Rust and dust', ok ? 'Still good after all these years.' : 'Try again tomorrow.', 2.4);
       }),
   ],
@@ -374,7 +376,7 @@ const SPOT = {
   light: [
     'Polish the lamp',
     q => {
-      const g = grant(4);
+      const g = grant(4, 'for the lamp');
       xp(4);
       say(`${g} SOLC`, 'The harbour master says thanks.', 2.4);
     },
@@ -410,7 +412,7 @@ function fish(a) {
     let m = '';
     if (home() && G.hh >= 2 * ok) {
       G.hh -= 2 * ok;
-      gain1('solc', 2 * ok);
+      gain1('solc', 2 * ok, 'for your fish');
       m = ` Your people paid ${2 * ok} SOLC for it.`;
     }
     refresh();
@@ -496,7 +498,8 @@ function give1(q) {
   const p = payOf(q);
   G.res[q.k] -= q.n;
   G.hh -= p;
-  gain1('solc', p);
+  logged(q.k, -q.n, 'to a resident');
+  gain1('solc', p, 'from a resident');
   G.rq.splice(G.rq.indexOf(q), 1);
   G.rqN++;
   G.fm = Math.min(12, (G.fm || 0) + 2);
@@ -615,6 +618,7 @@ function useIn(n, b) {
   if (n === 'Order a coffee') {
     if (G.res.solc < 3) return say('3 SOLC', 'A coffee is not free, not even here.', 2);
     G.res.solc -= 3;
+    logged('solc', -3, 'for a coffee');
     if (mine) b.st += 3;
     else if (guest) {
       const g = G.gift[guest.id] || (G.gift[guest.id] = {});
@@ -684,7 +688,7 @@ function useIn(n, b) {
               'Do it',
               () => {
                 if (lack(c)) return;
-                pay(c);
+                pay(c, 'for more comfort');
                 b.co = l + 1;
                 xp(20);
                 entry(`renovate ${b.id} ${b.i} ${b.j}`);
@@ -736,6 +740,7 @@ function useIn(n, b) {
               () => {
                 if (G.res.solc < c || !once('game')) return;
                 G.res.solc -= c;
+                logged('solc', -c, 'for game night');
                 G.hh += c;
                 b.bo = 300;
                 G.fm = Math.min(14, (G.fm || 0) + 8);

@@ -27,7 +27,7 @@ Validators, RPC nodes, the relay, the archive and the bridge terminal run a smal
 
 ## Real wallets and seals
 
-Players open **Together, Real chain**.
+**Together, On the chain** says for each part of the game whether it is real, practice, a dry run or not on yet, with the current slot and the last known block hash. Players also seal their city there. The steps and the fingerprint show without a wallet too.
 
 - **Link a wallet:** the player signs a message. No transaction, no cost. It works with wallets that follow the Wallet Standard.
 - **Real SOLC:** the game reads the balance of that wallet. It cannot move it.

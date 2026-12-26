@@ -246,7 +246,7 @@ function raceStep(dt) {
     [x, z] = TRACK[i];
   if (Math.hypot(P.p.x - x, P.p.z - z) < (i ? 6 : 6.6)) {
     burst(V(x, 1.4, z), 12, [GR, '#fff'], 6);
-    sfx.coin(RC.n);
+    sfx.gate(RC.n);
     if (i === 0) return (raceDone(Math.round(RC.t * 1000)), false);
     if (RC.live) {
       wave(true);
@@ -279,7 +279,7 @@ async function raceDone(ms) {
   }
   if (!G.gh || ms < G.gh.ms) G.gh = { ms, p: rec };
   tick('race', 1);
-  const pay1 = once('race', 3) ? grant(8) : 0;
+  const pay1 = once('race', 3) ? grant(8, 'for a lap') : 0;
   publish();
   save();
   raceSheet(ms, mine, pay1);

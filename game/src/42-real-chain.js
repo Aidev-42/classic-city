@@ -61,24 +61,8 @@ function sendSeal() {
   });
 }
 function realTab(B) {
-  const live1 = liveNow(),
-    L = [
-      el(
-        'div',
-        { class: 'cd' },
-        el('b', {}, live1 ? (CH.own ? 'Connected to a practice chain' : 'Connected to Solana Classic') : 'Not connected to Solana Classic'),
-        el(
-          'em',
-          {},
-          live1
-            ? `Finalized slot ${n1(CH.real)}. ${CH.own ? 'This is a chain of your own, for trying things out. It is not Solana Classic.' : 'These are blocks of the real chain, read a moment ago.'}`
-            : window.__server
-              ? 'The server gets no answer from the chain. It keeps trying, and everything below works again when it is back.'
-              : 'This page is not allowed to reach the chain or your wallet. The online server version can.',
-        ),
-        ...(live1 ? [el('code', { class: 'root' }, CH.h)] : []),
-      ),
-    ];
+  askProof();
+  const L = [el('h3', {}, 'Your city on the chain'), ...chainRows()];
   if (window.__status)
     L.push(
       el(
@@ -97,6 +81,7 @@ function realTab(B) {
         'In the online version you can link your wallet, see your real SOLC, and seal your city on Solana Classic with your own signature.',
       ),
     );
+    L.push(...sealSteps());
     B.replaceChildren(...L);
     return;
   }
@@ -199,6 +184,7 @@ function realTab(B) {
         ),
       );
   }
+  L.push(...sealSteps());
   if (RL.note) L.push(el('p', { role: 'status' }, RL.note));
   if (CH.hist.length)
     L.push(

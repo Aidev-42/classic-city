@@ -1,6 +1,6 @@
 /* ================= Sound ================= */
 let ac,
-  sound = true,
+  sound = true, // off when the volume is at zero
   gain;
 const now = () => ac?.currentTime || 0;
 function tone(f, d = 0.12, ty = 'triangle', v = 0.12, at = 0, to) {
@@ -14,7 +14,7 @@ function tone(f, d = 0.12, ty = 'triangle', v = 0.12, at = 0, to) {
   g.gain.setValueAtTime(0.0001, s);
   g.gain.exponentialRampToValueAtTime(v, s + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, s + d);
-  o.connect(g).connect(gain);
+  o.connect(g).connect(bus || gain);
   o.start(s);
   o.stop(s + d + 0.03);
 }
@@ -53,12 +53,14 @@ const SONG = [
 function music() {
   if (!ac || !sound || !play || document.hidden) return;
   if (bt < now()) bt = now() + 0.05;
+  bus = musG;
   while (bt < now() + 0.25) {
     const c = SONG[night > 0.5 ? 1 : 0][(beat >> 4) % 4],
       at = bt - now(),
       b = beat % 16,
       r = night > 0.5 ? 196 : 262;
-    if (b % 4 === 0) tone(c[0] < 0 ? r : (r / 4) * 2 ** (c[0] / 12), 0.22, night > 0.5 ? 'sawtooth' : 'triangle', night > 0.5 ? 0.05 : 0.11, at);
+    if (b % 4 === 0)
+      tone(c[0] < 0 ? r : (r / 4) * 2 ** (c[0] / 12), 0.22, night > 0.5 ? 'sawtooth' : 'triangle', night > 0.5 ? 0.05 : 0.11, at);
     if (b % 2 === 0)
       tone(r * 2 ** (c[(b >> 1) % 4] / 12) * (b > 8 ? 2 : 1), 0.16, night > 0.5 ? 'square' : 'triangle', night > 0.5 ? 0.013 : 0.03, at);
     if (night > 0.5 && b % 4 === 0) tone(110, 0.12, 'sine', 0.18, at, 42);
@@ -66,6 +68,7 @@ function music() {
     beat++;
     bt += night > 0.5 ? 0.128 : 0.15;
   }
+  bus = null;
 }
 
 const PAL = ['#f4fff0', GR, PK, YE, '#3f8cff', '#12201a'],

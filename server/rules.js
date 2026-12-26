@@ -8,7 +8,32 @@ const sumRes = g => RES.reduce((a, k) => a + (g?.[k] || 0), 0);
 const okRes = g => isObj(g) && Object.entries(g).every(([k, v]) => RES.includes(k) && Number.isFinite(v) && v >= 0 && v <= 1e7);
 const grows = (a, b) => RES.every(k => (b?.[k] || 0) >= (a?.[k] || 0));
 
-export function checkPlayer(id, d, all, now = Date.now()) {
+/* ---------- how much can change in how much time ----------
+   The economy runs in the player's browser. So the server asks one question: could this city have earned that much?
+   Every limit is a bucket. It holds a certain amount for busy moments, and fills up again minute by minute. */
+const HOMES = { house: 4, rows: 9, tower: 20 },
+  LEVEL = [0, 1, 1.9, 3, 4.6],
+  DECOR = new Set(['road', 'trees', 'garden', 'lamp', 'flag']);
+/* the most people these homes can hold, with the best neighbours */
+export const mostPeople = b => b.reduce((a, [id, , , l]) => a + (HOMES[id] ? Math.max(1, Math.round(HOMES[id] * LEVEL[l] * 2.12)) : 0), 0);
+/* the most SOLC a minute: support for the people with every bonus there is, a faucet, stake rewards and small jobs */
+export const mostIncome = (b, hold) =>
+  40 +
+  (60 * (1 - Math.exp(-mostPeople(b) / 60)) * 0.03 * 60 * 2.8) / (1 + hold / 2500) +
+  (b.some(q => q[0] === 'faucet') ? 18 : 0) +
+  hold * 0.0006;
+const levels = b => b.reduce((a, [id, , , l]) => a + (DECOR.has(id) ? 0 : l), 0);
+const ROOM = { hold: 2500, give: 3000, gift: 600, fee: 60, hash: 16_000, built: 40 };
+export function roomFor(book, old, now) {
+  const min = Math.max(0, Math.min(1440, (now - (book.t || old.at || now)) / 60_000)),
+    pace = { hold: mostIncome(old.b, old.hold), give: 1200, gift: 300, fee: 60, hash: 69_000, built: 10 },
+    r = {};
+  for (const k in ROOM) r[k] = (book[k] ?? ROOM[k]) + pace[k] * min;
+  return r;
+}
+
+/* book is what the server remembers about the pace of this player. It changes only when everything is fine */
+export function checkPlayer(id, d, all, now = Date.now(), book = {}) {
   if (!isObj(d)) return 'not an object';
   const old = all[id];
   if (typeof d.n !== 'string' || d.n.length > 16) return 'bad name';
@@ -32,6 +57,9 @@ export function checkPlayer(id, d, all, now = Date.now()) {
     return 'bad history';
   if (d.len && d.hs.at(-1) !== d.head) return 'bad head';
   if (!Number.isFinite(d.hold) || d.hold < 0 || d.hold > 1e7) return 'bad balance';
+  if (d.hold > (old?.hold || 0) && Object.entries(all).reduce((a, [o, p]) => a + (o === id ? 0 : p.hold || 0), d.hold) > 1e7)
+    return 'there is not that much SOLC';
+  if (d.pop > Math.max(mostPeople(d.b) + 1, old?.pop || 0)) return 'more people than these homes can hold';
   if (!okRes(d.give || {})) return 'bad gifts to Genesis';
   if (!isObj(d.gift || {}) || !Object.values(d.gift || {}).every(okRes)) return 'bad gifts';
   if (
@@ -116,17 +144,33 @@ export function checkPlayer(id, d, all, now = Date.now()) {
         if (was && was !== d.hs[i]) return 'history was rewritten';
       }
     else if (old.len) return 'too much history at once';
-    const min = Math.max(0.1, (now - (old.at || 0)) / 60_000);
-    if (d.pn < old.pn || d.pn - old.pn > 1150 * min * 60 + 8000) return 'that many hashes do not fit in that time';
+    const room = roomFor(book, old, now),
+      use = {};
+    use.hash = d.pn - old.pn;
+    if (use.hash < 0 || use.hash > room.hash) return 'that many hashes do not fit in that time';
     for (const k in old.fv || {}) if ((d.fv?.[k] || 0) < old.fv[k] - 0.02) return 'fees cannot be taken back';
-    if (RES.some(k => (d.fv?.[k] || 0) - (old.fv?.[k] || 0) > 40 + 60 * min)) return 'too many trades at once';
-    if (d.hold - old.hold > 400 + 1500 * min) return 'balance grew too fast';
-    if (!grows(old.give, d.give) || sumRes(d.give) - sumRes(old.give) > 600 + 1200 * min) return 'gifts to Genesis do not add up';
-    let sent = 0;
+    use.fee = Math.max(0, ...RES.map(k => (d.fv?.[k] || 0) - (old.fv?.[k] || 0)));
+    if (use.fee > room.fee) return 'too many trades at once';
+    use.give = sumRes(d.give) - sumRes(old.give);
+    if (!grows(old.give, d.give) || use.give > room.give) return 'gifts to Genesis do not add up';
+    use.gift = 0;
+    let away = (d.give?.solc || 0) - (old.give?.solc || 0); // SOLC that was given away has been earned too
     for (const k in old.gift || {}) if (!grows(old.gift[k], d.gift?.[k])) return 'gifts cannot be taken back';
-    for (const k in d.gift || {}) sent += sumRes(d.gift[k]) - sumRes(old.gift?.[k]);
-    if (sent > 300 + 300 * min) return 'too many gifts at once';
-  } else if (d.hold > 5000 || sumRes(d.give) > 3000 || d.len > 40) return 'start here, not with a finished city';
+    for (const k in d.gift || {}) {
+      use.gift += sumRes(d.gift[k]) - sumRes(old.gift?.[k]);
+      away += (d.gift[k].solc || 0) - (old.gift?.[k]?.solc || 0);
+    }
+    if (use.gift > room.gift) return 'too many gifts at once';
+    use.hold = Math.max(0, d.hold - old.hold + away);
+    if (use.hold > room.hold) return 'balance grew too fast';
+    use.built = Math.max(0, levels(d.b) - levels(old.b));
+    if (use.built > room.built) return 'that many buildings do not fit in that time';
+    const e = checkHistory(d, old);
+    if (e) return e;
+    for (const k in ROOM) book[k] = Math.min(Math.max(ROOM[k], book[k] ?? 0), room[k] - use[k]);
+    book.t = now;
+    return '';
+  } else if (d.hold > 5000 || sumRes(d.give) > 3000 || d.len > 40 || levels(d.b) > 40) return 'start here, not with a finished city';
   return checkHistory(d, old);
 }
 

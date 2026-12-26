@@ -95,15 +95,16 @@ function boxHit(x, z, r) {
   if (Math.abs(x) < c + r && Math.abs(z) < c + r) return [0, 0, c];
   return null;
 }
-const gain1 = (k, n) => {
+const gain1 = (k, n, why) => {
   if (!G.b.length && k !== 'solc') n *= 2; // the very first house should not take long
   G.res[k] += n;
+  logged(k, n, why);
   xp(k === 'solc' ? 0.12 * n : n);
   if (k === 'wood' || k === 'stone') tick(k, n);
   if (k === 'solc') {
     G.total += n;
     sfx.coin(ch++);
-  } else tone({ wood: 240, stone: 180, crystal: 880, chips: 640 }[k], 0.09, 'triangle', 0.1);
+  } else if (why !== FROM[k]) tone({ wood: 240, stone: 180, crystal: 880, chips: 640 }[k], 0.09, 'triangle', 0.1);
   bump(k);
   popUp(k, n);
 };
@@ -134,7 +135,7 @@ function ride() {
 function craft(id) {
   const c = CRAFT[id];
   if (G.tools[id] || lack(c.c)) return;
-  pay(c.c);
+  pay(c.c, `for the ${c.n}`);
   G.tools[id] = 1;
   xp(25);
   sfx.build();

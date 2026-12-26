@@ -568,8 +568,11 @@ const lack = c => {
     for (const k in c) if (G.res[k] < c[k]) return [k, Math.ceil(c[k] - G.res[k])];
     return null;
   },
-  pay = c => {
-    for (const k in c) G.res[k] -= c[k];
+  pay = (c, why) => {
+    for (const k in c) {
+      G.res[k] -= c[k];
+      logged(k, -c[k], why);
+    }
     if (c.solc) paid(c.solc);
   };
 function build(id, i, j) {
@@ -580,7 +583,7 @@ function build(id, i, j) {
     tone(150, 0.15, 'square', 0.06);
     return false;
   }
-  pay(q.c);
+  pay(q.c, `for a ${q.n}`);
   const b = newB(id, i, j, 1, q.t);
   G.b.push(b);
   cur = G.b;
@@ -590,11 +593,10 @@ function build(id, i, j) {
   tick('build', 1);
   burst(V(b.x, b.y + 1, b.z), 14, ['#c79f69', '#fff'], 6);
   if (q.t) {
-    tone(200, 0.12, 'square', 0.05);
-    tone(260, 0.12, 'square', 0.05, 0.1);
+    sfx.place();
     if (q.t > 5) say(`${q.n} started`, 'Stay close to help: it goes three times faster.', 2.6);
   } else {
-    tone(420, 0.08);
+    sfx.place();
     entry(`build ${id} ${i} ${j}`);
   }
   save();
@@ -634,7 +636,7 @@ function upgrade(b) {
   const c = upCost(b),
     q = TYPE[b.id];
   if (b.lv >= q.max || !done(b) || lack(c)) return;
-  pay(c);
+  pay(c, `to upgrade the ${q.n}`);
   b.lv++;
   b.t = b.t0 = Math.round(q.t * b.lv * 1.2);
   show(b, false);
@@ -647,6 +649,7 @@ function raze(b) {
   if (!b) return;
   for (const k in TYPE[b.id].c) if (k !== 'solc') G.res[k] += Math.floor((TYPE[b.id].c[k] * b.lv) / 2);
   G.res.solc += b.st;
+  logged('solc', b.st, 'from a building you removed');
   b.st = 0;
   grid.delete(gk(b.i, b.j));
   G.b = G.b.filter(q => q !== b);

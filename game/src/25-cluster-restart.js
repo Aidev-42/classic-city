@@ -25,7 +25,7 @@ function clusterRestart(dt) {
     wb.id = 0;
     for (const p of PYL) burst(V(p.x, 4, p.z), 30, [GR, CY, YE, '#fff'], 11);
     if (mine) {
-      const g = grant(80);
+      const g = grant(80, 'for the cluster restart');
       G.cape = 1;
       xp(80);
       entry('cluster restart');

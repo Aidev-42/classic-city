@@ -52,6 +52,7 @@ function settleIn(k) {
   const c = G.b.find(b => b.id === 'clock');
   if (c && home()) ARENA.set(c.x, 0, c.z);
   if (!G.vis.includes(k)) G.vis.push(k);
+  if (guest) G.mv = 1; // has been in somebody else's city
 }
 const brOpen = () => (home() ? !!G.bridge : true);
 /* side: -1 came from the left, 1 from the right, 0 lands on the square */

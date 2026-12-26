@@ -110,7 +110,8 @@ function inspect(b) {
   if (q.gen) L.push(['Makes power', q.gen * b.lv]);
   if (q.food) L.push(['Feeds', q.food * b.lv + ' people']);
   if (q.mood) L.push(['Mood', '+' + q.mood]);
-  for (const k in q.out || {}) L.push(['Makes', `${(q.out[k] * b.lv * (mine1 ? city.eff * city.pw * boost1() : 1)).toFixed(1)} ${k} a minute`]);
+  for (const k in q.out || {})
+    L.push(['Makes', `${(q.out[k] * b.lv * (mine1 ? city.eff * city.pw * boost1() : 1)).toFixed(1)} ${k} a minute`]);
   for (const k in q.use || {}) L.push(['Needs', `${q.use[k]} ${k} for each piece`]);
   if (b.id === 'stake') L.push(['Locked', `${G.staked.toFixed(1)} SOLC`]);
   if (b.lv > 1 && b.lv >= q.max) L.push(['Level', 'highest']);
@@ -162,10 +163,12 @@ function stake(n) {
     if (G.res.solc < n) return;
     G.res.solc -= n;
     G.staked += n;
+    logged('solc', -n, 'into Staking');
   } else {
     const x = Math.min(-n, G.staked);
     G.staked -= x;
     G.res.solc += x;
+    logged('solc', x, 'out of Staking');
   }
   entry(`${n > 0 ? 'stake' : 'unstake'} ${Math.abs(n)}`);
   inspect(G.b.find(b => b.id === 'stake'));

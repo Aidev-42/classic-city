@@ -14,7 +14,8 @@ function tipOf(k) {
   if (RES[k]) {
     const v = Math.floor(G.res[k]),
       L = [`${capital(RES[k].n)}: ${v.toLocaleString('en')}`, STOCK[k]];
-    if (k === 'solc') L.push(`Your city earns ${rateOf().toFixed(1)} a minute.`);
+    if (k === 'solc')
+      L.push(`Your city earns ${rateOf().toFixed(1)} a minute.`, `The reserve of the world is ${(reserveNow() * 100).toFixed(1)}% full.`);
     else
       L.push(v >= cap1k() ? `Your storage is full. A ${TYPE.store.n} gives more room.` : `Your workers fill the storage up to ${cap1k()}.`);
     if (short1(k)) L.push(`You need ${LACK.n} more for your next step.`);
@@ -110,7 +111,17 @@ function drawStats() {
 /* ---------- the Tower of Days, always in sight ---------- */
 function drawDay() {
   const o = OD.o,
-    show = !!o && G.tu >= 6 && G.step > 3 && !RC.on && !place1 && !IN && !(W < 821 && !$('boss').hidden);
+    can = !!o && !o.done && G.res[o.k] >= SHARE && o.mine < SHARE,
+    show =
+      !!o &&
+      G.tu >= 6 &&
+      G.step > 3 &&
+      !guest &&
+      (W > 820 || can || !firstsLeft().length) &&
+      !RC.on &&
+      !place1 &&
+      !IN &&
+      !(W < 821 && !$('boss').hidden);
   $('day').hidden = !show;
   if (!show) return;
   const have = Math.floor(G.res[o.k]),

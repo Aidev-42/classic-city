@@ -415,6 +415,43 @@ try {
   });
   await until('the city tells what happened', async () => /You were away for 3 hours/.test(await c.textContent('#ins')));
   assert.match(await c.textContent('#ins'), /Your city earned \d+ SOLC/);
+  // goals, the record of what came and went, settings, the chain page and the card on a visit
+  await c.evaluate(() => {
+    const y = __y;
+    y.shutAll();
+    window.solc = y.G.res.solc;
+    const [k] = y.weekly().j;
+    y.tick(k, 1e6);
+    window.wk = k;
+  });
+  assert.ok(
+    await c.evaluate(() => __y.weekly().got.includes(window.wk) && __y.G.res.solc > window.solc && __y.G.lg.at(-1)[3] === 'for a goal'),
+  );
+  await c.evaluate(() => __y.gain1('wood', 5, 'from trees'));
+  await c.evaluate(() => __y.gain1('wood', 7, 'from trees'));
+  await c.click('#ecoB');
+  assert.match(await c.textContent('#actv'), /\+12 wood ?from trees/);
+  assert.match(await c.textContent('#resv'), /of 10,000,000 SOLC/);
+  await until('the chain section knows what the server does', async () => /Dry run/.test(await c.textContent('#chn')));
+  await c.click('#goalB');
+  assert.match(await c.textContent('#insB'), /First steps[\s\S]*Today[\s\S]*This week/);
+  await c.evaluate(() => __y.settingsSheet());
+  await c.click('#insB .sw button:nth-child(2)');
+  assert.deepEqual(await c.evaluate(() => [__y.q[2], __y.q[4], JSON.parse(localStorage['classic-city-settings']).q]), [
+    false,
+    false,
+    'low',
+  ]);
+  await c.click('#insB .sw button:nth-child(1)');
+  await c.evaluate(() => {
+    const y = __y;
+    y.shutAll();
+    y.go(y.others1()[0].k, 0, true);
+  });
+  await c.waitForSelector('#visit #like');
+  assert.ok(await c.evaluate(() => document.querySelector('#visit').textContent.includes(__y.others1()[0].n)));
+  await c.evaluate(() => __y.go(__y.G.k, 0, true));
+  await until('home again, and the card is gone', () => c.evaluate(() => document.querySelector('#visit').hidden));
   const link = 'http://' + (await c.evaluate(() => __y.outLink())),
     cid = await c.evaluate(() => __y.N.uid),
     e = await (await browser.newContext()).newPage();

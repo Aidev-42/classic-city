@@ -1586,27 +1586,12 @@ select {
   font-size: 21px;
   min-width: 190px;
 }
-#like {
-  position: absolute;
-  right: 18px;
-  bottom: 212px;
-  min-height: 46px;
-  border-color: var(--gold);
-}
-#like:disabled {
-  border-color: #35574b;
-  color: #a9c0b0;
-}
 #call {
   position: absolute;
   left: 50%;
   top: 116px;
   transform: translateX(-50%);
   max-width: min(420px, 92vw);
-}
-.in #like,
-.racing #like {
-  display: none;
 }
 #app {
   margin-top: 14px;
@@ -1624,10 +1609,6 @@ select {
   min-height: 48px;
 }
 @media (max-width: 820px) {
-  #like {
-    right: 12px;
-    bottom: 262px;
-  }
   #call {
     top: 238px;
   }
@@ -2189,4 +2170,474 @@ select {
 .racing #pops,
 .in #day {
   display: none;
+}
+
+/* ---------- goals, activity, visits, the chain, settings ---------- */
+#setB {
+  position: absolute;
+  right: 188px;
+  top: 124px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.new #setB,
+.in #setB,
+.racing #setB {
+  display: none;
+}
+#next {
+  position: absolute;
+  left: 14px;
+  top: 356px;
+  width: 196px;
+  min-height: 0;
+  padding: 8px 12px 9px;
+  text-align: left;
+  border: 0;
+  border-radius: 9px;
+}
+#next small {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ok);
+}
+#next b,
+#next span {
+  display: block;
+}
+#next b {
+  font-size: 16px;
+  line-height: 1.2;
+}
+#next span {
+  font-size: 13px;
+  font-weight: 500;
+  color: #b9cfc0;
+  margin-top: 3px;
+}
+.new #next,
+.racing #next,
+.in #next,
+.racing #visit,
+.in #visit {
+  display: none;
+}
+#visit {
+  position: absolute;
+  left: 14px;
+  top: 214px;
+  width: 244px;
+  background: var(--night);
+  border-radius: 9px;
+  padding: 11px 13px 13px;
+}
+#visit > small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #a9c0b0;
+}
+#visit > b {
+  display: block;
+  font:
+    900 27px/1 'Big Shoulders Display',
+    Impact,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+#visit > span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #a9c0b0;
+  margin-top: 3px;
+}
+#visit > span.on {
+  color: var(--ok);
+}
+#visit > em {
+  display: block;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--gold);
+  margin-bottom: 9px;
+}
+.vs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 9px;
+}
+.vs p {
+  font-size: 13px;
+  font-weight: 500;
+  color: #b9cfc0;
+}
+.vs b {
+  font-size: 17px;
+  color: var(--ink);
+  margin-right: 5px;
+}
+#like {
+  width: 100%;
+  margin-bottom: 7px;
+}
+#like:disabled {
+  color: #a9c0b0;
+}
+.gl,
+.acts,
+.onl,
+.ch,
+.steps {
+  list-style: none;
+  margin-top: 8px;
+}
+.gl li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 2px 10px;
+  align-items: center;
+  background: #12251d;
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-top: 6px;
+}
+.gl span {
+  font-size: 14px;
+  color: #b9cfc0;
+  font-variant-numeric: tabular-nums;
+}
+.gl u {
+  grid-column: 1/-1;
+  height: 7px;
+  border-radius: 4px;
+  background: #1f382d;
+  overflow: hidden;
+  text-decoration: none;
+  margin-top: 4px;
+}
+.gl u i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.gl button,
+.onl button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.gl .on {
+  background: #1c4a1a;
+}
+.acts li {
+  display: grid;
+  grid-template-columns: 13px minmax(0, auto) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid #29463a;
+  padding: 7px 0;
+  font-size: 15px;
+}
+.acts i {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.acts b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.acts .in b {
+  color: #8be070;
+}
+.acts .out b {
+  color: #ffb3a7;
+}
+.acts span {
+  font-weight: 500;
+}
+.acts small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #a9c0b0;
+}
+.onl li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: center;
+  border-top: 1px solid #29463a;
+  padding: 8px 0;
+}
+.onl b {
+  overflow-wrap: anywhere;
+}
+.onl b i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ok);
+  margin-right: 8px;
+}
+.onl .off b i {
+  background: #52675c;
+}
+.onl span {
+  grid-row: 2;
+  font-size: 14px;
+  font-weight: 500;
+  color: #b9cfc0;
+}
+.onl button,
+.onl small {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.onl small {
+  color: #a9c0b0;
+}
+.ch li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 1px 12px;
+  align-items: start;
+  border-top: 1px solid #29463a;
+  padding: 10px 0;
+}
+.ch i {
+  grid-row: 1/3;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  border-radius: 6px;
+  padding: 4px 4px;
+  background: #29463a;
+}
+.ch .real i {
+  background: var(--ok);
+  color: #04100a;
+}
+.ch .practice i {
+  background: #6cc7ff;
+  color: #04100a;
+}
+.ch .dry i,
+.ch .guess i {
+  background: var(--gold);
+  color: #04100a;
+}
+.ch span {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #b9cfc0;
+  overflow-wrap: anywhere;
+}
+.steps {
+  counter-reset: s;
+}
+.steps li {
+  counter-increment: s;
+  position: relative;
+  padding: 6px 0 6px 40px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.steps li::before {
+  content: counter(s);
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #29463a;
+  font-weight: 800;
+  text-align: center;
+  line-height: 27px;
+}
+.steps .on::before {
+  background: var(--ok);
+  color: #04100a;
+}
+.nw {
+  background: var(--ok);
+  color: #04100a !important;
+  border-radius: 5px;
+  padding: 1px 7px;
+}
+#cats .dot::after {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  margin-left: 7px;
+}
+.sl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  gap: 0 12px;
+  align-items: center;
+  padding: 9px 0 3px;
+}
+.sl span {
+  grid-column: 1/-1;
+}
+.sl small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #a9c0b0;
+}
+.sl b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sl input {
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  accent-color: var(--ok);
+}
+.more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 14px;
+}
+.more button {
+  min-height: 56px;
+}
+#poB.live #poE {
+  color: var(--ok);
+}
+#led .acts,
+#led .ch {
+  margin-top: 4px;
+}
+#goalB,
+#actB,
+#chnB {
+  margin-top: 10px;
+  min-height: 44px;
+}
+#tools #moB {
+  display: none;
+}
+@media (max-width: 820px) {
+  /* three buttons and one that opens the rest */
+  #tools #cB,
+  #tools #tB,
+  #tools #lB,
+  #tools #gB,
+  #eye,
+  #setB {
+    display: none;
+  }
+  #tools #moB {
+    display: block;
+  }
+  #tools button {
+    min-height: 56px;
+    min-width: 62px;
+    padding: 8px 12px;
+  }
+  #next {
+    left: 12px;
+    top: 178px;
+    width: 158px;
+    padding: 7px 10px 8px;
+  }
+  #next b {
+    font-size: 14px;
+  }
+  #next span {
+    display: none;
+  }
+  #visit {
+    left: 12px;
+    top: 178px;
+    width: 186px;
+    padding: 9px 11px 11px;
+  }
+  #visit > b {
+    font-size: 22px;
+  }
+  #visit > span,
+  #visit > em,
+  #visit .vs p:nth-child(n + 3) {
+    display: none;
+  }
+  .vs {
+    margin: 5px 0 7px;
+  }
+  #visit button {
+    min-height: 44px;
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+  #visit .two button:first-child {
+    display: none;
+  }
+  #visit .two {
+    grid-template-columns: 1fr;
+  }
+  #dash {
+    min-height: 72px;
+    min-width: 96px;
+  }
+  #act {
+    min-height: 64px;
+    min-width: 124px;
+  }
+  #stick {
+    width: 128px;
+    height: 128px;
+    margin: -64px;
+  }
+  #stick i {
+    left: 37px;
+    top: 37px;
+    width: 48px;
+    height: 48px;
+  }
+  .ch li {
+    grid-template-columns: 82px minmax(0, 1fr);
+  }
+  .acts li {
+    grid-template-columns: 13px auto minmax(0, 1fr);
+  }
+  .acts small {
+    display: none;
+  }
+}
+#cards > .fine {
+  grid-column: 1/-1;
+}
+#insB > .cd {
+  margin-top: 12px;
+}
+#poB {
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+#poR {
+  width: 28px;
+  height: 28px;
+}
+@media (max-width: 820px) {
+  #poB {
+    grid-template-columns: 1fr;
+  }
+  #tools button {
+    min-width: 56px;
+  }
+  #act {
+    max-width: 134px;
+  }
 }

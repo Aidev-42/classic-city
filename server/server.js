@@ -61,6 +61,7 @@ const world = {
   tower: [],
   likes: { w: 0, by: {} },
   visits: {},
+  books: {}, // how much each player may still earn, give and send right now, see rules.js
 };
 if (fs.existsSync(FILE)) Object.assign(world, JSON.parse(fs.readFileSync(FILE, 'utf8')));
 /* Proofs stay on disk. Memory holds only where each one starts, or a year of proofs would fill it. */
@@ -237,7 +238,7 @@ function stamp(id) {
 }
 /* the empty city that a new browser started with, before its owner came back to the real one */
 function forget(id) {
-  for (const k of ['players', 'saves', 'wallets', 'seals', 'late', 'race', 'visits']) delete world[k][id];
+  for (const k of ['players', 'saves', 'wallets', 'seals', 'late', 'race', 'visits', 'books']) delete world[k][id];
   delete world.likes.by[id];
   for (const h in world.codes) if (world.codes[h] === id) delete world.codes[h];
   all({ t: 'doc', id, d: null });
@@ -713,13 +714,20 @@ function write(w, p, d) {
     if (Date.now() - w.wrote < 400) return 'slow down';
     if (!world.players[w.id] && Object.keys(world.players).length >= MAX_PLAYERS) return 'the chain is full';
     if (JSON.stringify(d)?.length > 48_000) return 'too large';
-    const e = checkPlayer(w.id, d, world.players) || checkBlocks(d, classic.knows);
+    const book = { ...world.books[w.id] },
+      e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, world.players, Date.now(), book);
     if (e) {
       console.warn('refused', w.id.slice(0, 8), e);
       return e;
     }
     const old = world.players[w.id];
     w.wrote = Date.now();
+    world.books[w.id] = book;
+    // what somebody sends you is yours to receive, on top of what you earn
+    for (const k in d.gift || {}) {
+      const n = (d.gift[k].solc || 0) - (old?.gift?.[k]?.solc || 0);
+      if (n > 0 && world.books[k]) world.books[k].hold = Math.min(6000, (world.books[k].hold ?? 2500) + n);
+    }
     world.players[w.id] = {
       ...d,
       born: old?.born || Date.now(),

@@ -42,25 +42,36 @@ function cards(kind) {
             cards('build');
           },
           false,
-          (k === bcat ? 'on' : '') + (g.pick && TYPE[g.pick].g === k && k !== bcat ? ' hot' : ''),
+          (k === bcat ? 'on' : '') +
+            (g.pick && TYPE[g.pick].g === k && k !== bcat ? ' hot' : '') +
+            (k !== bcat && G.nw?.some(q => TYPE[q].g === k) ? ' dot' : ''),
         ),
       ),
     );
-  $('cards').innerHTML = L.map(([id, q]) => {
-    const lock = G.step < q.u,
-      own = kind === 'craft' ? G.tools[id] : q.one && count(id),
-      poor = lack(q.c),
-      n = kind === 'build' ? count(id) : 0,
-      i = [];
-    if (q.pw) i.push(`-${q.pw} power`);
-    if (q.gen) i.push(`+${q.gen} power`);
-    if (q.w) i.push(`${q.w} workers`);
-    if (q.mood) i.push(`+${q.mood} mood`);
-    if (q.t) i.push(`${Math.round(q.t / SLOT)} slots`);
-    return lock
-      ? `<div class="cd lock"><b>${q.n}</b><em>Unlocks later.</em></div>`
-      : `<button data-id="${id}" class="cd ${(g.pick || g.make) === id ? 'want' : ''}" ${own || poor ? 'disabled' : ''}><b>${q.n}${n ? ` <small>x${n}</small>` : ''}</b><em>${own ? (kind === 'craft' ? 'You have it.' : 'Already built.') : q.d}</em>${i.length ? `<em class="inf">${i.join(' · ')}</em>` : ''}<u>${costs(q.c)}</u></button>`;
-  }).join('');
+  // the next two things to come, and how many more there are
+  const far = L.filter(q => G.step < q[1].u).sort((a, b) => a[1].u - b[1].u),
+    hide = new Set(far.slice(2).map(q => q[0])),
+    news = G.nw || [];
+  $('cards').innerHTML =
+    L.filter(q => !hide.has(q[0]))
+      .map(([id, q]) => {
+        const lock = G.step < q.u,
+          own = kind === 'craft' ? G.tools[id] : q.one && count(id),
+          poor = lack(q.c),
+          n = kind === 'build' ? count(id) : 0,
+          i = [];
+        if (q.pw) i.push(`-${q.pw} power`);
+        if (q.gen) i.push(`+${q.gen} power`);
+        if (q.w) i.push(`${q.w} workers`);
+        if (q.mood) i.push(`+${q.mood} mood`);
+        if (q.t) i.push(`${Math.round(q.t / SLOT)} slots`);
+        return lock
+          ? `<div class="cd lock"><b>${q.n}</b><em>${opensAfter(q.u)}</em></div>`
+          : `<button data-id="${id}" class="cd ${(g.pick || g.make) === id ? 'want' : ''}" ${own || poor ? 'disabled' : ''}><b>${q.n}${n ? ` <small>x${n}</small>` : ''}${news.includes(id) ? ' <small class="nw">New</small>' : ''}</b><em>${own ? (kind === 'craft' ? 'You have it.' : 'Already built.') : q.d}</em>${i.length ? `<em class="inf">${i.join(' · ')}</em>` : ''}<u>${costs(q.c)}</u></button>`;
+      })
+      .join('') +
+    (hide.size ? `<p class="fine">${hide.size} more ${hide.size === 1 ? 'opens' : 'open'} later, as your city grows.</p>` : '');
+  if (news.length) G.nw = news.filter(k => !L.some(q => q[0] === k));
 }
 function tradeUI() {
   if ($('pan').hidden || $('pan').dataset.k !== 'trade') return;
@@ -105,7 +116,7 @@ $('rB').onclick = () => {
 $('panX').onclick = $('insX').onclick = () => shutAll();
 $('pbY').onclick = () => doPlace();
 $('pbX').onclick = endPlace;
-$('poB').onclick = () => social('proof');
+$('poB').onclick = () => social('real');
 function mini(c, big, to) {
   const x = c.getContext('2d'),
     w = c.width,
@@ -326,6 +337,10 @@ function panel(end) {
       )
       .reverse(),
   );
+  $('actv').replaceChildren(activity(6));
+  $('resv').replaceChildren(reserveCard());
+  askProof();
+  $('chn').replaceChildren(...chainRows());
   $('stuck').onclick = () => {
     shutAll();
     go(HERE.k, 0, true);
@@ -338,6 +353,9 @@ function panel(end) {
   if (end) sfx.build();
 }
 $('ecoB').onclick = () => panel();
+$('goalB').onclick = goalsSheet;
+$('actB').onclick = activitySheet;
+$('chnB').onclick = () => social('real');
 $('photo').onclick = photoOn;
 $('close').onclick = shutAll;
 $('reset').onclick = () => {
@@ -380,6 +398,10 @@ $('reset').onclick = () => {
       rl: o.rl,
       nq: o.nq,
       tu: o.tu,
+      ms: o.ms,
+      day: o.day,
+      week: o.week,
+      lg: o.lg,
     });
   }
   HERE.k = G.k;
@@ -407,12 +429,6 @@ $('copy').onclick = async () => {
     put($('copy'), 'Could not copy');
   }
   setTimeout(() => put($('copy'), 'Copy your result'), 1600);
-};
-$('snd').onclick = () => {
-  sound = !sound;
-  put($('snd'), sound ? 'Sound on' : 'Sound off');
-  $('snd').setAttribute('aria-pressed', sound);
-  $('snd').blur();
 };
 function openArt() {
   halt();

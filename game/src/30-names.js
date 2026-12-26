@@ -8,6 +8,7 @@ function takeName(s) {
   if (nameBy(s)) return say('Taken', `${s}.classic belongs to somebody else.`);
   if (G.dn || G.res.solc < DEP) return;
   G.res.solc -= DEP;
+  logged('solc', -DEP, 'deposit for your name');
   G.dn = s;
   entry(`name ${s}`);
   xp(30);
@@ -21,6 +22,7 @@ function dropName() {
   entry(`release ${G.dn}`);
   G.dn = '';
   G.res.solc += DEP;
+  logged('solc', DEP, 'deposit for your name back');
   pubT = Math.min(pubT, 1);
   save();
 }

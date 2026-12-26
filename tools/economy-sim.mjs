@@ -47,8 +47,9 @@ export function world(N, hours, { active = 0.35, frugal = 0, join = 0 } = {}) {
     C.forEach((c, i) => {
       if (!(c.nb || on(i))) return void (c.off = true);
       if (c.off) {
-        // coming back: what the city earned meanwhile, and the order of the day
-        const x = Math.min((c.till || 0) * 28800, awayMost(H(c), fl)) + 60 * fl * (0.1 + 0.9 * aid(H(c)));
+        // coming back: what the city earned meanwhile, the order of the day (60), and everybody finishes
+        // all goals: three a day (160 together) and three a week (360, so 51 a day)
+        const x = Math.min((c.till || 0) * 28800, awayMost(H(c), fl)) + (60 + 160 + 51) * fl * (0.25 + 0.75 * aid(H(c)));
         c.off = false;
         c.purse += x;
         R -= x;

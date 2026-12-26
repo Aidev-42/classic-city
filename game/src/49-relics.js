@@ -153,7 +153,7 @@ function relicTick() {
   if (G.rl.includes(RELIC.id)) return;
   G.rl.push(RELIC.id);
   const all = G.rl.length >= RELICS.length,
-    g = grant(all ? 150 : 15);
+    g = grant(all ? 150 : 15, 'for a relic');
   xp(all ? 200 : 35);
   entry(`relic ${RELIC.id}`);
   burst(RELIC.p.clone().add(V(0, 1.4, 0)), 40, [GR, YE, '#fff'], 8);
