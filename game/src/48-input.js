@@ -1,0 +1,140 @@
+/* ================= Input ================= */
+const MAP = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd' };
+addEventListener('keydown', e => {
+  if (!play || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (SK) {
+    if (e.code === 'Space' || k === 'e' || k === 'enter') {
+      e.preventDefault();
+      if (!e.repeat) skHit();
+    }
+    return;
+  }
+  if (!$('art').hidden) return;
+  if (e.code === 'Escape') {
+    place1 ? endPlace() : shutAll();
+    return;
+  }
+  if (!e.repeat) {
+    if (k === 'b') return menu('build');
+    if (k === 'c' && has('workshop')) return menu('craft');
+    if (k === 't' && has('amm')) return menu('trade');
+    if (k === 'm') return bigMap();
+    if (k === 'g') return social();
+    if (k === 'l') return dress();
+    if (k === 'enter' && !place1 && !paused) {
+      e.preventDefault();
+      $('ch').focus();
+      return;
+    }
+  }
+  if (paused) return;
+  const m = MAP[e.code];
+  if (m) {
+    keys[m] = 1;
+    e.preventDefault();
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) place1 ? doPlace() : dash();
+  } else if (!e.repeat) {
+    if (k === 'r') ride();
+    else if (k === 'e' || k === 'enter') place1 ? doPlace() : act();
+  }
+});
+addEventListener('keyup', e => {
+  const k = MAP[e.code];
+  if (k) keys[k] = 0;
+});
+addEventListener('blur', () => {
+  for (const k in keys) keys[k] = 0;
+  mv.x = mv.y = 0;
+});
+let pt = null;
+const cv = $('c');
+cv.addEventListener('pointerdown', e => {
+  if (!play || paused) return;
+  pt = { id: e.pointerId, x: e.clientX, y: e.clientY, m: e.pointerType === 'mouse', far: 0, t: performance.now() };
+  cv.setPointerCapture(e.pointerId);
+  if (place1 && pt.m) {
+    place1.t = tileAt(e.clientX, e.clientY);
+    doPlace();
+    if (!place1 || TYPE[place1.id].g !== 'deco') pt = null;
+    return;
+  }
+  if (!pt.m) {
+    $('stick').hidden = false;
+    $('stick').style.left = e.clientX + 'px';
+    $('stick').style.top = e.clientY + 'px';
+    $('stick').firstElementChild.style.transform = '';
+  } else move(e);
+});
+function move(e) {
+  if (place1 && e.pointerType === 'mouse') {
+    const q = tileAt(e.clientX, e.clientY);
+    if (pt && TYPE[place1.id].g === 'deco' && q && (!place1.t || q[0] !== place1.t[0] || q[1] !== place1.t[1])) {
+      place1.t = q;
+      if (!canAt(place1.id, ...q)) doPlace();
+    } else place1.t = q;
+    return;
+  }
+  if (!pt || e.pointerId !== pt.id) return;
+  let ox = pt.x,
+    oy = pt.y,
+    r = 46;
+  if (pt.m) {
+    pj.copy(P.p)
+      .setY(P.p.y + 1)
+      .project(cam);
+    ox = (pj.x * 0.5 + 0.5) * W;
+    oy = (-pj.y * 0.5 + 0.5) * H;
+    r = 70;
+  }
+  const dx = e.clientX - ox,
+    dy = e.clientY - oy,
+    q = Math.hypot(dx, dy),
+    k = Math.min(1, q / r) / (q || 1);
+  pt.far = Math.max(pt.far, q);
+  mv.x = q < 8 ? 0 : dx * k;
+  mv.y = q < 8 ? 0 : -dy * k;
+  if (!pt.m) $('stick').firstElementChild.style.transform = `translate(${mv.x * 36}px,${-mv.y * 36}px)`;
+}
+cv.addEventListener('pointermove', move);
+const up = e => {
+  if (pt && e.pointerId === pt.id) {
+    const tap = !place1 && performance.now() - pt.t < 260 && Math.hypot(e.clientX - pt.x, e.clientY - pt.y) < 9,
+      bt1 = tap && pickB(e.clientX, e.clientY);
+    if (bt1) setTimeout(() => inspect(bt1));
+    if (place1 && !pt.m && pt.far < 10) place1.t = tileAt(e.clientX, e.clientY);
+    else if (place1 && !pt.m) place1.t = null;
+    pt = null;
+    mv.x = mv.y = 0;
+    $('stick').hidden = true;
+  }
+};
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+cv.addEventListener(
+  'wheel',
+  e => {
+    zoomU = Math.max(0.6, Math.min(1.55, zoomU * (1 + e.deltaY * 0.001)));
+  },
+  { passive: true },
+);
+$('act').onclick = () => {
+  act();
+  document.activeElement?.blur();
+};
+$('skB').onpointerdown = e => {
+  e.preventDefault();
+  skHit();
+};
+$('skB').onclick = e => {
+  if (e.detail === 0) skHit();
+};
+$('dash').onpointerdown = e => {
+  e.preventDefault();
+  dash();
+};
+$('dash').onclick = e => {
+  if (e.detail === 0) dash();
+};

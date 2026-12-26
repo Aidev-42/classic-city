@@ -1,0 +1,14 @@
+# Needs a paid plan: free services have no disk, so the world would be lost at every restart.
+services:
+  - type: web
+    name: classic-city
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8080"
+    disk:
+      name: world
+      mountPath: /data
+      sizeGB: 1

@@ -1,0 +1,80 @@
+/* ================= Ground: one map says where road, trail, rock and sand lie ================= */
+const CW = touch ? 320 : 512,
+  cover = (x, z, h) => {
+    const r = Math.hypot(x, z);
+    let main = 9;
+    for (let i = 0; i < 3; i++) {
+      const d = toSeg(x, z, ROADS[i]);
+      if (d < main) main = d;
+    }
+    let tr = 9;
+    for (let i = 3; i < ROADS.length; i++) {
+      const d = toSeg(x, z, ROADS[i]);
+      if (d < tr) tr = d;
+    }
+    return [
+      ss(2.3, 1.2, tr) + ss(13.5, 11, r) * 0.55 + ss(4.3, 3.1, main) * 0.55,
+      Math.max(ss(27, 19, D2(x, z, F.QUARRY)), ss(30, 21, D2(x, z, F.CRATER)) * 0.85, ss(4.5, 8, h)),
+      Math.max(
+        r > 30
+          ? Math.max(
+              ss(10.6, 8.6, Math.abs(x - riverX(z))),
+              ss(31, 28, D2(x, z, F.LAKE)),
+              ss(148, 153, Math.pow(x ** 6 + z ** 6, 1 / 6)),
+              ss(-0.4, -0.8, h),
+            )
+          : 0,
+        ss(33, 24, D2(x, z, F.SCRAP)) * 0.55,
+      ),
+      Math.max(ss(3.05, 2.75, main), ss(10.2, 9.9, r)),
+    ];
+  };
+U.uW = { value: null };
+U.uBT = { value: new T.Color(1, 1, 1) };
+U.uWD = { value: V() };
+const GROUND = {
+  Meadow: [0, '#ffffff'],
+  Autumn: [0, '#ffcf7a'],
+  Snowfield: [13, '#ffffff'],
+  Desert: [3, '#f2dcb8'],
+  Blossom: [0, '#f4ffd8'],
+  Ashland: [1, '#b0a8a2'],
+};
+const groundM = (() => {
+  const m = new T.MeshLambertMaterial();
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW,vQ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=normal;')
+      .replace('#include <project_vertex>', WPOS);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vQ;uniform mediump sampler2DArray uA,uX;uniform sampler2D uW;uniform vec3 uBT,uWD;\n' +
+          HEAD +
+          `
+vec3 gC=vec3(1.),gN=vec3(.5,.5,.8);void lay(float i,float k,vec3 t,float w){if(w<.004)return;vec2 q=vW.xz*k;vec3 a=texture(uA,vec3(q,i)).rgb,b=texture(uA,vec3(q.yx*.31+.37,i)).rgb,n=texture(uX,vec3(q,i)).rgb;a=mix(a,sqrt(a*b),.45);gC=mix(gC,a*t,w);gN=mix(gN,n,w);}`,
+      )
+      .replace('#include <envmap_physical_pars_fragment>', ENVF)
+      .replace(
+        '#include <color_fragment>',
+        `vec4 cw=texture2D(uW,(vW.xz+170.)/340.);float n1=vn(vW.xz*.9)*.5+vn(vW.xz*2.7)*.3+vn(vW.xz*8.)*.2,big=vn(vW.xz*.045)*.6+vn(vW.xz*.16)*.4,sl=1.-normalize(vQ).y;
+  lay(uB,uB==13.?.1:.19,uBT*(.74+.5*big)*mix(vec3(.92,.86,.86),vec3(1.22,1.,.74),smoothstep(.3,.8,vn(vW.xz*.07+9.)*.7+n1*.3)),1.);
+  float lit=smoothstep(uWD.z,uWD.z*.35,distance(vW.xz,uWD.xy))*(uB==0.?1.:.4);lay(1.,.17,vec3(1.05,1.,.8),smoothstep(.42,.62,lit*.75+(n1-.5)*.7));
+  lay(3.,.15,vec3(.86,.83,.78),smoothstep(.4,.6,cw.b+(n1-.5)*.6));lay(2.,.13,vec3(1.1),smoothstep(.4,.6,max(cw.g,smoothstep(.12,.3,sl))+(n1-.5)*.7));lay(1.,.2,vec3(1.35,1.25,1.12),smoothstep(.38,.62,cw.r+(n1-.5)*.75));
+  if(vW.y>11.)lay(13.,.1,vec3(1.),smoothstep(12.,15.,vW.y+n1*3.)*step(sl,.4));
+  float rr=length(vW.xz),pv=max(rr<12.?0.:smoothstep(.42,.58,cw.a+(n1-.5)*.10),smoothstep(10.2,10.12,rr));if(rr<12.&&rr>10.)pv=max(pv,smoothstep(2.95,2.88,abs(vW.z)));if(pv>0.){if(rr<10.2){lay(14.,.36,vec3(1.75,1.66,1.5),pv);gC*=1.-pv*.35*smoothstep(.1,.02,abs(rr-9.6));}else{lay(10.,.14,vec3(1.35),pv);gC*=1.-.22*pv*smoothstep(1.3,.2,abs(abs(vW.z)-1.2));float ln=smoothstep(.09,.05,abs(vW.z))*step(fract(vW.x*.2),.5)*step(.35,n1+.1);gC=mix(gC,vec3(.62),ln*.8*pv);}}
+  float wet=smoothstep(-.35,-.95,vW.y);gC*=1.-.55*wet;diffuseColor.rgb=gC*1.12*cloud();`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '{vec2 bn=(gN.xy*2.-1.)*1.15;vec3 o=normalize(vQ);normal=normalize(normalMatrix*normalize(o+vec3(bn.x,0.,bn.y)));}'.replace(
+          /normalMatrix/,
+          'mat3(viewMatrix)',
+        ),
+      )
+      .replace('#include <emissivemap_fragment>', SKYL + LAMPS);
+  };
+  return m;
+})();

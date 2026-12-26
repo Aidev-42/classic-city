@@ -1,0 +1,464 @@
+/* ================= Surfaces: photographed materials in one stack ================= */
+const SF = {
+    grass: 0,
+    earth: 1,
+    rock: 2,
+    sand: 3,
+    plaster: 4,
+    brick: 5,
+    concrete: 6,
+    siding: 7,
+    tiles: 8,
+    metal: 9,
+    asphalt: 10,
+    bark: 11,
+    boards: 12,
+    snow: 13,
+    paving: 14,
+    cloth: 15,
+    glass: 16,
+    light: 17,
+    smooth: 18,
+    gold: 19,
+    skin: 20,
+  },
+  SN = 512;
+const TXA = new T.DataArrayTexture(new Uint8Array(4 * 16).fill(128), 1, 1, 16),
+  TXN = new T.DataArrayTexture(new Uint8Array(4 * 16).fill(128), 1, 1, 16),
+  leafT = new T.Texture();
+for (const x of [TXA, TXN]) {
+  x.format = T.RGBAFormat;
+  x.type = T.UnsignedByteType;
+  x.needsUpdate = true;
+}
+/* one material sheet of 4 by 4 becomes 16 layers */
+async function stack(b64) {
+  const bin = atob(b64),
+    u = new Uint8Array(bin.length);
+  for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
+  return createImageBitmap(new Blob([u], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+}
+async function loadTex() {
+  const S = window.__tx;
+  if (!S) return;
+  // files next to the page, or everything inside the page (single-file build)
+  const load = async v => {
+    if (!S.url) return stack(v);
+    const r = await fetch(v);
+    if (!r.ok) throw new Error(`${v}: ${r.status}`);
+    return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  };
+  const N = touch ? 256 : SN,
+    put1 = (t, im, srgb) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = N;
+      const x = c.getContext('2d', { willReadFrequently: true }),
+        d = new Uint8Array(N * N * 64);
+      x.imageSmoothingQuality = 'high';
+      const s = im.width / 4;
+      for (let i = 0; i < 16; i++) {
+        x.drawImage(im, (i % 4) * s, (i >> 2) * s, s, s, 0, 0, N, N);
+        d.set(x.getImageData(0, 0, N, N).data, i * N * N * 4);
+      }
+      t.image = { data: d, width: N, height: N, depth: 16 };
+      t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace;
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      t.minFilter = T.LinearMipmapLinearFilter;
+      t.magFilter = T.LinearFilter;
+      t.generateMipmaps = true;
+      t.anisotropy = touch ? 2 : 6;
+      t.dispose();
+      t.needsUpdate = true;
+    };
+  const [a, n, l] = await Promise.all([S.a, S.n, S.l].map(load));
+  put1(TXA, a, true);
+  put1(TXN, n, false);
+  leafT.image = l;
+  leafT.colorSpace = T.SRGBColorSpace;
+  leafT.flipY = false;
+  leafT.premultiplyAlpha = false;
+  leafT.anisotropy = touch ? 2 : 4;
+  leafT.needsUpdate = true;
+  window.__tx = null;
+}
+/* the light that comes from the whole sky */
+{
+  const s = new T.Scene();
+  s.add(
+    new T.Mesh(
+      new T.SphereGeometry(50, 32, 16),
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:
+          'varying vec3 d;void main(){vec3 n=normalize(d);float y=n.y;vec3 c=mix(vec3(1.25,1.22,1.16),vec3(.42,.62,1.),pow(max(0.,y),.55));float cl=smoothstep(.1,.75,sin(n.x*5.+n.z*3.)*sin(n.z*6.-n.x*2.+1.)*.5+.5);c=mix(c,vec3(1.35),cl*.45*smoothstep(.02,.4,y));c=mix(c,vec3(.34,.31,.25),smoothstep(.02,-.12,y));c+=vec3(7.,6.,4.6)*pow(max(0.,dot(n,normalize(vec3(-.5,.75,.45)))),90.);gl_FragColor=vec4(c,1.);}',
+      }),
+    ),
+  );
+  const p = new T.PMREMGenerator(ren);
+  scene.environment = p.fromScene(s, 0.02, 1, 100).texture;
+  p.dispose();
+}
+
+const LMC = document.createElement('canvas');
+LMC.width = LMC.height = 256;
+const LMX = LMC.getContext('2d'),
+  lmT = new T.CanvasTexture(LMC);
+lmT.flipY = false;
+lmT.generateMipmaps = false;
+lmT.minFilter = T.LinearFilter;
+lmT.colorSpace = T.NoColorSpace;
+/* soft noise, drawn once and read everywhere */
+const nsT = (() => {
+  const N = 256,
+    C = 64,
+    h = [],
+    r = seed(4711),
+    d = new Uint8Array(N * N * 4);
+  for (let i = 0; i < C * C; i++) h.push(r());
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const x = i / 4,
+        y = j / 4,
+        a = x | 0,
+        b = y | 0,
+        u = x - a,
+        v = y - b,
+        p = u * u * (3 - 2 * u),
+        q = v * v * (3 - 2 * v),
+        g = (m, n) => h[(n % C) * C + (m % C)];
+      d[(j * N + i) * 4] = 255 * ((g(a, b) * (1 - p) + g(a + 1, b) * p) * (1 - q) + (g(a, b + 1) * (1 - p) + g(a + 1, b + 1) * p) * q);
+      d[(j * N + i) * 4 + 3] = 255;
+    }
+  const t = new T.DataTexture(d, N, N);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+})();
+const U = {
+  uNs: { value: nsT },
+  uP: { value: P.p },
+  uD: { value: CD },
+  uN: { value: 0.3 },
+  uT: { value: 0 },
+  uA: { value: TXA },
+  uX: { value: TXN },
+  uE: { value: new T.Color(1, 1, 1) },
+  uSd: { value: V(0, 1, 0) },
+  uSc: { value: new T.Color(1, 1, 1) },
+  uLm: { value: lmT },
+  uLo: { value: V(0, 0, 1 / 160) },
+  uB: { value: 0 },
+  uRv: { value: new T.Vector2() },
+  uLk: { value: new T.Vector2() },
+  uL: { value: new T.Color() },
+  uK: { value: new T.Vector2() },
+};
+const ENVF = T.ShaderChunk.envmap_physical_pars_fragment.replace(/\* envMapIntensity/g, '* envMapIntensity * uE');
+const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
+float hs1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){return texture2D(uNs,p*.015625).r;}
+float vnp(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs1(i),hs1(i+vec2(1.,0.)),f.x),mix(hs1(i+vec2(0.,1.)),hs1(i+vec2(1.,1.)),f.x),f.y);}
+vec3 lamps(vec3 n){vec2 q=(vW.xz-uLo.xy)*uLo.z;if(uN<.01||q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec3(0.);vec3 c=texture2D(uLm,q).rgb;if(c.r+c.g+c.b<.01)return vec3(0.);float e=1.1*uLo.z;const vec3 L=vec3(.4,.4,.2);vec2 g=vec2(dot(texture2D(uLm,q+vec2(e,0.)).rgb-texture2D(uLm,q-vec2(e,0.)).rgb,L),dot(texture2D(uLm,q+vec2(0.,e)).rgb-texture2D(uLm,q-vec2(0.,e)).rgb,L))*9.;float y=vW.y-max(0.,uP.y*.0);vec3 d=normalize(vec3(g.x,.55,g.y));
+ float up=smoothstep(.3,.7,n.y)*smoothstep(3.,4.2,y);return c*c*4.7*uN*(.16+.84*max(0.,dot(n,d)))*exp(-max(0.,y-2.6)*.42)*(1.-up);}
+float cloud(){float c=vn(vW.xz*.017+uT*vec2(.021,.013))*.65+vn(vW.xz*.05+uT*vec2(.03,-.01))*.35;return 1.-.30*smoothstep(.46,.66,c)*(1.-uN);}`;
+const OCC =
+  '{vec3 oq=vW-uP;float al=dot(oq,uD);if(al>1.8&&vW.y-uP.y>1.5){float pr=length(oq-uD*al);if(pr<2.1||(pr<3.4&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.))discard;}}';
+const WPOS =
+  '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;';
+const SKYL =
+  '{vec3 un=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*uE*mix(vec3(.40,.36,.29),vec3(.80,.90,1.10),un.y*.5+.5);}';
+const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*lamps(inverseTransformDirection(normal,viewMatrix));';
+/* every object: the surface number of each corner chooses the photographed material */
+function solid(o = {}, wind = 0, occ = 1) {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, ...o });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float glow,sid;varying float vG,vS;varying vec3 vW,vO,vQ;varying mat3 vM;uniform float uT;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvG=glow;vS=sid;vQ=normal;vO=position;vM=normalMatrix;\n#ifdef USE_INSTANCING\nvM=normalMatrix*mat3(instanceMatrix);vO+=instanceMatrix[3].xyz*.31;\n#endif\n' +
+          (wind
+            ? '{vec3 iq=instanceMatrix[3].xyz;float wa=max(0.,position.y-1.)*.03;transformed.x+=sin(uT*1.4+iq.x*.31+iq.z*.17)*wa;transformed.z+=cos(uT*1.1+iq.z*.29)*wa*.7;}'
+            : ''),
+      )
+      .replace('#include <project_vertex>', WPOS);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying float vG,vS;varying vec3 vO,vQ;varying mat3 vM;uniform mediump sampler2DArray uA,uX;const float SC[16]=float[16](.17,.17,.16,.15,.22,.34,.2,.36,.4,.42,.16,.55,.3,.12,.3,2.1);\n' +
+          HEAD,
+      )
+      .replace('#include <envmap_physical_pars_fragment>', ENVF)
+      .replace('#include <clipping_planes_fragment>', occ ? OCC : '')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+  int si=int(vS+.5);vec3 oN=normalize(vQ),aN=abs(oN),tT=vec3(1.,0.,0.),tB=vec3(0.,0.,1.),tx=vec3(.5,.5,.6);float rf=.55,mf=0.;
+  if(si<16){vec2 tu;if((si==8||si==9)&&aN.y>.12&&aN.y<.985){tT=normalize(vec3(-oN.z,0.,oN.x));tB=cross(tT,oN);if(tB.y>0.)tB=-tB;}else if(aN.y<.7){tB=vec3(0.,-1.,0.);if(aN.x>aN.z)tT=vec3(0.,0.,1.);}
+   tu=vec2(dot(vO,tT),dot(vO,tB))*SC[si];vec3 ta=texture(uA,vec3(tu,float(si))).rgb;tx=texture(uX,vec3(tu,float(si))).rgb;bool nat=si<4||si==11||si==13||si==10;diffuseColor.rgb*=nat?ta*1.6:ta*4.6;
+   float big=vn((vO.xz+vO.yy)*.55);diffuseColor.rgb*=.88+.24*big;rf=tx.b;if(si==9){mf=.35;rf=mix(rf,.75,big*.5);}}
+  else if(si==16){rf=.07;mf=.82;diffuseColor.rgb*=mix(vec3(.62,.74,.84),vec3(.3,.36,.4),uN);}else if(si==17){rf=.5;}else if(si==19){rf=.3;mf=1.;}else if(si==20)rf=.62;else rf=.42;
+  ${occ ? 'if(uB==13.&&si<14){float sw=smoothstep(.5,.8,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*1.3)-.5)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88),sw*.92);}' : ''}
+  diffuseColor.rgb*=cloud();${occ ? 'diffuseColor.rgb*=mix(.72,1.,smoothstep(-.1,1.3,vO.y));' : ''}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rf;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mf;')
+      .replace('#include <normal_fragment_maps>', 'if(si<16){vec2 bn=(tx.xy*2.-1.)*1.05;normal=normalize(vM*normalize(oN+tT*bn.x+tB*bn.y));}')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `if(si==16)totalEmissiveRadiance+=vec3(1.,.62,.3)*vG*uN*(.35+.5*vn(vO.xz*1.7+vO.yy*1.3+vO.x));else totalEmissiveRadiance+=vColor.rgb*vG*(si==17?mix(.35,1.,uN):uN);` +
+          LAMPS,
+      );
+  };
+  m.customProgramCacheKey = () => 'solid' + wind + occ;
+  return m;
+}
+const solidM = solid(),
+  solidN = solid({}, 0, 0),
+  trunkM = solid({}, 1),
+  mats = [
+    [solidN, solidM],
+    [solidN, solidM],
+  ],
+  free = solidN;
+const patch = m => m; // signs and screens light themselves
+/* plain standard materials follow the light of the sky too */
+const envI = { v: 1 },
+  std = o => {
+    const m = new T.MeshStandardMaterial(o);
+    Object.defineProperty(m, 'envMapIntensity', { get: () => envI.v });
+    return m;
+  };
+/* leaves: photographed twigs on cards, lit as one round crown, with sun shining through */
+function leafMat() {
+  const m = new T.MeshLambertMaterial({ map: leafT, alphaTest: 0.36, side: T.DoubleSide, vertexColors: true, alphaToCoverage: true });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uT;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n{vec3 iq=instanceMatrix[3].xyz;float wa=max(0.,position.y-1.)*.03;transformed.x+=sin(uT*1.4+iq.x*.31+iq.z*.17)*wa+sin(uT*3.1+position.y*3.+position.z*4.+iq.x)*.035;transformed.z+=cos(uT*1.1+iq.z*.29)*wa*.7+cos(uT*2.7+position.x*4.+iq.z)*.03;}',
+      )
+      .replace('#include <project_vertex>', WPOS);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + HEAD)
+      .replace('#include <envmap_physical_pars_fragment>', ENVF)
+      .replace('#include <clipping_planes_fragment>', OCC)
+      .replace(
+        '#include <color_fragment>',
+        'float dy=smoothstep(1.12,1.4,vColor.r/max(vColor.g,.01));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),dy);\n#include <color_fragment>\nif(uB==13.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),smoothstep(.45,.95,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*2.+vW.y)-.5)*.7)*.8);\ndiffuseColor.rgb*=cloud();',
+      )
+      .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        '{vec3 wn=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*diffuseColor.rgb*uSc*vec3(1.3,1.25,.5)*max(0.,.35-dot(wn,uSd))*.5*(1.-uN*.8);}' +
+          SKYL +
+          LAMPS,
+      );
+  };
+  return m;
+}
+const leafM = leafMat();
+const grassM = (() => {
+  const m = new T.MeshLambertMaterial();
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vY;uniform float uT;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvY=position.y;{vec3 iq=instanceMatrix[3].xyz;float wa=position.y*.3;transformed.x+=(sin(uT*1.9+iq.x*.31+iq.z*.17)+.4*sin(uT*4.3+iq.z))*wa;transformed.z+=cos(uT*1.5+iq.z*.29)*wa*.7;}',
+      )
+      .replace('#include <project_vertex>', WPOS);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vY;\n' + HEAD)
+      .replace('#include <envmap_physical_pars_fragment>', ENVF)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=cloud()*mix(.55,1.35,smoothstep(0.,.42,vY));')
+      .replace('#include <emissivemap_fragment>', SKYL + LAMPS);
+  };
+  return m;
+})();
+
+const col = new T.Color(),
+  HSL = {};
+/* old bright toy colours become paint you could really buy */
+const realK = (k, f) => {
+  col.set(k);
+  if (f) return col;
+  col.getHSL(HSL);
+  return col.setHSL(HSL.h, HSL.s * (HSL.l > 0.8 ? 0.7 : 0.62), HSL.l * (HSL.l > 0.8 ? 0.93 : 0.9));
+};
+class Batch {
+  constructor() {
+    this.p = [];
+    this.n = [];
+    this.c = [];
+    this.g = [];
+    this.s = [];
+    this.m = null;
+    this.t = false;
+  }
+  /* the surface for what follows, and whether its colours are already true */
+  of(m, t = true) {
+    this.m = m;
+    this.t = t;
+    return this;
+  }
+  sid(k, gl) {
+    if (this.m !== null) return gl > 0.6 && this.m !== 'glass' ? SF.light : SF[this.m];
+    if (gl > 0.9) return SF.light;
+    col.set(k).getHSL(HSL);
+    if (HSL.h > 0.03 && HSL.h < 0.13 && HSL.s > 0.2 && HSL.l < 0.55) return SF.boards;
+    if (HSL.s < 0.16 && HSL.l < 0.62) return SF.metal;
+    if (HSL.s < 0.35 && HSL.l < 0.8) return SF.concrete;
+    return SF.plaster;
+  }
+  add(geo, x, y, z, k, gl = 0, ry = 0, rx = 0, rz = 0) {
+    const s = this.sid(k, gl),
+      g = geo.index ? geo.toNonIndexed() : geo;
+    g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z));
+    const P1 = g.attributes.position.array,
+      N1 = g.attributes.normal.array;
+    for (let i = 0; i < P1.length; i++) {
+      this.p.push(P1[i]);
+      this.n.push(N1[i]);
+    }
+    realK(k, this.t || gl > 0.6);
+    for (let i = 0; i < P1.length / 3; i++) {
+      this.c.push(col.r, col.g, col.b);
+      this.g.push(gl);
+      this.s.push(s);
+    }
+    g.dispose();
+    return this;
+  }
+  box(x, y, z, w, h, d, k, gl, ry) {
+    return this.add(new T.BoxGeometry(w, h, d), x, y + h / 2, z, k, gl, ry);
+  }
+  cyl(x, y, z, a, b, h, k, gl, s = 10, rx, rz) {
+    return this.add(new T.CylinderGeometry(a, b, h, s >= 8 ? Math.max(14, s) : s), x, y + h / 2, z, k, gl, 0, rx, rz);
+  }
+  ball(x, y, z, r, k, gl, d = 1) {
+    return this.add(new T.SphereGeometry(r, d > 1 ? 20 : 12, d > 1 ? 14 : 9), x, y, z, k, gl);
+  }
+  roof(x, y, z, w, h, k) {
+    return this.add(new T.ConeGeometry(w * 0.707, h, 4).toNonIndexed(), x, y + h / 2, z, k, 0, Math.PI / 4);
+  }
+  /* a box with soft edges, a limb between two points, a gabled roof */
+  rb(x, y, z, w, h, d, r, k, gl, ry, rx, rz) {
+    const g = new T.BoxGeometry(w, h, d, 4, 4, 4),
+      p = g.attributes.position,
+      n = g.attributes.normal,
+      a = [w / 2 - r, h / 2 - r, d / 2 - r],
+      v = V();
+    for (let i = 0; i < p.count; i++) {
+      const q = [p.getX(i), p.getY(i), p.getZ(i)],
+        c = q.map((t, j) => Math.max(-a[j], Math.min(a[j], t)));
+      v.set(q[0] - c[0], q[1] - c[1], q[2] - c[2]);
+      if (v.lengthSq() < 1e-9) v.set(n.getX(i), n.getY(i), n.getZ(i));
+      v.normalize();
+      p.setXYZ(i, c[0] + v.x * r, c[1] + v.y * r, c[2] + v.z * r);
+      n.setXYZ(i, v.x, v.y, v.z);
+    }
+    return this.add(g, x, y, z, k, gl, ry, rx, rz);
+  }
+  limb(a, b, r1, r2, k, s = 10) {
+    const A1 = V(...a),
+      B1 = V(...b),
+      d = B1.clone().sub(A1),
+      l = d.length(),
+      g = new T.CylinderGeometry(r2, r1, l, s, 1, true);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()));
+    const c = A1.add(B1).multiplyScalar(0.5);
+    this.add(g, c.x, c.y, c.z, k);
+    return this.add(new T.SphereGeometry(r1, s, 7), ...a, k).add(new T.SphereGeometry(r2, s, 7), ...b, k);
+  }
+  gable(x, y, z, w, h, d, k, o = 0.35, ax = 0, wall) {
+    const hw = w / 2,
+      L = Math.hypot(hw, h),
+      an = Math.atan2(h, hw),
+      mk = s => {
+        const g = new T.BoxGeometry(L + o, 0.16, d + o * 2);
+        g.translate((L + o) / 2, 0, 0);
+        g.rotateZ(-an);
+        if (s < 0) g.rotateY(Math.PI);
+        g.translate(0, h + 0.06, 0);
+        if (ax) g.rotateY(Math.PI / 2);
+        return g;
+      };
+    this.add(mk(1), x, y, z, k).add(mk(-1), x, y, z, k);
+    if (wall) {
+      const m = this.m;
+      this.m = wall[0];
+      const s = new T.Shape([new T.Vector2(-hw, 0), new T.Vector2(hw, 0), new T.Vector2(0, h)]),
+        g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
+      if (ax) g.rotateY(Math.PI / 2);
+      this.add(g, x, y, z, wall[1]);
+      this.m = m;
+    }
+    return this;
+  }
+  mesh(e, occ = 1, sh = true) {
+    const g = new T.BufferGeometry();
+    for (const [k, a, n] of [
+      ['position', this.p, 3],
+      ['normal', this.n, 3],
+      ['color', this.c, 3],
+      ['glow', this.g, 1],
+      ['sid', this.s, 1],
+    ])
+      g.setAttribute(k, new T.Float32BufferAttribute(a, n));
+    const m = new T.Mesh(g, e === 'free' || !occ ? solidN : solidM);
+    m.castShadow = sh;
+    m.receiveShadow = true;
+    return m;
+  }
+}
+const W0 = new T.Group();
+scene.add(W0);
+function tex(w, h, f) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  f(c.getContext('2d'), w, h);
+  const x = new T.CanvasTexture(c);
+  x.colorSpace = T.SRGBColorSpace;
+  x.anisotropy = 4;
+  return x;
+}
+/* a sign: painted board by day, lit letters at night */
+const signMs = [];
+function sign(s, w, h, k, e, bg) {
+  const m = std({
+    roughness: 0.55,
+    metalness: 0.1,
+    emissive: 0xffffff,
+    map: tex(512, ((512 * h) / w) | 0, (c, W, H) => {
+      realK(bg || '#20262b');
+      c.fillStyle = '#' + col.getHexString();
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = '#f3f1ea';
+      let z = H * 0.72;
+      const f = '"Big Shoulders Display","Arial Narrow",Arial,sans-serif';
+      c.font = `800 ${z}px ${f}`;
+      z *= Math.min(1, (W * 0.86) / c.measureText(s).width);
+      c.font = `800 ${z}px ${f}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(s, W / 2, H * 0.54);
+    }),
+  });
+  m.emissiveMap = m.map;
+  m.emissiveIntensity = 0.06 + mix * 0.9;
+  signMs.push(new WeakRef(m));
+  return new T.Mesh(new T.PlaneGeometry(w, h), m);
+}

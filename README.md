@@ -1,0 +1,82 @@
+# Classic City
+
+**Build a city on your own block of a shared 3D world. Free, open source, in your browser.** In step with [Solana Classic](https://solanaclassic.io).
+
+[![Tests](https://github.com/Aidev-42/classic-city/actions/workflows/ci.yml/badge.svg)](https://github.com/Aidev-42/classic-city/actions/workflows/ci.yml) ![Three.js](https://img.shields.io/badge/3D-Three.js-06120e) ![Node.js 22](https://img.shields.io/badge/Node.js-22-06120e) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-4AE220)](LICENSE)
+
+![A city by day](docs/images/day.jpg)
+
+- **Multiplayer in the browser.** Every player has one island on a chain of islands. Visit, trade, give, found crews.
+- **The slot race.** One lap on Genesis in the same kart as everybody else. The server times it, and every week starts a new board.
+- **Real Proof of History.** Each browser runs a SHA-256 hash chain and the server checks it.
+- **A working network in every city.** Leaders, votes, two thirds to confirm, finality after 32 slots.
+- **A closed economy.** 10,000,000 SOLC of play money, and none is ever made up.
+- **A public notary.** One small transaction can prove that thousands of files existed at a given time.
+
+This is an unofficial fan project. SOLC inside the game is play money.
+
+## Play
+
+Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a phone, use the stick and the green button. A green arrow always points at your next goal.
+
+| | |
+| --- | --- |
+| ![The same city at night](docs/images/night.jpg) | ![Inside a house](docs/images/inside.jpg) |
+
+![The slot race on Genesis](docs/images/race.jpg)
+
+## Host your own
+
+You need [Node.js 22](https://nodejs.org) or newer.
+
+```
+npm install
+npm start
+```
+
+Open http://localhost:8080. Open it in a second browser to see two players.
+
+With Docker instead: `docker compose up -d`
+
+The game loads nothing from other websites, so it also works on a network without internet.
+
+## Put it online
+
+[docs/DEPLOY.md](docs/DEPLOY.md) covers Railway, Render, your own server and GitHub Pages.
+
+## Good to know
+
+- **Do not give the game's SOLC real value.** The server refuses impossible moves, but the economy runs in each player's browser. A cheater can stay under the limits and earn faster than an honest player.
+- Your city belongs to a key in your browser. Make a recovery code under **Your city**: it brings the city back on another device, or after you clear the browser.
+- When Solana Classic does not answer, the game counts slots by itself and catches up later.
+- Seals and the notary were tested on a local chain with Agave 3.0.14, not yet on Solana Classic itself. By default the server writes nothing to any chain.
+
+## The code
+
+| Folder | What is in it |
+| --- | --- |
+| `game/src` | The game, in 50 files that are joined in order |
+| `game/client` | Connection to the server and to wallets |
+| `game/build.mjs` | Makes the playable version |
+| `server` | Web server, rules, saving, Solana Classic |
+| `tools` | Economy simulation and code check |
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Tests the server |
+| `npm run test:browser` | Plays with two real browsers (first run `npx playwright install chromium`) |
+| `npm run lint` | Checks the code for mistakes |
+| `npm run simulate` | Runs the economy with hundreds of cities |
+| `npm run build:single` | Puts the whole game in one HTML file, for one player |
+
+More: [how it uses Solana Classic](docs/CHAIN.md), [the economy](docs/ECONOMY.md), [security](SECURITY.md).
+
+## Help build it
+
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Nothing enters the official game before the owner approves it.
+
+## Licence
+
+- **The code is open source** under the [MIT licence](LICENSE). You may run it, change it, share it and sell it, as long as you keep the licence text.
+- **The name is not included.** "Classic City" and its logo stay with the owner. A changed version needs its own name. See [TRADEMARKS.md](TRADEMARKS.md).
+- **Pictures, fonts and libraries** by other people keep their own licences, listed in [CREDITS.md](CREDITS.md).

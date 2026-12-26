@@ -1,0 +1,204 @@
+/* ================= The living city ================= */
+const cap1k = () => 250 + 250 * G.b.filter(b => b.id === 'store' && done(b)).reduce((a, b) => a + b.lv, 0),
+  stCap = b => (b.id === 'wallet' ? 240 : b.id === 'shop' || b.id === 'cafe' || b.id === 'arena' ? 70 : 40) * (has('store') ? 2 : 1) * b.lv,
+  near3 = (a, b) => Math.abs(a.i - b.i) <= 3 && Math.abs(a.j - b.j) <= 3;
+const rateOf = () => G.b.reduce((a, b) => a + (b.rate || 0), 0) * 60;
+let fl = 1,
+  flT = 0,
+  FW = null,
+  EL = null,
+  X = { basic: 0, leak: 0, fees: 0, wages: 0, upkeep: 0, build: 0, back: 0, grant: 0, t: 0 };
+const flow = () => fl,
+  perkAll = () => perk() * (final1() ? 1.1 : 1) * (lawOf('mix') === 1 ? 1.2 : lawOf('mix') === 2 ? 0.85 : 1),
+  askRate = () => aided(city.pop) * aid(holdings()) * EC.basic * perkAll() + (has('faucet') ? 0.1 : 0),
+  rawRate = () => askRate() * 60;
+/* money from the reserve: thin purses get all of it, full ones less */
+const grant = n => {
+  const g = Math.round(n * (0.25 + 0.75 * aid(holdings())) * 10) / 10;
+  G.res.solc += g;
+  G.total += g;
+  X.grant += g;
+  return g;
+};
+/* what you spend on buildings and tools pays the builders, who live in your city */
+const paid = n => {
+  const h = city.pop ? n * EC.build : 0;
+  G.hh += h;
+  X.build += h;
+  X.back += n - h;
+};
+/* who sells what, worked out once a second */
+function lists() {
+  const L = { rent: [], food: [], shop: [], fun: [] },
+    w = [];
+  let shop = 0,
+    fun = 0;
+  const rp = G.b.filter(b => b.id === 'rpc' && live(b));
+  for (const b of G.b) {
+    if (!up1(b)) continue;
+    const q = TYPE[b.id],
+      l = lvl(b),
+      bo = b.bo > 0 ? 2 : 1;
+    if (q.pop && b.pop) L.rent.push([b, b.pop * (rp.some(r => near3(r, b)) ? 1.15 : 1) * (1 + 0.07 * (b.co || 0))]);
+    if (b.id === 'farm' || b.id === 'cafe') L.food.push([b, q.food * l]);
+    const s = (SELLS[b.id] || 0) * l * bo * (b.pr === 1 ? 0.8 : b.pr === -1 ? 1.15 : 1);
+    if (s) {
+      shop += s;
+      L.shop.push([b, s * (b.pr === 1 ? 1.3 : b.pr === -1 ? 0.85 : 1)]);
+    }
+    const f = (FUNS[b.id] || 0) * l * bo * (b.id === 'launch' && !G.tk ? 0 : 1);
+    if (f) {
+      fun += f;
+      L.fun.push([b, f]);
+    }
+    if (q.good) fun += 4 * l;
+    if (q.w) w.push([b, q.w * l]);
+  }
+  for (const k in L) L[k].s = L[k].reduce((a, q) => a + q[1], 0) || 1;
+  EL = { L, w, shop, fun };
+}
+function economy(dt) {
+  if ((flT -= dt) <= 0) {
+    flT = 1;
+    fl = throttle(treasury(), others().reduce((a, p) => a + p.rate, 0) / 60 + askRate());
+    lists();
+    lpTick();
+  }
+  if (!EL) lists();
+  const bo = boost1(),
+    lim = cap1k(),
+    pop = city.pop;
+  for (const b of G.b) {
+    if (b.bo > 0) b.bo -= dt;
+    if (b.t > 0) {
+      let s = 1;
+      if (home()) {
+        if (Math.hypot(b.x - P.p.x, b.z - P.p.z) < 9) s += 2;
+        for (const a of AV.values()) if (Math.hypot(b.x - a.p.x, b.z - a.p.z) < 9) s += 1;
+      }
+      b.t -= dt * s;
+      if (b.t <= 0) {
+        finish(b);
+        lists();
+      }
+    }
+    b.rate = 0;
+  }
+  // people: support comes in, spending goes out
+  FW = circuit({
+    hh: G.hh,
+    pop,
+    hold: holdings(),
+    food: city.food,
+    shop: EL.shop,
+    fun: EL.fun,
+    mood: city.mood,
+    net: netF(),
+    live: NW.vals.length > 0,
+    perk: perkAll(),
+    fl,
+  });
+  const basic = FW.basic * dt,
+    sp = Math.min(G.hh + basic, FW.spend * dt),
+    r = FW.spend > 1e-9 ? sp / FW.spend : 0;
+  G.hh += basic - sp;
+  X.basic += basic;
+  for (const k of ['rent', 'food', 'shop', 'fun']) {
+    const L = EL.L[k],
+      x = FW[k] * r;
+    if (!L.length) {
+      G.hh += 0;
+      X.leak += x;
+      continue;
+    }
+    for (const [b, w] of L) {
+      const y = (x * w) / L.s,
+        put = Math.min(y, Math.max(0, stCap(b) - b.st));
+      b.st += put;
+      b.rate += y / dt;
+      G.hh += y - put;
+    }
+  }
+  NW.pot += FW.fee * r;
+  X.fees += FW.fee * r;
+  X.leak += FW.leak * r;
+  // wages and repairs: out of the till first, then out of your purse
+  const ef = city.eff;
+  for (const [b, w] of EL.w) {
+    let due = w * ef * EC.wage * dt;
+    const full = due,
+      a = Math.min(due, b.st);
+    b.st -= a;
+    due -= a;
+    const c = Math.min(due, Math.max(0, G.res.solc));
+    G.res.solc -= c;
+    due -= c;
+    G.hh += full - due;
+    X.wages += full - due;
+    b.ok = (b.ok ?? 1) + ((full > 0 ? 1 - due / full : 1) - (b.ok ?? 1)) * Math.min(1, dt);
+  }
+  for (const b of G.b) {
+    if (TYPE[b.id].g === 'deco' || !up1(b)) continue;
+    const due = EC.keep * lvl(b) * dt,
+      a = Math.min(due, b.st),
+      c = Math.min(due - a, Math.max(0, G.res.solc - 5));
+    b.st -= a;
+    if (c > 0) G.res.solc -= c;
+    const x = a + Math.max(0, c);
+    G.hh += x * 0.5;
+    X.upkeep += x;
+    X.back += x * 0.5;
+  }
+  if (has('faucet'))
+    for (const b of G.b)
+      if (b.id === 'faucet') {
+        const y = 0.1 * fl * b.lv * aid(holdings()) * dt,
+          put = Math.min(y, Math.max(0, stCap(b) - b.st));
+        b.st += put;
+        b.rate += y / dt;
+        X.basic += put;
+      }
+  for (const b of G.b) {
+    const q = TYPE[b.id];
+    if (!q.out || (b.t > 0 && b.lv < 2)) continue;
+    for (const k in q.out) {
+      let n = ((q.out[k] * b.lv) / 60) * dt * ef * city.pw * bo * (b.ok ?? 1) * (b.bo > 0 ? 2 : 1);
+      if (q.use)
+        for (const u in q.use) {
+          const w = (n / q.out[k]) * q.use[u];
+          if (G.res[u] < w) {
+            n = 0;
+            break;
+          }
+          G.res[u] -= w;
+        }
+      if (G.res[k] < lim) G.res[k] += n;
+    }
+  }
+  const wl = G.b.filter(b => b.id === 'wallet' && done(b));
+  for (const w of wl)
+    for (const b of G.b)
+      if (b !== w && b.st >= 0.5 && b.id !== 'wallet' && w.st < stCap(w) && near3(w, b)) {
+        const x = Math.min(b.st, dt * 4, stCap(w) - w.st);
+        b.st -= x;
+        w.st += x;
+      }
+  X.t += dt;
+  if (X.t > 60) {
+    for (const k in X) X[k] *= 0.5;
+  }
+  if (launchT > 0 && (launchT += dt) > 76) launchT = 0;
+  netTick(dt);
+  const e = wDay();
+  if (e !== G.ep) {
+    G.ep = e;
+    const r = stakeDay();
+    entry('day ' + e);
+    if (G.fe && G.fe < e) {
+      G.fe = 0;
+      G.fm = 0;
+    }
+    say(`Day ${e}`, r > 0 ? `Your stake earned ${r.toFixed(2)} SOLC.` : 'A new day on the chain.', 3);
+    flT = 0;
+  }
+}

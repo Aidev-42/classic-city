@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classic City</title>
+<meta name="description" content="Build a city on your own block of a shared 3D world, in step with Solana Classic. Free, multiplayer, in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306120e'/%3E%3Cg fill='%234AE220'%3E%3Cpath d='M6 26V15l6-4v15zM14 26V6h7v20zM23 26V13h4v13z'/%3E%3C/g%3E%3C/svg%3E">
+<!-- fonts -->
+<!-- style -->
+</head>
+<body>
+<canvas id="c" aria-label="3D city building game"></canvas>
+<div class="hud" id="hud" hidden>
+  <div class="tag" id="tag" hidden></div><div class="tag site" id="s0" hidden></div><div class="tag site" id="s1" hidden></div><div class="tag site" id="s2" hidden></div>
+  <div id="res"></div><div id="city" hidden></div><button id="poB" aria-label="Proof of History"><i id="poR"></i><span id="poS"></span><span id="poE"></span><span id="poH"></span></button><canvas id="mm" width="200" height="200" role="button" aria-label="Open the map"></canvas>
+  <div id="goal" role="status"><span></span><div><i></i></div></div>
+  <div id="tr"><button id="togB">Together<small id="togN">Solo</small></button><button id="ecoB">Your city</button></div>
+  <div id="boss" hidden>Cluster restart: 80% of the stake<div><i></i></div></div>
+  <div id="race" hidden><b></b><span></span></div>
+  <div id="msg"></div><div id="names"></div><div class="tag bub" id="me" hidden></div><div class="tag bub" id="bub2" hidden></div><div id="ev" hidden></div><button id="hB" hidden>Go home</button>
+  <div id="log" aria-live="polite"></div><div id="talk"><input id="ch" maxlength="90" placeholder="Say something" aria-label="Say something to players here" autocomplete="off"><div id="emo"></div></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="tools"><button id="bB">Build<small class="key">B</small></button><button id="cB" hidden>Craft<small class="key">C</small></button><button id="rB" hidden>Ride<small class="key">R</small></button><button id="tB" hidden>Trade<small class="key">T</small></button><button id="lB">Look<small class="key">L</small></button></div>
+  <div id="pb" hidden><b id="pbN"></b><p id="pbT"></p><button class="go" id="pbY">Place it</button><button id="pbX">Cancel</button></div>
+  <div id="br"><button id="act" class="go" hidden><span></span><small class="key">E</small></button><button id="dash">Dash<small class="key">Space</small></button></div>
+</div>
+<div class="over" id="start"><div class="in">
+  <h1>Classic City</h1>
+  <p>Every player is a block on the chain. Build your city, prove its history, and grow the chain together.</p>
+  <input id="nick" maxlength="16" aria-label="Your name" autocomplete="nickname" spellcheck="false" hidden>
+  <button class="go" id="play" disabled>Loading the city</button>
+  <button id="backB" hidden>I already have a city</button>
+  <div id="back" hidden><input id="backI" maxlength="40" placeholder="Your recovery code" aria-label="Your recovery code" autocomplete="off" spellcheck="false"><button id="backY">Bring it back</button><p class="fine" id="backN" role="status">You made this code in your city, under Your city.</p></div>
+  <p class="fine">Unofficial fan game about Solana Classic. SOLC in this game is play money. No wallet and no real SOLC. <a href="<!-- source -->" target="_blank" rel="noopener">Open source, see the code</a>.</p>
+</div></div>
+<div class="over" id="led" hidden><div class="card" role="dialog" aria-labelledby="ledH">
+  <h2 id="ledH"></h2><p id="ledP"></p><div class="cd" id="safe" hidden></div><h3>Today</h3><ul id="jobs"></ul><h3>Your Proof of History</h3><p class="fine" id="ver"></p><ol id="blocks"></ol>
+  <div class="btns"><button class="go" id="close">Keep playing</button><button id="copy">Copy your result</button><button id="snd" aria-pressed="true">Sound on</button><button id="reset">Start over</button></div><p class="fine">Grass and leaf pictures: Babylon.js Assets, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Other surfaces: Poly Haven and ambientCG, public domain. 3D: Three.js.</p>
+</div></div>
+<div class="over" id="pan" hidden><div class="card" role="dialog" aria-labelledby="panH"><h2 id="panH"></h2><p id="panP"></p><div id="cats"></div><div id="cards"></div><div class="btns"><button id="panX">Close</button></div></div></div>
+<div class="over" id="mapP" hidden><div class="card" role="dialog" aria-labelledby="mapH"><h2 id="mapH">The chain</h2><div id="chain"></div><p id="mapT"></p><canvas id="bm" width="620" height="620"></canvas><div class="btns"><button id="mapX">Close</button></div></div></div>
+<div class="over" id="soc" hidden><div class="card" role="dialog" aria-labelledby="socH"><h2 id="socH">Together</h2><div id="tabs"></div><div id="socB"></div><div class="btns"><button id="socX">Close</button></div></div></div>
+<div class="over" id="lk" hidden><div class="card" role="dialog" aria-labelledby="lkH"><h2 id="lkH">Your look</h2><div class="form"><input id="nm" maxlength="16" aria-label="Your name in the game" autocomplete="off"></div><p class="fine" id="lkL"></p><div id="lkB"></div><div class="btns"><button class="go" id="lkX">Done</button><button id="lkR">Surprise me</button></div></div></div>
+<div class="over" id="sk" hidden><div class="card" role="dialog" aria-labelledby="skH"><h2 id="skH"></h2><p>Stop the needle in the green part.</p><div id="skT"><i id="skZ"></i><i id="skN"></i></div><div class="btns"><button class="go" id="skB">Now<small class="key"> · Space</small></button><b id="skP"></b></div></div></div>
+<div id="fade"></div>
+<div id="jump"><div id="jumpK" class="big"></div><div id="jumpH"></div></div>
+<div class="over" id="ins" hidden><div class="card" role="dialog" aria-labelledby="insH"><h2 id="insH"></h2><div id="insB"></div><div class="btns"><button class="go" id="insU">Upgrade</button><button id="insX">Close</button><button id="insR">Remove</button></div></div></div>
+<div class="over" id="art" hidden><div class="card" style="max-width:420px" role="dialog" aria-labelledby="artH">
+  <h2 id="artH">Paint your wall</h2><p>It covers the front of the gallery.</p><div id="grid"></div><div id="pal"></div>
+  <div class="btns"><button class="go" id="mint">Put it up</button><button id="wipeA">Clear</button></div>
+</div></div>
+
+<!-- scripts -->
+</body>
+</html>

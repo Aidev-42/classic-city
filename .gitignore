@@ -1,0 +1,8 @@
+node_modules/
+dist*/
+data/
+.lint/
+.env
+*.log
+*keypair*.json
+id.json

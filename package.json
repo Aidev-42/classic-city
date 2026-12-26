@@ -1,0 +1,46 @@
+{
+  "name": "classic-city",
+  "version": "2.3.0",
+  "description": "A 3D multiplayer city builder in step with Solana Classic, with a real Proof of History chain in every browser and a public notary.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aidev-42/classic-city.git"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node game/build.mjs",
+    "build:solo": "node game/build.mjs --solo",
+    "build:single": "node game/build.mjs --single",
+    "prestart": "node game/build.mjs",
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "serve": "node server/server.js",
+    "test": "node --test \"server/test/*.test.js\"",
+    "test:browser": "node server/test/browser.mjs",
+    "lint": "node tools/lint.mjs",
+    "simulate": "node tools/economy-sim.mjs",
+    "verify": "node --env-file-if-exists=.env server/verify.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "optionalDependencies": {
+    "@solana/web3.js": "1.98.4",
+    "bs58": "^6.0.0"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^5.0.0",
+    "@fontsource/big-shoulders-display": "^5.0.0",
+    "eslint": "^10.17.0",
+    "playwright": "^1.50.0",
+    "three": "0.160.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "jayson": "4.1.3"
+  }
+}
