@@ -21,6 +21,7 @@
     "serve": "node server/server.js",
     "test": "node --test \"server/test/*.test.js\"",
     "test:browser": "node server/test/browser.mjs",
+    "test:live": "node server/test/live.mjs",
     "lint": "node tools/lint.mjs",
     "simulate": "node tools/economy-sim.mjs",
     "verify": "node --env-file-if-exists=.env server/verify.js"

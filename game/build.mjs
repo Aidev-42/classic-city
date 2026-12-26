@@ -33,7 +33,12 @@ const body = fs
   .map(f => read('src', f))
   .join('\n');
 const game = `{
-if (!window.THREE) document.getElementById('play').textContent = 'The 3D library did not load. Reload the page.';
+const gl = document.createElement('canvas').getContext('webgl2');
+gl?.getExtension('WEBGL_lose_context')?.loseContext();
+if (!gl) {
+  document.getElementById('play').textContent = 'No 3D in this browser';
+  document.querySelector('#start p').textContent = 'This game needs WebGL. Turn on hardware acceleration in the settings of your browser, or open the game in another one.';
+} else if (!window.THREE) document.getElementById('play').textContent = 'The 3D library did not load. Reload the page.';
 else {
 ${body}
 }

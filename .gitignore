@@ -6,3 +6,4 @@ data/
 *.log
 *keypair*.json
 id.json
+live/

@@ -1,0 +1,30 @@
+# Opens the running game with two real browsers. Start it by hand after a big change.
+name: Live check
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Address of the game
+        default: https://classic-city-production.up.railway.app
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:live -- "$URL"
+        env:
+          URL: ${{ inputs.url }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: live
