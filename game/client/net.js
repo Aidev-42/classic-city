@@ -91,6 +91,11 @@
   // the newest finalized block of Solana Classic, as the server read it
   const chain = m =>
     window.dispatchEvent(new CustomEvent('classic-chain', { detail: { s: m.s, h: m.h, own: !!m.own, t: Date.now() - (m.ago || 0) } }));
+  // the order of the day, and races with others
+  const news = m => {
+    if (m.t === 'order') window.__order = m; // it can come before the game is ready to listen
+    window.dispatchEvent(new CustomEvent('classic-' + m.t, { detail: m }));
+  };
   let tries = 0;
   async function open() {
     const key = await identity();
@@ -120,12 +125,14 @@
           fire('players');
           fire('mod');
           if (m.chain) chain(m.chain);
+          if (m.order) news(m.order);
           done();
         } else if (m.t === 'moved') {
           S.moved = true;
           ws.close();
           window.dispatchEvent(new Event('classic-moved'));
         } else if (m.t === 'chain') chain(m);
+        else if (m.t === 'order' || m.t === 'heat' || m.t === 'call') news(m);
         else if (m.t === 'doc') {
           m.d ? S.docs.players.set(m.id, m.d) : S.docs.players.delete(m.id);
           fire('players');

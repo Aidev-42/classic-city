@@ -1,6 +1,5 @@
 /* ================= Start ================= */
 function begin() {
-  takeNick();
   play = true;
   $('start').hidden = true;
   $('hud').hidden = false;
@@ -42,6 +41,8 @@ function restore(s) {
   if (s.v === 6) s = { ...s, v: 7, step: Math.min(s.step, 16), won: false };
   const b = [];
   G = { ...fresh(), ...s, b: [] };
+  AW.from = Math.max(AW.from, +s.t || 0);
+  if (!Array.isArray(G.rl)) G.rl = [];
   G.look = fixLook(s.look);
   for (const q of s.b || [])
     if (Object.hasOwn(TYPE, q.id)) {
@@ -104,6 +105,14 @@ function boot(d) {
   requestAnimationFrame(frame);
   netStart().catch(() => {});
 }
+/* a phone that runs out of memory takes the picture away. The city is saved, so the page starts again */
+cv.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  if (play && !wiped) save();
+  $('start').hidden = false;
+  put($('play'), 'Go on');
+  $('play').onclick = () => location.reload();
+});
 addEventListener('resize', size);
 addEventListener('pagehide', () => {
   if (play && !wiped) save();
@@ -195,14 +204,18 @@ function tune(a, n) {
       sun.shadow.map = null;
     } else if (a > 0.034 && bloom) bloom = false;
     else if (a > 0.034 && sun.castShadow) sun.castShadow = false;
-  } else if (a < 0.0175 && ++good > 8 && n > tryAt && ql > 0) {
+  } else if (a < 0.0175 && ++good > 8 && n > tryAt && (ql > 0 || !aoOn)) {
     good = 0;
-    ql--;
     tryAt = n + 20000;
-    targets();
+    if (ql > 1 || (ql && aoOn)) {
+      ql--;
+      targets();
+    } else aoOn = true;
   }
 }
-const fonts = Promise.race([document.fonts.load('900 60px "Big Shoulders Display"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+const fonts = Promise.race([document.fonts.load('900 60px "Big Shoulders Display"'), new Promise(r => setTimeout(r, 1500))]).catch(
+  () => {},
+);
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S: pack(), play }));
 Promise.all([fonts, loadTex().catch(e => console.error('textures', e))]).then(() => {
@@ -212,195 +225,210 @@ Promise.all([fonts, loadTex().catch(e => console.error('textures', e))]).then(()
 /* for tests and for the curious: open the console and look at __y. Not on public servers */
 if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
   window.__y = {
-  phase1: phase,
-  others1: others,
-  wireOf: () => wire,
-  netSlot,
-  netWork,
-  leaderAt,
-  mintCoin,
-  tradeCoin,
-  poolOf,
-  lock,
-  restart,
-  netTick,
-  refresh,
-  coinsAll,
-  get place1() {
-    return place1;
-  },
-  get q() {
-    return [QL[ql], shEvery, bloom, sun.castShadow, aoOn];
-  },
-  ren,
-  route,
-  V,
-  N,
-  HERE,
-  go,
-  home,
-  social,
-  chat,
-  worldRoot,
-  memo,
-  publish,
-  save,
-  entry,
-  wb,
-  PYL,
-  AV,
-  level,
-  treasury,
-  ownerOf,
-  mine1,
-  get G() {
-    return G;
-  },
-  get city() {
-    return city;
-  },
-  P,
-  keys,
-  mv,
-  step,
-  draw,
-  render,
-  dash,
-  goal,
-  RC,
-  TRACK,
-  raceStart,
-  raceBoard,
-  NEWS,
-  NW,
-  coins,
-  chainOk,
-  sha,
-  build,
-  upgrade,
-  craft,
-  canAt,
-  at,
-  TYPE,
-  CRAFT,
-  lack,
-  homePop,
-  inspect,
-  replay,
-  lastOf,
-  poh,
-  finish,
-  done,
-  get ph() {
-    return ph;
-  },
-  get paused() {
-    return paused;
-  },
-  set paused(v) {
-    paused = v;
-  },
-  setLook(x, y, z) {
-    look.set(x, y, z);
-  },
-  setD(d) {
-    camD = d;
-  },
-  set night(v) {
-    night = mix = v;
-  },
-  set zoomU(v) {
-    zoomU = v;
-  },
-  scene,
-  cam,
-  show,
-  settle: settleIn,
-  enterB,
-  buildRoom,
-  closeRoom,
-  talkIn,
-  useIn,
-  act,
-  econ: economy,
-  OUT,
-  SPOT,
-  get old() {
-    return old;
-  },
-  findAct,
-  get IN() {
-    return IN;
-  },
-  get near1() {
-    return near1;
-  },
-  skHit,
-  get SK() {
-    return SK;
-  },
-  vote,
-  lend,
-  unlend,
-  stampNote,
-  takeName,
-  mintArt,
-  collect,
-  holdings,
-  get X() {
-    return X;
-  },
-  get FW() {
-    return FW;
-  },
-  get EL() {
-    return EL;
-  },
-  ROOMS,
-  sheet,
-  give1,
-  askTick,
-  knock,
-  fish,
-  toss,
-  spotUse,
-  lawOf,
-  forMe,
-  stakeDay,
-  shutAll,
-  set tab(v) {
-    tab = v;
-  },
-  biome: i => BIOME[biomeOf(i)].n,
-  RIDE,
-  LK,
-  wear,
-  sun,
-  height,
-  get nodes() {
-    return nodes;
-  },
-  trade,
-  sellFor,
-  buyFor,
-  priceOf,
-  get STEPS() {
-    return STEPS;
-  },
-  startPlace,
-  endPlace,
-  menu,
-  get POI() {
-    return POI;
-  },
-  ride,
-  dress,
-  get F() {
-    return F;
-  },
-  gift,
-  spinHash,
-  h2w,
-  w2h,
-  GEN,
-};
+    phase1: phase,
+    others1: others,
+    wireOf: () => wire,
+    netSlot,
+    netWork,
+    leaderAt,
+    mintCoin,
+    tradeCoin,
+    poolOf,
+    lock,
+    restart,
+    netTick,
+    refresh,
+    coinsAll,
+    get place1() {
+      return place1;
+    },
+    get q() {
+      return [QL[ql], shEvery, bloom, sun.castShadow, aoOn];
+    },
+    ren,
+    route,
+    V,
+    N,
+    HERE,
+    go,
+    home,
+    social,
+    chat,
+    worldRoot,
+    memo,
+    publish,
+    save,
+    entry,
+    wb,
+    PYL,
+    AV,
+    level,
+    treasury,
+    ownerOf,
+    mine1,
+    get G() {
+      return G;
+    },
+    get city() {
+      return city;
+    },
+    P,
+    keys,
+    mv,
+    step,
+    draw,
+    render,
+    dash,
+    goal,
+    RC,
+    TRACK,
+    raceStart,
+    heatJoin,
+  outLink,
+    heatOrder,
+    CALL,
+    OD,
+    AW,
+    give,
+    vote4,
+    RELICS,
+    relicOf,
+    quickHouse,
+    towerMesh,
+    get RELIC() {
+      return RELIC;
+    },
+    raceBoard,
+    NEWS,
+    NW,
+    coins,
+    chainOk,
+    sha,
+    build,
+    upgrade,
+    craft,
+    canAt,
+    at,
+    TYPE,
+    CRAFT,
+    lack,
+    homePop,
+    inspect,
+    replay,
+    lastOf,
+    poh,
+    finish,
+    done,
+    get ph() {
+      return ph;
+    },
+    get paused() {
+      return paused;
+    },
+    set paused(v) {
+      paused = v;
+    },
+    setLook(x, y, z) {
+      look.set(x, y, z);
+    },
+    setD(d) {
+      camD = d;
+    },
+    set night(v) {
+      night = mix = v;
+    },
+    set zoomU(v) {
+      zoomU = v;
+    },
+    scene,
+    cam,
+    show,
+    settle: settleIn,
+    enterB,
+    buildRoom,
+    closeRoom,
+    talkIn,
+    useIn,
+    act,
+    econ: economy,
+    OUT,
+    SPOT,
+    get old() {
+      return old;
+    },
+    findAct,
+    get IN() {
+      return IN;
+    },
+    get near1() {
+      return near1;
+    },
+    skHit,
+    get SK() {
+      return SK;
+    },
+    vote,
+    lend,
+    unlend,
+    stampNote,
+    takeName,
+    mintArt,
+    collect,
+    holdings,
+    get X() {
+      return X;
+    },
+    get FW() {
+      return FW;
+    },
+    get EL() {
+      return EL;
+    },
+    ROOMS,
+    sheet,
+    give1,
+    askTick,
+    knock,
+    fish,
+    toss,
+    spotUse,
+    lawOf,
+    forMe,
+    stakeDay,
+    shutAll,
+    set tab(v) {
+      tab = v;
+    },
+    biome: i => BIOME[biomeOf(i)].n,
+    RIDE,
+    LK,
+    wear,
+    sun,
+    height,
+    get nodes() {
+      return nodes;
+    },
+    trade,
+    sellFor,
+    buyFor,
+    priceOf,
+    get STEPS() {
+      return STEPS;
+    },
+    startPlace,
+    endPlace,
+    menu,
+    get POI() {
+      return POI;
+    },
+    ride,
+    dress,
+    get F() {
+      return F;
+    },
+    gift,
+    spinHash,
+    h2w,
+    w2h,
+    GEN,
+  };

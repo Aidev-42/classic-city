@@ -135,6 +135,7 @@ const keepCard = () =>
   !window.__server
     ? []
     : [
+        ...outCard(),
         el('b', {}, G.kc ? 'Your city is safe' : 'Keep your city safe'),
         el(
           'em',
@@ -145,9 +146,9 @@ const keepCard = () =>
         ),
         btn(G.kc ? 'Change the code' : 'Make a code', keepSheet, false, G.kc ? '' : 'go'),
       ];
-async function bringBack() {
+async function bringBack(pass) {
   const n = $('backN'),
-    c = tidy($('backI').value);
+    c = pass || tidy($('backI').value);
   if (!c) return put(n, 'A code has 25 letters and numbers.');
   put(n, 'Looking for your city.');
   await window.claude.use('user');
@@ -165,9 +166,8 @@ $('backB').onclick = () => {
   $('back').hidden = !$('back').hidden;
   if (!$('back').hidden) $('backI').focus();
 };
-$('backY').onclick = bringBack;
+$('backY').onclick = () => bringBack();
 $('backI').onkeydown = e => e.key === 'Enter' && bringBack();
-$('nick').onkeydown = e => e.key === 'Enter' && !$('play').disabled && $('play').click();
 /* the same city was opened in another tab or on another device */
 addEventListener('classic-moved', () => {
   wiped = true;
@@ -187,14 +187,78 @@ addEventListener('classic-moved', () => {
   show();
   setInterval(show, 1500);
 });
-/* the first screen asks for a name once, and offers the way back */
+/* the first screen has one button. The way back is a small one */
 function startForm() {
-  const first = !G.b.length && !G.step;
-  $('nick').hidden = !first;
-  $('nick').placeholder = 'Your name';
-  $('backB').hidden = !window.__server || !first;
+  $('backB').hidden = !window.__server || !!G.b.length || !!G.step;
 }
-function takeNick() {
-  const n = noLinks(str($('nick').value, 16)).trim();
-  if (n && !$('nick').hidden) G.name = n;
+/* once the first house stands, the city wants to know who built it */
+let nameT = 3;
+function nameTick(dt) {
+  if (G.nq || G.step < 3 || paused || IN || RC.on || place1 || !AW.done || (nameT -= dt) > 0) return;
+  G.nq = 1;
+  if (!/^Player \d+$/.test(G.name)) return;
+  const i = el('input', { id: 'who', maxLength: 16, placeholder: 'Your name', autocomplete: 'nickname', spellcheck: false }),
+    ok = () => {
+      const n = noLinks(str(i.value, 16)).trim();
+      if (n) G.name = n;
+      N.pr?.();
+      save();
+      publish();
+      shutAll();
+      if (n) say(`Welcome, ${n}`, IN_APP ? 'Open Your city to keep this city in your own browser.' : 'Your city is on the chain.', 4);
+    };
+  i.onkeydown = e => e.key === 'Enter' && ok();
+  sheet('Who built this?', [
+    para('Your first house stands. Which name should the other players see?'),
+    el('div', { class: 'form' }, i),
+    el('div', { class: 'two', style: 'margin-top:12px' }, btn('That is me', ok, false, 'go'), btn('Later', shutAll)),
+  ]);
+}
+
+/* Links in X and other apps open inside the app. That browser is small and forgets things, so offer the real one.
+   A city that already exists comes along: the link carries a pass that works once. */
+const IN_APP = /Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat/i.test(navigator.userAgent),
+  APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent);
+async function outLink() {
+  let q = '';
+  if (G.b.length && window.__server && N.uid) {
+    save();
+    await publish();
+    await cloudSave();
+    const r = await window.__ask('pass');
+    if (r.pass) q = '?pass=' + r.pass;
+  } else if (visitK) q = '?visit=' + visitK;
+  return location.host + '/' + q;
+}
+async function openOut() {
+  const u = await outLink();
+  location.href = APPLE ? 'x-safari-https://' + u : `intent://${u}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
+}
+async function copyOut(e) {
+  const b = e.currentTarget,
+    u = 'https://' + (await outLink());
+  try {
+    await navigator.clipboard.writeText(u);
+    b.textContent = 'Copied. Paste it in your browser';
+  } catch {
+    b.textContent = u;
+  }
+}
+const outCard = () =>
+  IN_APP
+    ? [
+        el('b', {}, 'Play in your own browser'),
+        el('em', {}, 'You are inside another app now. Your city comes along. The link works once and for 15 minutes.'),
+        el('div', { class: 'two' }, btn('Open my browser', openOut, false, 'go'), btn('Copy the link', copyOut)),
+      ]
+    : [];
+$('app').hidden = !IN_APP || !window.__server;
+$('appO').onclick = openOut;
+$('appC').onclick = copyOut;
+const passK = window.__server ? new URLSearchParams(location.search).get('pass') : '';
+if (passK) {
+  $('back').hidden = false;
+  put($('backN'), 'Bringing your city here.');
+  window.history.replaceState(null, '', location.pathname);
+  bringBack(passK);
 }

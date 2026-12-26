@@ -9,7 +9,10 @@
 ![A city by day](docs/images/day.jpg)
 
 - **Multiplayer in the browser.** Every player has one island on a chain of islands. Visit, trade, give, found crews.
-- **The slot race.** One lap on Genesis in the same kart as everybody else. The server times it, and every week starts a new board.
+- **The slot race.** One lap on Genesis, alone or side by side with others who are online. Everybody has the same kart, the server times every lap, and every week starts a new board.
+- **The Tower of Days.** Every day Genesis needs one thing. When the players bring enough, the shared tower grows by a floor.
+- **Votes for cities.** Visit a city and vote for it. The best one becomes the city of the week.
+- **Hidden relics.** Twelve small pieces of the history of Solana, one on every block.
 - **Real Proof of History.** Each browser runs a SHA-256 hash chain and the server checks it.
 - **A working network in every city.** Leaders, votes, two thirds to confirm, finality after 32 slots.
 - **A closed economy.** 10,000,000 SOLC of play money, and none is ever made up.
@@ -57,7 +60,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 | Folder | What is in it |
 | --- | --- |
-| `game/src` | The game, in 50 files that are joined in order |
+| `game/src` | The game, in 53 files that are joined in order |
 | `game/client` | Connection to the server and to wallets |
 | `game/build.mjs` | Makes the playable version |
 | `server` | Web server, rules, saving, Solana Classic |

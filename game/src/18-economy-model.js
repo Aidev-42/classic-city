@@ -41,3 +41,5 @@ function circuit(o) {
 /* what the reserve can give per second: a fixed part of what it holds, so it can never run dry */
 const throttle = (reserve, wanted) => Math.min(1, (reserve * EC.out) / Math.max(1e-9, wanted));
 const stakeYield = (reserve, staked, mix = 1) => Math.min(EC.yield * mix, (reserve * EC.stake * mix) / Math.max(1, staked));
+/* what a city can earn at most while nobody plays: enough to help a small one, and next to nothing for a rich one */
+const awayMost = (hold, fl) => 150 * aid(hold) * fl;

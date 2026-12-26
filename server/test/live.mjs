@@ -41,7 +41,6 @@ async function player(name, phone) {
   // without a graphics card a picture takes seconds, so the test presses the buttons directly
   page.setDefaultTimeout(120_000);
   await page.evaluate(n => {
-    document.querySelector('#nick').value = n;
     document.querySelector('#play').click();
   }, name);
   return page;

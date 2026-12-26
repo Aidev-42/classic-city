@@ -1,6 +1,6 @@
 /* ================= The slot race: one lap on Genesis, the same kart for everybody =================
    The online server times every lap itself, gate by gate. The best laps of the week are on the board. */
-const RC = { on: false, n: 0, t: 0, cd: 0, was: '', rec: [], recT: 0, busy: false, last: 0 },
+const RC = { on: false, n: 0, t: 0, cd: 0, was: '', rec: [], recT: 0, busy: false, last: 0, heat: null },
   WEEK = 604800000,
   weekNow = () => Math.floor(Date.now() / WEEK),
   sec = ms => (ms / 1000).toFixed(2),
@@ -90,9 +90,106 @@ const askRace = async (s, more = {}) => {
   await new Promise(r => setTimeout(r, 70));
   return window.__ask('race', { s, ...more });
 };
+/* ---------- side by side ----------
+   One player calls a race. Everybody else sees a button for twenty seconds, and then all start together. */
+const CALL = { n: '', till: 0 };
+addEventListener('classic-call', e => {
+  if (!play || RC.on || G.step < 3) return;
+  CALL.n = noLinks(str(e.detail.n, 16)) || 'A player';
+  CALL.till = Date.now() + num(e.detail.in, 0, 30000);
+  tone(660, 0.18, 'triangle', 0.08);
+  tone(880, 0.25, 'triangle', 0.08, 0.16);
+});
+addEventListener('classic-heat', e => {
+  if (!RC.heat) return;
+  RC.heat.who = (e.detail.who || []).slice(0, 12).map(q => ({
+    id: String(q.id),
+    n: q.id === N.uid ? G.name : noLinks(str(q.n, 16)) || 'Player',
+    g: num(q.g, 1, 99) | 0,
+    ms: num(q.ms, 0, 2e5) | 0,
+    out: !!q.out,
+  }));
+  const L = $('heatL');
+  if (L) L.replaceWith(heatList());
+});
+const canMeet = () => !!window.__server && !!N.uid && N.lobby.length > 1;
+function raceAsk() {
+  if (!canMeet()) return raceStart();
+  sheet('The slot race', [
+    para('Everybody drives the same kart. The best lap of the week counts, whether you drive alone or with others.'),
+    btn('Race together', () => heatJoin(), false, 'go'),
+    fineP('All players online are asked to come. The start is in 20 seconds.'),
+    btn('Race alone', () => (shutAll(), raceStart())),
+  ]);
+}
+async function heatJoin() {
+  if (RC.on || RC.busy || !play) return;
+  RC.busy = true;
+  CALL.till = 0;
+  shutAll();
+  let r = {};
+  if (HERE.k) go(0, 0, true);
+  for (let i = 0; i < 8; i++) {
+    r = await askRace('heat');
+    if (r.err !== 'Go to Genesis first.') break;
+    await new Promise(q => setTimeout(q, 350));
+  }
+  RC.busy = false;
+  if (r.err) return say('No race right now.', r.err, 3);
+  const [x, z] = TRACK[0],
+    a = gateDir(0),
+    i = num(r.i, 0, 11) | 0,
+    back = 2.5 + (i >> 2) * 3.4,
+    side = [-1.3, 1.3, -3.6, 3.6][i % 4];
+  Object.assign(RC, {
+    on: true,
+    n: 1,
+    t: 0,
+    cd: r.in / 1000,
+    was: G.ride,
+    rec: [],
+    recT: 0,
+    live: true,
+    bad: '',
+    said: 0,
+    heat: { who: [] },
+  });
+  SIT = null;
+  G.ride = 'kart';
+  P.v.set(0, 0, 0);
+  P.p.set(x - Math.sin(a) * back + Math.cos(a) * side, 0, z - Math.cos(a) * back - Math.sin(a) * side);
+  P.dir = a;
+  look.copy(P.p);
+  wave(true);
+}
+const ordinal = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'),
+  /* who is ahead: more gates, or closer to the next one */
+  ahead = q => {
+    if (q.ms) return 1e6 - q.ms / 1000;
+    const g = q.id === N.uid ? RC.n : q.g,
+      p = q.id === N.uid ? P.p : N.peers.find(p => p.by === q.id)?.presence,
+      [x, z] = TRACK[g % TRACK.length];
+    return (q.out ? -1000 : 0) + g * 200 - (p ? Math.min(190, Math.hypot(num(p.x, -200, 200) - x, num(p.z, -200, 200) - z)) : 190);
+  },
+  heatOrder = () => (RC.heat?.who || []).slice().sort((a, b) => ahead(b) - ahead(a));
+const heatList = () =>
+  el(
+    'ol',
+    { class: 'rank', id: 'heatL' },
+    ...heatOrder().map(q =>
+      el(
+        'li',
+        { class: q.id === N.uid ? 'on' : '' },
+        el('b', {}, q.n),
+        el('span', {}, q.ms ? sec(q.ms) : q.out ? 'stopped' : `gate ${Math.min(q.g, TRACK.length)}`),
+      ),
+    ),
+  );
+$('call').onclick = () => heatJoin();
 async function raceStart() {
   if (RC.on || RC.busy || HERE.k !== 0 || !play) return;
   RC.busy = true;
+  RC.heat = null;
   shutAll();
   const r = await askRace('go');
   RC.busy = false;
@@ -113,7 +210,11 @@ function raceEnd(why) {
   RC.on = false;
   ghost.visible = false;
   G.ride = G.tools[RC.was] ? RC.was : '';
-  if (why) say(why, '', 2.5);
+  if (why) {
+    say(why, '', 2.5);
+    if (RC.live) askRace('quit');
+    RC.heat = null;
+  }
 }
 /* runs with every step of the world, and returns true while the kart has to wait */
 function raceStep(dt) {
@@ -123,14 +224,14 @@ function raceStep(dt) {
     const a = Math.ceil(RC.cd);
     RC.cd -= dt;
     if (Math.ceil(RC.cd) !== a || a === 3) {
-      if (RC.said !== a) tone(440, 0.16, 'triangle', 0.12);
+      if (RC.said !== a && a < 4) tone(440, 0.16, 'triangle', 0.12);
       RC.said = a;
     }
     if (RC.cd <= 0) {
       RC.said = 0;
       RC.t = 0;
       tone(880, 0.4, 'triangle', 0.14);
-      if (RC.live) askRace('off');
+      if (RC.live && !RC.heat) askRace('off');
       return false;
     }
     return true;
@@ -164,7 +265,10 @@ async function raceDone(ms) {
   sfx.build();
   wave(true);
   const r = live ? await askRace('end', { ms }) : { ms };
-  if (r.err) return say('This lap does not count.', r.err, 4);
+  if (r.err) {
+    RC.heat = null;
+    return say('This lap does not count.', r.err, 4);
+  }
   const best = myRace(),
     mine = !best || ms < best;
   if (mine) {
@@ -189,8 +293,9 @@ function raceSheet(ms, mine, pay1) {
         (L.length > 1 ? `Place ${at} of ${L.length}.` : 'Nobody else has raced this week yet.') +
         (pay1 ? ` ${pay1} SOLC for you.` : ''),
     ),
+    ...(RC.heat?.who.length > 1 ? [el('h3', {}, 'This race'), heatList(), el('h3', {}, 'This week')] : []),
     raceList(8),
-    el('div', { class: 'two' }, btn('Race again', raceStart, false, 'go'), btn('Done', shutAll)),
+    el('div', { class: 'two' }, btn('Race again', raceAsk, false, 'go'), btn('Done', shutAll)),
   ]);
 }
 const raceList = n =>
@@ -210,7 +315,8 @@ function raceTab(B) {
       {},
       `One lap through ${TRACK.length} gates on Genesis. Everybody drives the same kart, so you need nothing to start. ${touch ? 'Dash' : 'Space'} gives you a push.`,
     ),
-    btn(HERE.k ? 'Go to the start line' : 'Race now', raceGo, false, 'go'),
+    ...(canMeet() ? [btn('Race together, start in 20 seconds', heatJoin, false, 'go')] : []),
+    btn(HERE.k ? 'Go to the start line' : 'Race alone', raceGo, false, canMeet() ? '' : 'go'),
     el('h3', {}, 'The fastest this week'),
     L.length ? raceList(20) : el('p', { class: 'fine' }, 'Nobody has raced this week yet. The first place is free.'),
     el(
@@ -234,6 +340,10 @@ function raceGo() {
   setTimeout(to, 900);
 }
 function drawRace() {
+  const left = Math.ceil((CALL.till - Date.now()) / 1000),
+    c = $('call');
+  c.hidden = left < 3 || RC.on || !!IN;
+  if (!c.hidden) put(c, `${CALL.n} starts a race. Join: ${left}`);
   const h = $('race'),
     on = RC.on;
   if (h.hidden === on) {
@@ -245,7 +355,19 @@ function drawRace() {
     return;
   }
   put(h.firstChild, RC.cd > 0 ? String(Math.ceil(RC.cd)) : sec(RC.t * 1000));
-  put(h.lastChild, RC.cd > 0 ? 'Get ready' : `Gate ${Math.min(RC.n, TRACK.length)} of ${TRACK.length}`);
+  const H1 = RC.heat && heatOrder(),
+    n = H1?.length || 0;
+  put(
+    h.lastChild,
+    (n > 1 && RC.cd <= 0 ? `${ordinal(H1.findIndex(q => q.id === N.uid) + 1)} of ${n} · ` : '') +
+      (RC.cd > 0
+        ? RC.heat && RC.cd > 3.2
+          ? n > 1
+            ? `${n} racers at the start`
+            : 'Waiting for others'
+          : 'Get ready'
+        : `Gate ${Math.min(RC.n, TRACK.length)} of ${TRACK.length}`),
+  );
   const g = G.gh?.p,
     k = RC.t / 0.2,
     i = Math.floor(k) * 2;

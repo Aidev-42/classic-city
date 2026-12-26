@@ -334,6 +334,13 @@ const fresh = () => ({
   nt: [],
   rc: null,
   gh: null,
+  od: 0, // the last order of the day that was paid
+  lo: null,
+  lt: 0,
+  lk: null,
+  li: null,
+  rl: [],
+  nq: 0,
   kc: 0,
   k: 1,
   born: 0,

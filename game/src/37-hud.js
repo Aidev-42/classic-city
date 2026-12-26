@@ -31,6 +31,7 @@ function hud(dt) {
   put($('goal').firstElementChild, g.s);
   $('goal').querySelector('i').style.width = (G.step / STEPS.length) * 100 + '%';
   for (const i of ['bB', 'cB', 'rB', 'hB', 'tB', 'togB']) $(i).classList.toggle('hot', g.btn === i && !place1);
+  $('act').classList.toggle('hot', !!g.act);
   for (const k in RES) {
     const e = $('r_' + k),
       v = Math.floor(G.res[k]);
@@ -60,11 +61,27 @@ function hud(dt) {
     $('rB').hidden = !Object.keys(RIDE).some(k => G.tools[k]);
     $('tB').hidden = !has('amm');
     $('hB').hidden = h;
-    $('talk').hidden = !N.room || !!place1;
+    // a new player sees the goal and nothing else until the first house stands
+    $('hud').classList.toggle('new', G.step < 3 && G.b.length < 2);
+    $('talk').hidden = !N.room || !!place1 || (W < 821 && !N.peers.length);
+    $('like').hidden = !guest || !window.__server || !N.ready || !!IN;
+    if (guest) {
+      const n = likesOf(N.all.get(guest.id)),
+        v = votedFor(guest.id);
+      put($('like'), `${v ? 'You voted for this city' : 'Vote for this city'}${n ? ` · ${n}` : ''}`);
+      $('like').disabled = v;
+    }
     put($('togN'), N.lobby.length > 1 ? `${N.lobby.length} online` : N.db ? 'Shared world' : 'Solo');
     const L = wbLeft(),
       m = Math.ceil((WBP - (Date.now() % WBP)) / 60000);
-    put($('ev'), L > 0 && G.wb !== wbNow() ? 'Cluster restart on Genesis now' : `Cluster restart in ${m} min`);
+    put(
+      $('ev'),
+      L > 0 && G.wb !== wbNow()
+        ? 'Cluster restart on Genesis now'
+        : OD.o && !OD.o.done && m > 3
+          ? `Today: ${Math.min(OD.o.need, OD.o.got)} of ${OD.o.need} ${RES[OD.o.k].n} for the tower`
+          : `Cluster restart in ${m} min`,
+    );
     $('ev').hidden = G.step < 12 || !!place1 || (wait > 0 && W < 821);
     put($('poS'), `Slot ${liveNow() ? '' : '≈'}${wSlot().toLocaleString('en')}`);
     put($('poE'), `Day ${wDay()} · ${isNight() ? 'night' : 'day'}`);

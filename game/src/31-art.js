@@ -340,6 +340,7 @@ function step(dt) {
       entry(`discover ${p.id}`);
       say(p.n, `Discovered. ${pg} SOLC. ${POI.filter(q => !G.poi.includes(q.id)).length} places left on this block.`, 4);
     }
+  relicTick();
   clusterRestart(dt);
   arrived -= dt;
   if (arrived <= 0 && !going && Math.abs(P.p.z) < 5 && Math.abs(Math.abs(P.p.x) - GATE) < 2.4 && !(P.p.x < 0 && HERE.k === 0))
@@ -354,6 +355,9 @@ function step(dt) {
 function tail1x(dt) {
   economy(dt);
   newsTick(dt);
+  dayTick(dt);
+  awayTick(dt);
+  nameTick(dt);
   visitTick(dt);
   if ((sT -= dt) <= 0) {
     sT = 1;

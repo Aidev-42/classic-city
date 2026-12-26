@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { checkPlayer, checkBlocks, link } from '../rules.js';
-import { race, TRACK, week } from '../race.js';
+import { race, grid, TRACK, WAIT, week } from '../race.js';
+import { credit, like, likes, orderMsg, orderOf, visited, whileAway, DAY } from '../together.js';
 import { memoOf, merkleRoot, merklePath, climb } from '../proof.js';
 const GEN = '0'.repeat(64);
 // a real little history: every entry really follows from the one before
@@ -312,4 +313,90 @@ test('a lap cannot be invented', () => {
 test('the game and the server know the same course', () => {
   const m = /const TRACK = (\[\[.*\]\]);/.exec(fs.readFileSync(new URL('../../game/src/03-world.js', import.meta.url), 'utf8'));
   assert.deepEqual(JSON.parse(m[1]), TRACK);
+});
+
+/* ---------- what everybody does together ---------- */
+const NOW = 20_000 * DAY + 3_600_000; // an even day: wood
+const newWorld = () => ({
+  players: { a: { n: 'Ann', b: [1], pop: 5, at: NOW, k: 1 }, b: { n: 'Bob', b: [1], pop: 9, at: NOW, k: 2 } },
+  order: null,
+  prev: null,
+  tower: [],
+  likes: { w: 0, by: {} },
+  visits: {},
+});
+test('the order of the day fills up and the tower grows once', () => {
+  const w = newWorld();
+  assert.equal(orderOf(w, NOW).k, 'wood');
+  assert.equal(w.order.need, 100);
+  assert.equal(credit(w, 'c', null, { give: { wood: 3000 }, n: 'New' }, NOW), false, 'a new city brings nothing from before');
+  assert.equal(
+    credit(w, 'a', { give: { wood: 500 } }, { give: { wood: 500, stone: 900 }, n: 'Ann' }, NOW),
+    false,
+    'only what is needed counts',
+  );
+  credit(w, 'a', { give: { wood: 500 } }, { give: { wood: 560 }, n: 'Ann' }, NOW);
+  assert.equal(orderMsg(w, 'a', NOW).o.mine, 60);
+  assert.equal(orderMsg(w, 'b', NOW).o.mine, 0);
+  assert.equal(w.tower.length, 0);
+  credit(w, 'b', { give: {} }, { give: { wood: 40 }, n: 'Bob' }, NOW);
+  credit(w, 'b', { give: { wood: 40 } }, { give: { wood: 90 }, n: 'Bob' }, NOW);
+  assert.deepEqual(w.tower, [{ d: 20_000, k: 'wood', n: 100, c: 2, by: ['Ann', 'Bob'] }]);
+  const next = orderMsg(w, 'a', NOW + DAY);
+  assert.equal(next.o.k, 'stone');
+  assert.deepEqual(next.prev, { d: 20_000 }, 'who helped yesterday still gets the reward');
+  assert.equal(orderMsg(w, 'c', NOW + DAY).prev, null);
+});
+test('one vote for each city and week', () => {
+  const w = newWorld();
+  assert.ok(like(w, 'a', 'a', true, NOW).err);
+  assert.ok(like(w, 'a', 'b', false, NOW).err, 'only a visitor can vote');
+  assert.ok(like(w, 'zz', 'b', true, NOW).err, 'only somebody with a house');
+  assert.deepEqual(like(w, 'a', 'b', true, NOW), { n: 1 });
+  assert.ok(like(w, 'a', 'b', true, NOW).err);
+  assert.deepEqual(likes(w, 'b', NOW), [week(NOW), 1]);
+  assert.deepEqual(likes(w, 'b', NOW + 7 * DAY), [week(NOW) + 1, 0]);
+  assert.deepEqual(orderMsg(w, 'a', NOW + 7 * DAY).top, { id: 'b', n: 1 });
+  assert.deepEqual(like(w, 'a', 'b', true, NOW + 7 * DAY), { n: 1 }, 'a new week, a new vote');
+});
+test('visits are told once', () => {
+  const w = newWorld();
+  visited(w, 'a', 'b');
+  visited(w, 'a', 'b');
+  assert.deepEqual(whileAway(w, 'a'), { who: ['Bob'] });
+  assert.deepEqual(whileAway(w, 'a'), { who: [] });
+});
+test('a race together starts everybody at once, and only at the start line', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: NOW });
+  const at = new Map(),
+    got = [],
+    h = grid(
+      (w, m) => got.push([w.id, m]),
+      w => at.get(w),
+    ),
+    [a, b, c] = ['a', 'b', 'c'].map(id => ({ id, race: null })),
+    [x, z] = TRACK[0];
+  at.set(a, { x, z })
+    .set(b, { x: x + 3, z })
+    .set(c, { x: 100, z: 100 });
+  assert.equal(h.join(a, 'Ann').first, true);
+  t.mock.timers.tick(5000);
+  assert.equal(h.join(b, 'Bob').in, WAIT - 5000);
+  h.join(c, 'Cid');
+  h.leave(c);
+  h.join(c, 'Cid');
+  t.mock.timers.tick(WAIT - 5000);
+  assert.equal(a.race.t, NOW + WAIT);
+  assert.deepEqual(a.race, b.race);
+  assert.equal(c.race, null, 'too far from the line');
+  h.at(a, { g: 2 });
+  const last = got.at(-1)[1];
+  assert.deepEqual(
+    last.who.map(q => [q.n, q.g, q.out]),
+    [
+      ['Ann', 2, false],
+      ['Bob', 1, false],
+      ['Cid', 1, true],
+    ],
+  );
 });

@@ -58,7 +58,8 @@ function getting(c, why) {
 }
 function buildGoal(id, why) {
   const w = G.b.find(b => b.id === id && !done(b));
-  if (w) return home() ? { s: `The ${TYPE[id].n} is going up. Stay close: it builds three times faster.`, at: route(w), near: 1 } : goHome();
+  if (w)
+    return home() ? { s: `The ${TYPE[id].n} is going up. Stay close: it builds three times faster.`, at: route(w), near: 1 } : goHome();
   if (G.step > 13 && TYPE[id].pw && city.gen < city.use + TYPE[id].pw) {
     const g = buildGoal(G.step >= 20 && city.use > 14 && !lack(TYPE.engine.c) ? 'engine' : 'solar');
     return g.pick ? { ...g, s: `The ${TYPE[id].n} needs more power. Build a ${TYPE[g.pick].n} first.` } : g;
@@ -87,11 +88,13 @@ function upGoal(b, why) {
 }
 const homes = () => G.b.filter(b => TYPE[b.id].pop);
 function advise() {
-  if (G.step >= 12 && (city.pw < 1 || city.gen < city.use + 1)) return G.step >= 20 && city.use > 14 && !lack(TYPE.engine.c) ? 'engine' : 'solar';
+  if (G.step >= 12 && (city.pw < 1 || city.gen < city.use + 1))
+    return G.step >= 20 && city.use > 14 && !lack(TYPE.engine.c) ? 'engine' : 'solar';
   if (city.pop > 6 && city.food < city.pop * 1.2) return 'farm';
   if (G.step >= 16 && FW && city.pop > 24 && FW.miss.shop * 60 > 5 && city.crew > city.jobs)
     return count('shop') <= count('cafe') ? 'shop' : 'cafe';
-  if (G.step >= 14 && city.pop > 24 && city.busy < 0.55) return ['shop', 'sawmill', 'cutter', 'cafe'].sort((a, b) => count(a) - count(b))[0];
+  if (G.step >= 14 && city.pop > 24 && city.busy < 0.55)
+    return ['shop', 'sawmill', 'cutter', 'cafe'].sort((a, b) => count(a) - count(b))[0];
   if (city.mood < 52) return G.step >= 14 && !count('shop') ? 'shop' : G.step >= 14 && !count('cafe') ? 'cafe' : 'park';
   if (count('park') * 3 < homes().length) return 'park';
   return G.step >= 14 && G.res.solc >= 20 ? 'rows' : 'house';
@@ -134,13 +137,31 @@ function grown(n) {
   const g = buildGoal(id, `City of ${n}. Next: ${TYPE[id].n}`);
   return g.pick ? { ...g, s: `${n - city.pop} more people. ${WHYB[id]}: build a ${TYPE[id].n}.` } : g;
 }
+/* the first house needs no menu: one press, and it stands on the nearest good spot */
+const firstHouse = () =>
+  !G.b.length && home() && !lack(TYPE.house.c) && !place1
+    ? { s: touch ? 'Good. Now tap the green button to build your first House.' : 'Good. Now press E to build your first House.', act: 1 }
+    : null;
+function quickHouse() {
+  let b = null,
+    d = 1e9;
+  for (let i = -3; i < 4; i++)
+    for (let j = -3; j < 4; j++) {
+      const q = Math.hypot(i * TS - P.p.x, j * TS - P.p.z);
+      if (q < d && q > 4 && !canAt('house', i, j)) {
+        d = q;
+        b = [i, j];
+      }
+    }
+  if (b) build('house', ...b);
+}
 const STEPS = [
   [
     () => G.res.wood >= 10 || count('house') > 0,
     () => ({ s: `${touch ? 'Drag to walk. ' : 'Walk with WASD or the arrows. '}Stand next to a tree to chop it.`, at: nearest('wood') }),
   ],
-  [() => count('house') > 0, () => buildGoal('house')],
-  [() => has('house'), () => buildGoal('house')],
+  [() => count('house') > 0, () => firstHouse() || buildGoal('house')],
+  [() => has('house'), () => firstHouse() || buildGoal('house')],
   [
     () => G.earned >= 4 && G.met > 0,
     () => {
@@ -173,7 +194,9 @@ const STEPS = [
   [
     () => G.vis.includes(0),
     () =>
-      HERE.k ? { s: 'Drive west through the big link. It leads to Genesis, the block everybody shares.', at: route(V(-GATE, 0, 0)) } : { s: '' },
+      HERE.k
+        ? { s: 'Drive west through the big link. It leads to Genesis, the block everybody shares.', at: route(V(-GATE, 0, 0)) }
+        : { s: '' },
   ],
   [
     () => points(G.give) > 0,
@@ -182,7 +205,7 @@ const STEPS = [
         ? { s: 'Go back to Genesis and give something to the monument.', at: route(V(-GATE, 0, 0)) }
         : Object.keys(WT).some(k => G.res[k] >= 10)
           ? { s: "Walk to the green sign and give something. The monument raises everybody's income.", at: route(V(15, 0, 12)) }
-          : getting({ wood: 10 }, 'For Genesis') || { s: '' },
+          : getting({ [OD.o?.k || 'wood']: 10 }, 'For Genesis') || { s: '' },
   ],
   [() => has('solar') || has('engine'), () => buildGoal('solar')],
   [
@@ -287,12 +310,17 @@ const LAST = STEPS.length - 1;
 function goal() {
   if (RC.on) {
     const [x, z] = TRACK[RC.n % TRACK.length];
-    return { s: RC.cd > 0 ? 'Drive through the gates. Follow the arrow.' : RC.n < TRACK.length ? 'Next gate' : 'Last one: the finish line', at: V(x, 0, z) };
+    return {
+      s: RC.cd > 0 ? 'Drive through the gates. Follow the arrow.' : RC.n < TRACK.length ? 'Next gate' : 'Last one: the finish line',
+      at: V(x, 0, z),
+    };
   }
   if (!G.step && !home() && guest) return { s: `Look around in ${guest.n}'s city. Then go home and start your own.`, btn: 'hB' };
   if (wb.id) {
     const m = wbMask(),
-      p = PYL.filter((p, i) => !((m >> i) & 1)).sort((a, b) => Math.hypot(a.x - P.p.x, a.z - P.p.z) - Math.hypot(b.x - P.p.x, b.z - P.p.z))[0];
+      p = PYL.filter((p, i) => !((m >> i) & 1)).sort(
+        (a, b) => Math.hypot(a.x - P.p.x, a.z - P.p.z) - Math.hypot(b.x - P.p.x, b.z - P.p.z),
+      )[0];
     return { s: `Restart the cluster: ${bits(m)} of 4 nodes are back. Stand next to a dark one.`, at: p ? V(p.x, 0, p.z) : null, near: 1 };
   }
   if (home()) {
@@ -305,6 +333,8 @@ function goal() {
       };
   }
   if (G.step > LAST) {
+    const o = dayGoal();
+    if (o) return o;
     const p = POI.find(p => !G.poi.includes(p.id));
     return p
       ? { s: `The chain is yours. Undiscovered here: ${p.n}.`, at: route(p) }

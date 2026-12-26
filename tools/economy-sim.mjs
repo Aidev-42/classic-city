@@ -2,7 +2,9 @@
 // Change the last line to try other numbers of cities, days, savers (frugal) or the hour at which a newcomer joins.
 import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../game/src/18-economy-model.js', import.meta.url), 'utf8');
-const { EC, circuit, throttle, stakeYield, aided, aid } = new Function(src + ';return{EC,circuit,throttle,stakeYield,aided,aid}')();
+const { EC, circuit, throttle, stakeYield, aided, aid, awayMost } = new Function(
+  src + ';return{EC,circuit,throttle,stakeYield,aided,aid,awayMost}',
+)();
 const SUPPLY = 1e7;
 export function world(N, hours, { active = 0.35, frugal = 0, join = 0 } = {}) {
   let R = SUPPLY;
@@ -43,7 +45,14 @@ export function world(N, hours, { active = 0.35, frugal = 0, join = 0 } = {}) {
     });
     const fl = throttle(R, want);
     C.forEach((c, i) => {
-      if (!(c.nb || on(i))) return;
+      if (!(c.nb || on(i))) return void (c.off = true);
+      if (c.off) {
+        // coming back: what the city earned meanwhile, and the order of the day
+        const x = Math.min((c.till || 0) * 28800, awayMost(H(c), fl)) + 60 * fl * (0.1 + 0.9 * aid(H(c)));
+        c.off = false;
+        c.purse += x;
+        R -= x;
+      }
       const jobs = c.pop * 0.5 * c.q,
         f = circuit({
           hh: c.hh,
@@ -69,6 +78,7 @@ export function world(N, hours, { active = 0.35, frugal = 0, join = 0 } = {}) {
       R += lk;
       lkT += lk;
       c.purse += till;
+      c.till = till / k;
       const due = Math.min((jobs * EC.wage + c.lv * EC.keep) * k, c.purse),
         mat = (due * c.lv * EC.keep * 0.5) / (jobs * EC.wage + c.lv * EC.keep);
       c.purse -= due;

@@ -10,6 +10,7 @@ let tab = 'people';
 /* name, and how far a city has to be before the page shows up by itself */
 const TABS = {
   people: ['People', 0],
+  best: ['Best cities', 0],
   race: ['Race', 0],
   crew: ['Community', 4],
   give: ['Genesis', 10],
@@ -51,6 +52,7 @@ function drawSoc() {
         ),
       ),
   );
+  $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const B = $('socB'),
     o = others(),
     solo = !N.db || !N.uid;
@@ -67,6 +69,7 @@ function drawSoc() {
           : 'You can look around, but this page only lets invited editors save to the common world.',
     );
   if (tab === 'race') return raceTab(B);
+  if (tab === 'best') return bestTab(B);
   if (tab === 'chain') return chainTab(B);
   if (tab === 'vote') return voteTab(B, off);
   if (tab === 'art') return artTab(B, off);
@@ -80,6 +83,7 @@ function drawSoc() {
         `${N.lobby.length > 1 ? N.lobby.length + ' players online' : 'Nobody else is online right now'}. ${o.length + 1} ${o.length ? 'cities' : 'city'} on the chain.${G.step < 20 ? ' More pages open here as your city grows.' : ''}`,
       ),
       off,
+      ...(G.step >= 10 && OD.o ? [el('p', {}, orderLine())] : []),
       ...(window.__server && N.uid ? [btn('Invite a friend', invite, false, 'go')] : []),
       ...newsList(),
       el(
@@ -96,7 +100,7 @@ function drawSoc() {
             return el(
               'div',
               { class: 'cd' },
-              el('b', {}, `${p.n}${p.dn ? ` · ${p.dn}.classic` : ''}${on ? ' · online' : ''}`),
+              el('b', {}, `${p.n}${p.dn ? ` · ${p.dn}.classic` : ''}${on ? ' · online' : ''}${topNow(p.id) ? ' · city of the week' : ''}`),
               el(
                 'em',
                 {},
@@ -235,6 +239,7 @@ function drawSoc() {
       a = needPts(l),
       b = needPts(l + 1);
     B.replaceChildren(
+      ...orderCard(),
       el(
         'p',
         {},
@@ -262,20 +267,7 @@ function drawSoc() {
                 btn(
                   'Give ' + n,
                   () => {
-                    if (G.res[k] < n || HERE.k) return;
-                    G.res[k] -= n;
-                    G.give[k] = (G.give[k] || 0) + n;
-                    xp((n * WT[k]) / 3);
-                    tick('give', n);
-                    const L = worldLv();
-                    if (L > l) {
-                      monument(L);
-                      sfx.build();
-                      entry(`genesis level ${L}`);
-                      say(`Genesis is level ${L}`, 'Everyone earns more now.', 4);
-                    } else sfx.coin(3);
-                    publish();
-                    save();
+                    give(k, n);
                     drawSoc();
                   },
                   G.res[k] < n || HERE.k !== 0,

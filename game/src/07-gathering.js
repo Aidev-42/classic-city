@@ -467,6 +467,16 @@ function generate(i) {
   scatter('scrap', 66, around(F.SCRAP, 27), 3.4);
   scatter('tree', F.b.n === 'Desert' ? 90 : F.b.n === 'Ashland' ? 130 : 270, any, 4);
   scatter('rock', 90, any, 5);
+  // the first house needs a few things, so they stand right next to where a new player starts
+  if (i === G.k && !G.b.length)
+    for (const [kind, x, z] of [
+      ['tree', -4, 14.6],
+      ['tree', -8.6, 12.4],
+      ['tree', -1, 18],
+      ['rock', 9.4, 11],
+      ['rock', 12.4, 7.4],
+    ])
+      nodes.push({ kind, x, z, y: height(x, z), hp: [3, 3], s: 1, ry: x, t: [0, 0] });
   nodes.forEach((n, k) => {
     n.i = k;
     const c = ck(n.x, n.z);
@@ -520,7 +530,7 @@ function generate(i) {
   {
     const gr1 = seed(RSEED(i) + 7),
       dry = F.b.n === 'Desert' ? 0.3 : F.b.n === 'Ashland' ? 0.35 : F.b.n === 'Snowfield' ? 0.25 : 1,
-      n = Math.round((touch ? 4200 : 15000) * dry),
+      n = Math.round((touch ? 3000 : 15000) * dry),
       m = new T.InstancedMesh(BLADE, grassM, n);
     let c = 0;
     for (let k = 0; k < n * 3 && c < n; k++) {

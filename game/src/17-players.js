@@ -70,6 +70,7 @@ function clean(id, d) {
     ed: null,
     co: {},
     rc: Array.isArray(d.rc) && d.rc[1] >= 13000 ? [num(d.rc[0], 0, 1e5) | 0, num(d.rc[1], 13000, 120000) | 0] : null,
+    li: Array.isArray(d.li) ? [num(d.li[0], 0, 1e5) | 0, num(d.li[1], 0, 1e5) | 0] : null,
     n0: num(d.pn, 0, 1e13),
     tail: null,
   };
@@ -403,7 +404,8 @@ function settle() {
         got += (got ? ', ' : '') + `${n} ${RES[k].n}`;
       }
     }
-    if (got && play) {
+    if (got && !AW.done) AW.gifts.push(`${p.n} sent you ${got}`);
+    else if (got) {
       say(`${p.n} sent you a gift`, got, 4);
       sfx.build();
     }

@@ -19,7 +19,7 @@
   <div id="tr"><button id="togB">Together<small id="togN">Solo</small></button><button id="ecoB">Your city</button></div>
   <div id="boss" hidden>Cluster restart: 80% of the stake<div><i></i></div></div>
   <div id="race" hidden><b></b><span></span></div>
-  <div id="msg"></div><div id="names"></div><div class="tag bub" id="me" hidden></div><div class="tag bub" id="bub2" hidden></div><div id="ev" hidden></div><button id="hB" hidden>Go home</button>
+  <div id="msg"></div><div id="names"></div><div class="tag bub" id="me" hidden></div><div class="tag bub" id="bub2" hidden></div><div id="ev" hidden></div><button id="like" hidden></button><button id="call" class="go" hidden></button><button id="hB" hidden>Go home</button>
   <div id="log" aria-live="polite"></div><div id="talk"><input id="ch" maxlength="90" placeholder="Say something" aria-label="Say something to players here" autocomplete="off"><div id="emo"></div></div>
   <div id="stick" hidden><i></i></div>
   <div id="tools"><button id="bB">Build<small class="key">B</small></button><button id="cB" hidden>Craft<small class="key">C</small></button><button id="rB" hidden>Ride<small class="key">R</small></button><button id="tB" hidden>Trade<small class="key">T</small></button><button id="lB">Look<small class="key">L</small></button></div>
@@ -29,14 +29,14 @@
 <div class="over" id="start"><div class="in">
   <h1>Classic City</h1>
   <p>Every player is a block on the chain. Build your city, prove its history, and grow the chain together.</p>
-  <input id="nick" maxlength="16" aria-label="Your name" autocomplete="nickname" spellcheck="false" hidden>
   <button class="go" id="play" disabled>Loading the city</button>
   <button id="backB" hidden>I already have a city</button>
   <div id="back" hidden><input id="backI" maxlength="40" placeholder="Your recovery code" aria-label="Your recovery code" autocomplete="off" spellcheck="false"><button id="backY">Bring it back</button><p class="fine" id="backN" role="status">You made this code in your city, under Your city.</p></div>
+  <div id="app" hidden><p class="fine">You are inside another app. In your own browser you get the full screen, and your city is safer.</p><div class="two"><button id="appO">Open my browser</button><button id="appC">Copy the link</button></div></div>
   <p class="fine">Unofficial fan game about Solana Classic. SOLC in this game is play money. No wallet and no real SOLC. <a href="<!-- source -->" target="_blank" rel="noopener">Open source, see the code</a>.</p>
 </div></div>
 <div class="over" id="led" hidden><div class="card" role="dialog" aria-labelledby="ledH">
-  <h2 id="ledH"></h2><p id="ledP"></p><div class="cd" id="safe" hidden></div><h3>Today</h3><ul id="jobs"></ul><h3>Your Proof of History</h3><p class="fine" id="ver"></p><ol id="blocks"></ol>
+  <h2 id="ledH"></h2><p id="ledP"></p><div class="cd" id="safe" hidden></div><div id="rel"></div><h3>Today</h3><ul id="jobs"></ul><h3>Your Proof of History</h3><p class="fine" id="ver"></p><ol id="blocks"></ol>
   <div class="btns"><button class="go" id="close">Keep playing</button><button id="copy">Copy your result</button><button id="snd" aria-pressed="true">Sound on</button><button id="stuck">Stuck? Back to the square</button><button id="reset">Start over</button></div><p class="fine">Grass and leaf pictures: Babylon.js Assets, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Other surfaces: Poly Haven and ambientCG, public domain. 3D: Three.js.</p>
 </div></div>
 <div class="over" id="pan" hidden><div class="card" role="dialog" aria-labelledby="panH"><h2 id="panH"></h2><p id="panP"></p><div id="cats"></div><div id="cards"></div><div class="btns"><button id="panX">Close</button></div></div></div>

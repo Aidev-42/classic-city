@@ -54,8 +54,7 @@ async function player(name, path = '/', old = false) {
   await page.waitForSelector('#play:not([disabled])', { timeout: 90_000 });
   assert.equal(await page.evaluate(() => window.__tx), null, 'the pictures were loaded');
   await page.evaluate(n => {
-    const f = document.querySelector('#nick');
-    if (!f.hidden) f.value = n;
+    if (/^Player/.test(__y.G.name)) Object.assign(__y.G, { name: n, nq: 1 });
     document.querySelector('#play').click();
     __y.ren.render = () => {}; // no graphics card here: the picture was drawn once, that is enough
   }, name);
@@ -70,15 +69,19 @@ const build = p =>
     return y.publish();
   });
 /* steers the kart from gate to gate, as a player would */
-const drive = p =>
-  p.evaluate(async () => {
+const drive = (p, together = false) =>
+  p.evaluate(async together => {
     const y = __y;
-    y.go(0, 0, true);
-    await new Promise(r => setTimeout(r, 1500));
-    y.P.p.set(-8, 0, -34);
-    await y.raceStart();
+    y.shutAll();
+    if (together) await y.heatJoin();
+    else {
+      y.go(0, 0, true);
+      await new Promise(r => setTimeout(r, 1500));
+      y.P.p.set(-8, 0, -34);
+      await y.raceStart();
+    }
     if (!y.RC.on) return 'the race did not start';
-    for (let i = 0; i < 1500 && y.RC.on; i++) {
+    for (let i = 0; i < 2000 && y.RC.on; i++) {
       const [x, z] = y.TRACK[y.RC.n % y.TRACK.length],
         a = x - y.P.p.x,
         b = z - y.P.p.z,
@@ -89,8 +92,9 @@ const drive = p =>
     }
     y.mv.x = y.mv.y = 0;
     await new Promise(r => setTimeout(r, 800));
-    return y.G.rc ? y.G.rc[1] : document.querySelector('#msg').textContent;
-  });
+    const h = together && y.RC.heat && y.heatOrder().map(q => [q.n, q.ms]);
+    return h || (y.G.rc ? y.G.rc[1] : document.querySelector('#msg').textContent);
+  }, together);
 try {
   await until('the server answers', up);
   // nonsense from strangers must not take the server down
@@ -185,6 +189,36 @@ try {
   assert.ok(ms > 13_000 && ms < 60_000, 'lap: ' + ms);
   console.log('ok    Bruno drove a lap in', ms / 1000, 'seconds');
   await until('Ada sees his time', () => a.evaluate(() => __y.raceBoard()[0]?.[1] === 'Bruno'));
+  // the order of the day: what everybody gives builds one tower
+  await a.evaluate(() => {
+    const y = __y;
+    y.go(0, 0, true);
+    y.G.res[y.OD.o.k] += 200;
+    y.give(y.OD.o.k, y.OD.o.need);
+  });
+  await until('the tower grows for everybody', () => b.evaluate(() => __y.OD.tower.n === 1 && __y.OD.o.done > 0));
+  await until('who helped is paid', () => a.evaluate(() => __y.G.od === __y.OD.o.d));
+  assert.equal(await b.evaluate(() => __y.G.od), 0, 'who did not help is not');
+  // a race together
+  const both = Promise.all([
+    drive(a, true),
+    until('Bruno is asked to join', () => b.evaluate(() => __y.CALL.till > Date.now() && !document.querySelector('#call').hidden)).then(
+      () => drive(b, true),
+    ),
+  ]);
+  const [ra, rb] = await both;
+  assert.equal(ra.length, 2, JSON.stringify(ra));
+  assert.ok(
+    rb.every(q => q[1] > 13_000),
+    JSON.stringify(rb),
+  );
+  console.log('ok    they raced together:', JSON.stringify(rb));
+  // a vote
+  await a.evaluate(() => __y.shutAll());
+  await b.evaluate(() => __y.go([...__y.N.all.values()].find(p => p.n === 'Ada').k, 0, true));
+  await sleep(1500);
+  await b.evaluate(() => __y.vote4([...__y.N.all.values()].find(p => p.n === 'Ada')));
+  await until('Ada gets a vote and is paid for it', () => a.evaluate(() => __y.G.li?.[1] === 1));
   for (const f of ['card.jpg', 'favicon.ico', 'apple-touch-icon.png', 'robots.txt'])
     assert.equal((await fetch(URL0 + '/' + f)).status, 200, f);
   // a friend's link, a recovery code, and a browser that has never been here
@@ -231,6 +265,29 @@ try {
   await until('nobody stays stuck under the cliff', () =>
     c.evaluate(() => /Back on your feet/.test(document.querySelector('#msg').textContent)),
   );
+  // coming back after three hours, and moving from the browser of an app to the real one
+  await c.evaluate(() => __y.go(__y.G.k, 0, true));
+  await sleep(1000);
+  await build(c);
+  await c.evaluate(() => {
+    const y = __y;
+    y.shutAll();
+    y.G.b[0].st = 0;
+    Object.assign(y.AW, { done: false, t: 0, from: Date.now() - 3 * 3600e3 });
+  });
+  await until('the city tells what happened', async () => /You were away for 3 hours/.test(await c.textContent('#ins')));
+  assert.match(await c.textContent('#ins'), /Your city earned \d+ SOLC/);
+  const link = 'http://' + (await c.evaluate(() => __y.outLink())),
+    cid = await c.evaluate(() => __y.N.uid),
+    e = await (await browser.newContext()).newPage();
+  await e.goto(link);
+  await until('a link brings the city along', () => e.evaluate(i => window.__y?.N.uid === i && __y.G.b.length > 0, cid).catch(() => false));
+  assert.equal(new URL(e.url()).search, '');
+  await e.close();
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(link);
+  await until('the link works only once', async () => /No city/.test(await again.textContent('#backN')));
+  await again.close();
   await c.close();
   const h = 'ab'.repeat(32),
     post = await fetch(URL0 + '/stamp', { method: 'POST', body: JSON.stringify({ sha256: h }) });

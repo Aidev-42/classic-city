@@ -34,3 +34,65 @@ export function race(r, m, at, now = Date.now()) {
   // the browser is more exact, but it may only be a quarter of a second better than the server's own clock
   return { ms: Math.round(Math.max(m.ms, took - 250)) };
 }
+
+/* ---------- racing side by side ----------
+   One player calls a race, and whoever stands at the start line when the time is up drives with the others.
+   `send` tells one racer something, `where` says where on Genesis somebody is. */
+export const WAIT = 20_000;
+export function grid(send, where) {
+  const open = () => heats.find(h => !h.on && h.at - Date.now() > 1500),
+    heats = [];
+  const tell = h => {
+    const who = [...h.who].map(([w, q]) => ({ id: w.id, n: q.n, g: q.g, ms: q.ms, out: q.out }));
+    for (const w of h.who.keys()) send(w, { t: 'heat', in: h.at - Date.now(), on: h.on, who });
+  };
+  const of = w => heats.find(h => h.who.has(w));
+  function go(h) {
+    h.on = true;
+    for (const [w, q] of h.who) {
+      const at = where(w);
+      if (at && dist([at.x, at.z], TRACK[0]) < 20) w.race = { s: 'on', t: h.at, way: 0, n: 1 };
+      else q.out = true;
+    }
+    tell(h);
+    setTimeout(() => heats.splice(heats.indexOf(h), 1), 130_000).unref?.();
+  }
+  return {
+    /* returns the milliseconds until the start, and whether this player called the race */
+    join(w, n) {
+      const mine = of(w);
+      if (mine && !mine.on) return { in: mine.at - Date.now(), i: 0 };
+      mine?.who.delete(w);
+      let h = open(),
+        first = false;
+      if (!h) {
+        first = true;
+        h = { at: Date.now() + WAIT, on: false, who: new Map() };
+        heats.push(h);
+        setTimeout(go, WAIT, h).unref?.();
+      }
+      if (h.who.size > 11) return { err: 'This race is full.' };
+      h.who.set(w, { n, g: 1, ms: 0, out: false });
+      w.race = null;
+      tell(h);
+      return { in: h.at - Date.now(), first, i: h.who.size - 1 };
+    },
+    /* after a gate, a finish or a mistake */
+    at(w, { g, ms, out }) {
+      const h = of(w),
+        q = h?.who.get(w);
+      if (!q || !h.on) return;
+      if (g) q.g = g;
+      if (ms) q.ms = ms;
+      if (out) q.out = true;
+      tell(h);
+    },
+    leave(w) {
+      const h = of(w);
+      if (!h) return;
+      if (h.on) h.who.get(w).out = true;
+      else h.who.delete(w);
+      tell(h);
+    },
+  };
+}

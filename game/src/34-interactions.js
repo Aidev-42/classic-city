@@ -49,9 +49,14 @@ function findAct() {
         SIT = null;
       },
     ];
-  if (RC.on) return RC.t > 1 ? [0, 'Give up', () => raceEnd('Race stopped.')] : null;
+  if (RC.on)
+    return RC.t > 1 || (RC.heat && RC.cd > 4) ? [0, RC.cd > 0 ? 'Leave the start' : 'Give up', () => raceEnd('Race stopped.')] : null;
   if (G.ride === 'ship' || place1) return null;
-  if (!HERE.k) add(Math.hypot(TRACK[0][0] - p.x, TRACK[0][1] - p.z), 8, 'Start the race', raceStart, 9);
+  if (firstHouse()) return [0, 'Build your House here', quickHouse];
+  if (!HERE.k) {
+    add(Math.hypot(TRACK[0][0] - p.x, TRACK[0][1] - p.z), 8, 'Start the race', raceAsk, 9);
+    add(Math.hypot(TW.x - p.x, TW.z - p.z), 6, 'Read the tower', towerSheet, 1);
+  }
   if (!G.ride) {
     for (let i = 0; i < crowdN; i++) {
       const f = folk[i];
@@ -631,7 +636,9 @@ function useIn(n, b) {
       ][l];
     return sheet('Renovate', [
       para(
-        l >= 3 ? 'It could not be nicer.' : ['A plant and a coat of paint.', 'Shelves and a screen on the wall.', 'A desk to work from home.'][l],
+        l >= 3
+          ? 'It could not be nicer.'
+          : ['A plant and a coat of paint.', 'Shelves and a screen on the wall.', 'A desk to work from home.'][l],
       ),
       pairs([
         ['Comfort', `${l} of 3`],
@@ -678,7 +685,11 @@ function useIn(n, b) {
     const c = 25 * b.lv,
       on = G.dd.game?.[0] === wDay();
     return sheet('Game night', [
-      para(on ? 'Tonight is sold out.' : 'Hire two teams and open the gates. The whole block comes, spends its money here and goes home happy.'),
+      para(
+        on
+          ? 'Tonight is sold out.'
+          : 'Hire two teams and open the gates. The whole block comes, spends its money here and goes home happy.',
+      ),
       pairs([
         ['Costs', `${c} SOLC, paid to the players and helpers`],
         ['Mood', '+8 for the day'],
@@ -715,7 +726,11 @@ function useIn(n, b) {
 }
 /* short lessons about how the chain works. Everything here can be looked up in the Solana documentation */
 const QUIZ = [
-  ['How long should one slot take on Solana?', ['About 0.4 seconds', 'About 12 seconds', 'About 10 minutes'], 'A slot aims at 400 milliseconds.'],
+  [
+    'How long should one slot take on Solana?',
+    ['About 0.4 seconds', 'About 12 seconds', 'About 10 minutes'],
+    'A slot aims at 400 milliseconds.',
+  ],
   [
     'How many slots in a row does a leader get?',
     ['Four', 'One', 'Thirty-two'],

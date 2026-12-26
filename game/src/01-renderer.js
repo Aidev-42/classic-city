@@ -76,13 +76,13 @@ let rt,
   a1,
   a2,
   bloom = true,
-  aoOn = true,
+  aoOn = !touch, // on a phone it comes on later, when there is room for it
   W = 1,
   H = 1,
   zoom = 1;
 const FULL = Math.min(touch ? 1.75 : 2, devicePixelRatio || 1),
   QL = [...new Set([1.5, 1.25, 1, 0.85, 0.7, 0.55].map(v => Math.min(v, FULL)))];
-let ql = Math.min(QL.length - 1, touch ? 1 : QL.length > 2 ? 1 : 0),
+let ql = Math.min(QL.length - 1, touch ? 2 : QL.length > 2 ? 1 : 0),
   shEvery = 1;
 const tgt = (w, h, o = {}) =>
   new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, depthBuffer: false, ...o });
@@ -94,7 +94,7 @@ function targets() {
   const w = Math.max(1, (W * QL[ql]) | 0),
     h = Math.max(1, (H * QL[ql]) | 0),
     dt = new T.DepthTexture(w, h, T.UnsignedIntType);
-  rt = tgt(w, h, { depthBuffer: true, samples: 4, depthTexture: dt });
+  rt = tgt(w, h, { depthBuffer: true, samples: touch ? 2 : 4, depthTexture: dt });
   b1 = tgt(w / 3, h / 3);
   b2 = tgt(w / 3, h / 3);
   b3 = tgt(w / 9, h / 9);

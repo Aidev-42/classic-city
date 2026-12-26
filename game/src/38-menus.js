@@ -288,6 +288,7 @@ function panel(end) {
         [Math.floor(G.total), 'SOLC earned'],
         [G.fix, 'nodes restarted'],
         [G.poi.length, 'places found'],
+        [G.rl.length, 'relics found'],
         [Math.round(G.time / 60), 'minutes played'],
       ]
         .filter(q => q[0])
@@ -328,6 +329,7 @@ function panel(end) {
     shutAll();
     go(HERE.k, 0, true);
   };
+  $('rel').replaceChildren(...relicList());
   $('safe').replaceChildren(...keepCard());
   $('safe').hidden = !window.__server;
   $('led').scrollTop = 0;
@@ -369,6 +371,12 @@ $('reset').onclick = () => {
       rc: o.rc,
       gh: o.gh,
       kc: o.kc,
+      od: o.od,
+      lk: o.lk,
+      li: o.li,
+      lt: o.lt,
+      rl: o.rl,
+      nq: o.nq,
     });
   }
   HERE.k = G.k;

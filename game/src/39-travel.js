@@ -38,6 +38,8 @@ function settleIn(k) {
   mapAll = home() ? has('explorer') : false;
   monument(HERE.k ? 0 : worldLv());
   raceTrack();
+  towerMesh();
+  relicPlace();
   hot1.clear();
   coins.length = 0;
   for (const f of folk) {

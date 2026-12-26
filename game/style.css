@@ -1451,7 +1451,6 @@ select {
     height: 8px;
   }
 }
-#nick,
 #backI {
   display: block;
   width: 100%;
@@ -1561,4 +1560,148 @@ select {
   color: var(--ink);
   min-height: 52px;
   min-width: 0;
+}
+
+/* the first minutes: one goal, one button */
+.new #mm,
+.new #poB,
+.new #tr,
+.new #talk,
+.new #tools,
+.new #dash,
+.new #ev,
+.new #city {
+  display: none;
+}
+#act.hot {
+  animation: hot 0.7s infinite alternate;
+}
+.new #act {
+  font-size: 21px;
+  min-width: 190px;
+}
+#like {
+  position: absolute;
+  right: 18px;
+  bottom: 212px;
+  min-height: 46px;
+  border-color: var(--gold);
+}
+#like:disabled {
+  border-color: #35574b;
+  color: #a9c0b0;
+}
+#call {
+  position: absolute;
+  left: 50%;
+  top: 116px;
+  transform: translateX(-50%);
+  max-width: min(420px, 92vw);
+}
+.in #like,
+.racing #like {
+  display: none;
+}
+#app {
+  margin-top: 14px;
+}
+#start #app .fine {
+  margin: 0 0 8px;
+}
+#rel .notes {
+  max-height: 220px;
+}
+#ins .notes {
+  max-height: 46vh;
+}
+#backB {
+  min-height: 48px;
+}
+@media (max-width: 820px) {
+  #like {
+    right: 12px;
+    bottom: 262px;
+  }
+  #call {
+    top: 238px;
+  }
+  .new #goal {
+    top: 60px;
+    font-size: 18px;
+  }
+  /* small screens: the picture first, the numbers behind a tap */
+  #mm {
+    width: 84px;
+    height: 84px;
+    top: 178px;
+  }
+  #poB {
+    top: 270px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    place-items: center;
+  }
+  #poB span {
+    display: none;
+  }
+  #poR {
+    grid-row: 1;
+  }
+  #city {
+    top: 320px;
+    width: 116px;
+  }
+  #tools {
+    bottom: 18px;
+    flex-direction: row;
+    max-width: 58vw;
+    gap: 7px;
+  }
+  #tools button {
+    min-height: 48px;
+  }
+  #msg {
+    bottom: 140px;
+    left: 12px;
+    transform: none;
+    max-width: calc(100vw - 210px);
+    font-size: 15px;
+    padding: 10px 14px;
+  }
+  .new #msg {
+    max-width: calc(100vw - 24px);
+  }
+  #tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+  #tabs button {
+    flex: none;
+  }
+  #br {
+    flex-direction: column-reverse;
+  }
+  #ev {
+    bottom: 172px;
+  }
+  #hB {
+    bottom: 206px;
+  }
+  #start .in {
+    padding: 22px 22px 18px;
+  }
+  #start p {
+    font-size: 18px;
+  }
+  #start .go {
+    width: 100%;
+  }
+  #backB {
+    width: 100%;
+  }
 }

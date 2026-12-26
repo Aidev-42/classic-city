@@ -9,7 +9,8 @@ import { WebSocketServer } from 'ws';
 import { worldMemo, heads, memoOf, merklePath, noteLine } from './proof.js';
 import { follow, publishProof, readProof, status, PRACTICE } from './chain.js';
 import { checkPlayer, checkBlocks, HEX, isObj } from './rules.js';
-import { race, week } from './race.js';
+import { race, week, grid } from './race.js';
+import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } from './together.js';
 import { ADDR, balance, checkSigned, linkText, prepare, readSeal, signedBy, submit } from './wallet.js';
 
 const env = process.env;
@@ -43,7 +44,23 @@ if ((env.RAILWAY_ENVIRONMENT || env.RENDER || fs.existsSync('/.dockerenv')) && f
   console.warn('WARNING: no permanent disk. Every city is lost at the next restart. See docs/DEPLOY.md');
 const FILE = path.join(DATA, 'world.json'),
   ANCHORS = path.join(DATA, 'anchors.jsonl');
-const world = { players: {}, saves: {}, hidden: [], wallets: {}, seals: {}, late: {}, stamps: {}, race: {}, codes: {}, keys: {} };
+const world = {
+  players: {},
+  saves: {},
+  hidden: [],
+  wallets: {},
+  seals: {},
+  late: {},
+  stamps: {},
+  race: {},
+  codes: {},
+  keys: {},
+  order: null,
+  prev: null,
+  tower: [],
+  likes: { w: 0, by: {} },
+  visits: {},
+};
 if (fs.existsSync(FILE)) Object.assign(world, JSON.parse(fs.readFileSync(FILE, 'utf8')));
 /* Proofs stay on disk. Memory holds only where each one starts, or a year of proofs would fill it. */
 const anchors = [],
@@ -206,11 +223,13 @@ function stamp(id) {
   p.wa = world.wallets[id];
   p.sl = world.seals[id];
   p.rc = world.race[id] || null;
+  p.li = likes(world, id);
   all({ t: 'doc', id, d: p });
 }
 /* the empty city that a new browser started with, before its owner came back to the real one */
 function forget(id) {
-  for (const k of ['players', 'saves', 'wallets', 'seals', 'late', 'race']) delete world[k][id];
+  for (const k of ['players', 'saves', 'wallets', 'seals', 'late', 'race', 'visits']) delete world[k][id];
+  delete world.likes.by[id];
   for (const h in world.codes) if (world.codes[h] === id) delete world.codes[h];
   all({ t: 'doc', id, d: null });
 }
@@ -224,12 +243,44 @@ setInterval(() => {
       dirty = true;
     }
 }, 20_000).unref();
+const passes = new Map(),
+  whereOnGenesis = w => rooms.get('block-0')?.get(w),
+  heats = grid((w, m) => tell(w, m), whereOnGenesis);
+const tellOrder = () => {
+  for (const w of socks) tell(w, orderMsg(world, w.id));
+};
+/* a new day, a new week */
+setInterval(() => {
+  const d = world.order?.d,
+    k = world.likes.w;
+  orderOf(world);
+  likesOf(world);
+  if (d === world.order.d && k === world.likes.w) return;
+  dirty = true;
+  for (const p in world.players) world.players[p].li = likes(world, p);
+  tellOrder();
+}, 15_000).unref();
 async function ask(w, m) {
   const mine = world.wallets[w.id],
     city = world.players[w.id];
   if (m.q === 'race') {
-    const { race: next, err, ms } = race(w.race, m, rooms.get('block-0')?.get(w));
+    const here = whereOnGenesis(w);
+    if (m.s === 'heat') {
+      if (!here) return { err: 'Go to Genesis first.' };
+      if (!within('heat:' + w.id, 60)) return { err: 'That is enough for this hour.' };
+      const r = heats.join(w, city?.n || 'Somebody new');
+      if (r.first) for (const o of socks) if (o !== w && !o.race) tell(o, { t: 'call', n: city?.n || 'Somebody new', in: r.in });
+      return r;
+    }
+    if (m.s === 'quit') {
+      w.race = null;
+      heats.leave(w);
+      return {};
+    }
+    if (m.s === 'go') heats.leave(w);
+    const { race: next, err, ms } = race(w.race, m, here);
     w.race = next || null;
+    if (m.s === 'gate' || m.s === 'end') heats.at(w, { g: next?.n, ms, out: !!err });
     if (err) return { err };
     if (!ms) return {};
     const old = world.race[w.id];
@@ -238,6 +289,24 @@ async function ask(w, m) {
       stamp(w.id);
     }
     return { ms };
+  }
+  if (m.q === 'like') {
+    const to = world.players[m.id];
+    const r = like(world, w.id, String(m.id), !!to && w.in.has('block-' + to.k));
+    if (!r.err) stamp(m.id);
+    return r;
+  }
+  if (m.q === 'away') {
+    dirty = true;
+    return whileAway(world, w.id);
+  }
+  /* For the step from a browser inside another app to the real one: works once, for a quarter of an hour. */
+  if (m.q === 'pass') {
+    if (!city || !within('pass:' + w.id, 20)) return { err: 'Try again later.' };
+    for (const [k, v] of passes) if (Date.now() > v.t) passes.delete(k);
+    const k = crypto.randomBytes(18).toString('base64url');
+    passes.set(k, { id: w.id, t: Date.now() + 900_000 });
+    return { pass: k };
   }
   /* A recovery code moves a city to a new browser. The code itself stays with the player: here is only its fingerprint. */
   if (m.q === 'keep') {
@@ -249,7 +318,11 @@ async function ask(w, m) {
   }
   if (m.q === 'back') {
     if (!within('back:' + w.ip, 20)) return { err: 'Too many tries. Wait an hour.' };
-    const id = world.codes[crypto.createHash('sha256').update(String(m.code)).digest('hex')];
+    const pass = passes.get(String(m.code));
+    passes.delete(String(m.code));
+    const id = pass
+      ? pass.t > Date.now() && world.players[pass.id] && pass.id
+      : world.codes[crypto.createHash('sha256').update(String(m.code)).digest('hex')];
     if (!id) return { err: 'No city has this code.' };
     if (id !== w.id) {
       const mine = world.players[w.id];
@@ -539,6 +612,7 @@ function connect(w, ip) {
   w.on('close', () => {
     clearTimeout(late);
     socks.delete(w);
+    heats.leave(w);
     for (const n of [...w.in]) leave(w, n);
   });
   w.on('error', () => {});
@@ -576,6 +650,7 @@ function connect(w, ip) {
         save: world.saves[w.id] || null,
         hidden: world.hidden,
         chain: chainMsg(),
+        order: orderMsg(world, w.id),
       });
     }
     if (m.t === 'ask' && Number.isInteger(m.n))
@@ -587,7 +662,15 @@ function connect(w, ip) {
         .then(a => tell(w, { t: 'answer', n: m.n, a }));
     if (m.t === 'set') return tell(w, { t: 'ack', n: m.n, err: safeWrite(w, String(m.path), m.data) });
     if (m.t === 'join' && /^[a-z0-9][a-z0-9_.-]{0,47}$/.test(m.r) && w.in.size < 4) {
-      const r = rooms.get(m.r) || rooms.set(m.r, new Map()).get(m.r);
+      const r = rooms.get(m.r) || rooms.set(m.r, new Map()).get(m.r),
+        k = /^block-(\d+)$/.exec(m.r)?.[1];
+      if (k > 0) {
+        const [owner] = Object.entries(world.players).find(([, p]) => p.k === +k) || [];
+        if (owner && owner !== w.id && ![...socks].some(o => o.id === owner)) {
+          visited(world, owner, w.id);
+          dirty = true;
+        }
+      }
       r.set(w, {});
       w.in.add(m.r);
       return tell(w, { t: 'room', r: m.r, peers: [...r].filter(([o]) => o !== w).map(([o, p]) => ({ peer: o.peer, by: o.id, p })) });
@@ -629,9 +712,11 @@ function write(w, p, d) {
       wa: world.wallets[w.id],
       sl: world.seals[w.id],
       rc: world.race[w.id] || null,
+      li: likes(world, w.id),
     };
     dirty = true;
     all({ t: 'doc', id: w.id, d: world.players[w.id] });
+    if (credit(world, w.id, old, d)) tellOrder();
     return '';
   }
   if (p === `data/users/${w.id}/save`) {

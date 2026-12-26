@@ -89,11 +89,13 @@ function boxHit(x, z, r) {
     }
   for (const o of old) if (Math.abs(x - o.x) < 2.5 + r && Math.abs(z - o.z) < 2.5 + r) return [o.x, o.z, 2.5];
   for (const p of POI) if (p.k !== 'whale' && Math.abs(x - p.x) < 2.8 + r && Math.abs(z - p.z) < 2.8 + r) return [p.x, p.z, 2.8];
+  if (HERE.k === 0 && Math.abs(x - TW.x) < 2.9 + r && Math.abs(z - TW.z) < 2.9 + r) return [TW.x, TW.z, 2.9];
   const c = HERE.k ? 2.3 : 5;
   if (Math.abs(x) < c + r && Math.abs(z) < c + r) return [0, 0, c];
   return null;
 }
 const gain1 = (k, n) => {
+  if (!G.b.length && k !== 'solc') n *= 2; // the very first house should not take long
   G.res[k] += n;
   xp(k === 'solc' ? 0.12 * n : n);
   if (k === 'wood' || k === 'stone') tick(k, n);

@@ -5,8 +5,9 @@ There are 10,000,000 SOLC of play money and none is ever made up. Every coin is 
 - The reserve supports people while a city is small and its purse is thin. It gives at most a fixed part of what it holds, so it cannot run dry.
 - People spend what they have. What the city's own homes, farms, shops and venues offer stays in town. The rest goes back to the reserve.
 - Wages go from the tills to the people. Building work pays local builders. Half of the repairs and network fees go back to the reserve.
+- While nobody plays, a city earns a little: at most 150 SOLC, and less the more its owner holds. The daily order and votes are paid from the reserve too.
 - Players can lend to the market and earn its fees, stake or delegate, and vote on the market fee, on who gets more support and on the Genesis bonus.
 
-A simulation with the same formulas ran for 300 cities over 180 days and 1,500 cities over 60 days. The reserve settled at about 67% and 4.5% of the supply. At 1,500 cities, support was still at 57%. It assumes that a third of the players are online at any time. Real players may behave differently, so watch **Together, Economy** after the launch.
+A simulation with the same formulas ran for 300 cities over 180 days and 1,500 cities over 60 days. The reserve settled at about 67% and 4.5% of the supply. At 1,500 cities, support was still at 56%. It assumes that a third of the players are online at any time. Real players may behave differently, so watch **Together, Economy** after the launch.
 
 Run it yourself with `npm run simulate`. The formulas are in `game/src/18-economy-model.js`, and the limits that the server enforces are in `server/rules.js`.
