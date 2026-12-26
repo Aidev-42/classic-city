@@ -201,7 +201,7 @@ function crewCard() {
       pairs([
         ['Members', M.length + 1],
         ['Online now', here + 1],
-        ['Extra income for you', `${Math.min(20, M.length * 4)}%`],
+        ['Extra income for you', `${Math.min(5, mates()) * 4}%`],
         ['Points given to Genesis', n1(Math.round(crewPts(G.in)))],
         ['Place among communities', `${ids.indexOf(G.in) + 1} of ${ids.length}`],
       ]),

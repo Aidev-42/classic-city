@@ -42,7 +42,7 @@ function tradeCoin(c, x) {
   } else {
     const n = myCoin(c.id) * -x,
       o = sellCoin(c, n);
-    if (!(n > 0 && o > 0)) return;
+    if (!(n > 0 && o > 0) || !mayEarn('coin', Math.max(0, o - Math.max(0, t[0])))) return;
     t[0] -= o;
     t[1] += n;
     gain1('solc', o, `for ${c.n} coins you sold`);

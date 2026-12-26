@@ -59,6 +59,7 @@ function lists() {
   EL = { L, w, shop, fun };
 }
 function economy(dt) {
+  fairTick(dt);
   if ((flT -= dt) <= 0) {
     flT = 1;
     fl = throttle(treasury(), others().reduce((a, p) => a + p.rate, 0) / 60 + askRate());
@@ -99,6 +100,8 @@ function economy(dt) {
     perk: perkAll(),
     fl,
   });
+  const slow = easy();
+  FW.basic *= slow;
   const basic = FW.basic * dt,
     sp = Math.min(G.hh + basic, FW.spend * dt),
     r = FW.spend > 1e-9 ? sp / FW.spend : 0;
@@ -157,7 +160,7 @@ function economy(dt) {
   if (has('faucet'))
     for (const b of G.b)
       if (b.id === 'faucet') {
-        const y = 0.1 * fl * b.lv * aid(holdings()) * dt,
+        const y = 0.1 * slow * fl * b.lv * aid(holdings()) * dt,
           put = Math.min(y, Math.max(0, stCap(b) - b.st));
         b.st += put;
         b.rate += y / dt;
@@ -167,7 +170,7 @@ function economy(dt) {
     const q = TYPE[b.id];
     if (!q.out || (b.t > 0 && b.lv < 2)) continue;
     for (const k in q.out) {
-      let n = ((q.out[k] * b.lv) / 60) * dt * ef * city.pw * bo * (b.ok ?? 1) * (b.bo > 0 ? 2 : 1);
+      let n = ((q.out[k] * b.lv) / 60) * dt * ef * city.pw * bo * (b.ok ?? 1) * (b.bo > 0 ? 2 : 1) * slow;
       if (q.use)
         for (const u in q.use) {
           const w = (n / q.out[k]) * q.use[u];

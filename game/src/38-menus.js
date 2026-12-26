@@ -403,6 +403,7 @@ $('reset').onclick = () => {
       day: o.day,
       week: o.week,
       lg: o.lg,
+      fd: o.fd,
     });
   }
   HERE.k = G.k;

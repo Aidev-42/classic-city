@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { checkPlayer, checkBlocks, link, mostIncome, mostPeople } from '../rules.js';
-import { audit, openBook, received, costOf, income } from '../ledger.js';
+import { audit, awake, deliver, openBook, costOf, income, DAY as FAIR } from '../ledger.js';
 import { COST } from '../costs.js';
 import { costs } from '../../tools/costs.mjs';
 import { race, grid, TRACK, WAIT, week } from '../race.js';
@@ -509,6 +509,7 @@ function books(o, res) {
 }
 const step = (q, d, min = 1, act = 0) => {
   q.book.act = act * 60;
+  q.book.mv = q.book.cnt = Math.max(q.book.at, T0 + (min - 9) * MIN); // took a step not long ago
   const n = { ...q.all.a, ...d },
     r = audit('a', n, q.all, T0 + min * MIN, q.book, T0, mostPeople);
   if (!r.err) q.all.a = { ...n, hold: r.hold, at: T0 + min * MIN };
@@ -567,10 +568,52 @@ test('an old save does not bring spent goods back', () => {
 });
 test('a gift can be picked up later, and only once', () => {
   const q = books();
-  received(q.book, { solc: 40, wood: 30 }, { wood: 10 });
+  deliver({ a: { solc: 40, wood: 30 } }, { a: { wood: 10 } }, () => q.book, T0);
   assert.equal(step(q, { r: { wood: 0 } }).err, '');
   assert.deepEqual(step(q, { hold: 90, r: { wood: 20 } }, 2).short, {});
   assert.ok(step(q, { hold: 200, r: { wood: 40 } }, 3).short.wood > 19);
+});
+test('ten cities cannot make the eleventh rich', () => {
+  const to = {};
+  let got = 0;
+  const sent = Array.from({ length: 10 }, () => ({ x: { solc: 200, wood: 200 } })),
+    has = sent.map(() => ({}));
+  for (let d = 0; d < 2; d++) {
+    sent.forEach((s, i) => (has[i] = deliver(s, has[i], () => to, T0 + d * DAY)));
+    const sum = k => has.reduce((a, g) => a + (g.x?.[k] || 0), 0);
+    got = [sum('solc'), sum('wood')];
+    assert.deepEqual(got, [FAIR.gets.solc * (d + 1), FAIR.gets.goods * (d + 1)]);
+  }
+});
+test('a program that never sleeps gets no more than a long day of play', () => {
+  const day = hours => {
+    const q = books({ b: Array.from({ length: 12 }, (_, i) => ['tower', i, 0, 2]) });
+    let wood = 0,
+      last = 0;
+    for (let m = 1; m <= hours * 60; m++) {
+      q.book.x = { solc: 600, wood: 0 };
+      const now = T0 + m * MIN;
+      awake(q.book, now - 1, 60);
+      const n = { ...q.all.a, hold: 1e6, r: { wood: 1e6 } },
+        r = audit('a', n, q.all, now, q.book, T0, mostPeople);
+      wood = q.book.a.wood;
+      last = r.hold;
+      q.all.a = { ...n, hold: r.hold, at: now };
+    }
+    return [wood, last];
+  };
+  const [w6, s6] = day(6),
+    [w15, s15] = day(15);
+  assert.ok(w6 >= 4999 && w15 < 5700, `wood ${w6}, ${w15}`);
+  assert.ok(s15 < s6 * 1.6, `SOLC ${s6}, ${s15}`);
+});
+test('resting is not playing', () => {
+  const b = {};
+  awake(b, T0, 1);
+  awake(b, T0 + 60 * MIN, 0);
+  assert.equal(b.full, FAIR.idle * 60);
+  awake(b, T0 + 90 * MIN, 0);
+  assert.equal(b.full, FAIR.idle * 60);
 });
 test('trades pay what the pool says, and leave the right mark', () => {
   const sell = { r: { wood: 0 }, tr: { wood: [100, 5000, 0, 0] }, mk: { wood: [-5000, 100, T0 + MIN] }, hold: 5050 },
@@ -603,12 +646,15 @@ test('a rich city gets less support, and time away counts a quarter', () => {
 });
 test('ten cities from one connection cannot vote for the eleventh', () => {
   const home = { b: [['house', 1, 1, 1]], pop: 4, n: 'A', born: 1 },
-    w = { players: Object.fromEntries('abcdefg'.split('').map(k => [k, home])), likes: { w: 0, by: {} }, books: { g: { net: 'own' } } },
+    w = {
+      players: Object.fromEntries('abcdefg'.split('').map(k => [k, home])),
+      likes: { w: 0, by: {} },
+      books: { ...Object.fromEntries('abcde'.split('').map(k => [k, { all: 70 }])), g: { net: 'own' } },
+    },
     v = (a, net) => like(w, a, 'g', true, T0, net);
   assert.match(v('a', 'own').err, /same connection/);
   for (const k of 'abc') assert.equal(v(k, 'x').err, undefined);
   assert.match(v('d', 'x').err, /Three votes/);
   assert.equal(v('d', 'y').n, 4);
-  w.players.f = { ...home, born: T0 - 1000 };
-  assert.match(v('f', 'z').err, /too young/);
+  assert.match(v('f', 'z').err, /after an hour/);
 });

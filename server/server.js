@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { worldMemo, heads, memoOf, merklePath, noteLine } from './proof.js';
 import { follow, publishProof, readProof, status, PRACTICE } from './chain.js';
 import { checkPlayer, checkBlocks, mostPeople, HEX, isObj } from './rules.js';
-import { audit, openBook, received, GOODS } from './ledger.js';
+import { audit, awake, deliver, openBook, GOODS, KNOWN } from './ledger.js';
 import { race, week, grid } from './race.js';
 import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } from './together.js';
 import { watch, page as statusPage, badge } from './watch.js';
@@ -40,7 +40,8 @@ const EVERY = Math.max(1, +(env.ANCHOR_MINUTES || 60)) * 60_000;
 /* on: the server's own books decide. watch: they only write down what they would refuse. off: for trying things out */
 const BOOKS = ['off', 'watch'].includes(env.ANTI_CHEAT) ? env.ANTI_CHEAT : 'on';
 const MAX_PLAYERS = +(env.MAX_PLAYERS || 5000),
-  MAX_PER_IP = +(env.MAX_PER_IP || 24);
+  MAX_PER_IP = +(env.MAX_PER_IP || 24),
+  MAX_NEW = +(env.MAX_NEW || 12); // new cities an hour from one connection
 
 fs.mkdirSync(DATA, { recursive: true });
 // inside a container only a mounted disk survives a restart
@@ -82,7 +83,10 @@ if (BOOKS !== 'off')
         (+s.res?.[k] || 0) +
         (+s.lp?.[k]?.[1] || 0) +
         (Array.isArray(s.br) ? s.br : []).reduce((a, q) => a + (q?.k === k ? +q.n || 0 : 0), 0);
-    openBook(book, p, r);
+    // without a save nobody knows what is in the purse: then it is a fair amount, not nothing
+    openBook(book, p, s.res ? r : { wood: 400, stone: 400, crystal: 60, chips: 60 });
+    book.all = Math.max(0, +s.time || 0) / 60; // minutes played so far
+    p.ac = book.all >= KNOWN ? 1 : 0;
   }
 /* Proofs stay on disk. Memory holds only where each one starts, or a year of proofs would fill it. */
 const anchors = [],
@@ -727,8 +731,23 @@ function connect(w, ip) {
     }
   });
 }
+const bookOf = id => (world.players[id] ? (world.books[id] ??= {}) : null);
+/* gifts that could not all arrive on one day */
+setInterval(() => {
+  if (BOOKS !== 'on') return;
+  for (const [id, p] of Object.entries(world.players)) {
+    const sent = world.books[id]?.g;
+    if (!sent || !Object.keys(sent).some(k => GIFTS.some(q => (sent[k][q] || 0) > (p.gift?.[k]?.[q] || 0)))) continue;
+    const g = deliver(sent, p.gift, bookOf, Date.now());
+    if (JSON.stringify(g) === JSON.stringify(p.gift)) continue;
+    p.gift = g;
+    dirty = true;
+    all({ t: 'doc', id, d: p });
+  }
+}, 600_000).unref();
 /* one line in the log for each player, kind of trouble and ten minutes */
-const NEWER = 'there is a new version, reload the page',
+const GIFTS = [...GOODS, 'solc'],
+  NEWER = 'there is a new version, reload the page',
   told = new Map();
 function suspect(id, q) {
   const what = q.err || 'more than the books allow: ' + Object.keys(q.short).join(', '),
@@ -750,7 +769,7 @@ function moved(w, p) {
     d = w.spot ? Math.hypot(p.x - w.spot[0], p.z - w.spot[1]) : 9;
   if (d < 0.6) return;
   const book = world.books[w.id];
-  if (book && w.spot) book.act = (book.act || 0) + Math.min(4, (now - w.spot[2]) / 1000);
+  if (book) awake(book, now, w.spot ? Math.min(4, (now - w.spot[2]) / 1000) : 0.1);
   w.spot = [p.x, p.z, now];
 }
 // one odd message must never take the world down
@@ -766,6 +785,7 @@ function write(w, p, d) {
   if (p === 'players/' + w.id) {
     if (Date.now() - w.wrote < 400) return 'slow down';
     if (!world.players[w.id] && Object.keys(world.players).length >= MAX_PLAYERS) return 'the chain is full';
+    if (!world.players[w.id] && !within('new:' + w.ip, MAX_NEW)) return 'many new cities came from your connection, try again in an hour';
     if (JSON.stringify(d)?.length > 48_000) return 'too large';
     const book = { ...world.books[w.id] },
       e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, world.players, Date.now(), book, BOOKS === 'on');
@@ -797,12 +817,13 @@ function write(w, p, d) {
     world.books[w.id] = book;
     // what somebody sends you is yours to receive, on top of what you earn
     for (const k in d.gift || {}) {
-      if (world.players[k]) received((world.books[k] ??= {}), d.gift[k], old?.gift?.[k]);
       const n = (d.gift[k].solc || 0) - (old?.gift?.[k]?.solc || 0);
       if (n > 0 && world.books[k]) world.books[k].hold = Math.min(6000, (world.books[k].hold ?? 2500) + n);
     }
+    if (BOOKS === 'on') d.gift = deliver(d.gift || {}, old?.gift, bookOf, Date.now());
     world.players[w.id] = {
       ...d,
+      ac: BOOKS === 'off' || (book.all || 0) >= KNOWN ? 1 : 0,
       born: old?.born || Date.now(),
       at: Date.now(),
       wa: world.wallets[w.id],

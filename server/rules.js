@@ -193,6 +193,7 @@ export function checkPlayer(id, d, all, now = Date.now(), book = {}, books = fal
       use.gift += sumRes(d.gift[k]) - sumRes(old.gift?.[k]);
       away += (d.gift[k].solc || 0) - (old.gift?.[k]?.solc || 0);
     }
+    if (books) use.gift = 0; // they arrive little by little, see deliver in ledger.js
     if (use.gift > room.gift) return 'too many gifts at once';
     use.hold = Math.max(0, d.hold - old.hold + away);
     if (books) use.hold = 0; // ledger.js knows better

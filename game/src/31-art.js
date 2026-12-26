@@ -240,7 +240,8 @@ function step(dt) {
         }
         n.hp[0]--;
         n.t[0] = 0.1;
-        gain1(k, (k === 'wood' && G.tools.axe) || (k === 'stone' && G.tools.pick) ? 2 : 1, FROM[k]);
+        const n1 = handful(k, (k === 'wood' && G.tools.axe) || (k === 'stone' && G.tools.pick) ? 2 : 1);
+        if (n1) gain1(k, n1, FROM[k]);
         sfx.blow(k);
         gatherT = t;
         burst(V(n.x, n.y + 1.2, n.z), 5, [RES[k].k, '#fff'], 4.5);

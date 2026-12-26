@@ -35,6 +35,7 @@ function trade(k, n) {
   if (n > 0) {
     if (G.res[k] < n) return;
     const o = sellFor(k, n);
+    if (!mayEarn('sell', o)) return;
     G.fv[k] = (G.fv[k] || 0) + o * lawV('fee');
     G.res[k] -= n;
     gain1('solc', o, `for ${n} ${k} in Trade`);

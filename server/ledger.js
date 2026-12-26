@@ -8,9 +8,25 @@ const ALL = [...GOODS, 'solc'],
   WT = { wood: 1, stone: 1, crystal: 3, chips: 3, solc: 0.5 };
 /* a minute of gathering. Only minutes in which the player really moved count, see server.js */
 const GATHER = { wood: 300, stone: 300, crystal: 90, chips: 90 };
-/* small things the server does not follow one by one: goals, discoveries, relics, neighbours who trade.
-   [the most at once, a minute, a minute of play] */
-const EXTRA = { solc: [900, 0.45, 3], wood: [400, 0.3, 2], stone: [400, 0.3, 2], crystal: [60, 0.04, 0.3], chips: [60, 0.04, 0.3] };
+/* ---------- what one day can bring ----------
+   A program that never sleeps must not get more than somebody who really plays. So a day has an end: after this much the
+   rest of the day brings a quarter, or nothing. The game knows the same numbers (game/src/26-fair.js) and tells the player. */
+export const DAY = {
+  hand: { wood: 5000, stone: 5000, crystal: 1000, chips: 1000 }, // gathered by hand
+  full: 360, // minutes in which the city earns in full, afterwards a quarter
+  idle: 10, // so long after the last step it counts as resting, which also brings a quarter
+  sell: 1500, // SOLC from selling goods
+  coin: 200, // SOLC from coins of players, more than was paid for them
+  gets: { goods: 300, solc: 300 }, // gifts that arrive in one city, from everybody together. The rest arrives later
+};
+/* Small things the server does not follow one by one: goals, discoveries, relics, neighbours who trade. They come out of
+   pots, and a pot opens only for somebody who moves: [the most at once, a minute of play]. */
+const EXTRA = { solc: [600, 10], wood: [400, 5], stone: [400, 5], crystal: [40, 0.5], chips: [40, 0.5] },
+  POT = { solc: 500, wood: 600, stone: 600, crystal: 80, chips: 80 }, // a day
+  WEEK = 360, // goals of the week
+  ONCE = 900; // first steps, discoveries and relics: once in the life of a city
+/* minutes of play that make somebody a real neighbour: before that, no votes, and no bonus for the others */
+export const KNOWN = 60;
 /* what a newcomer may bring along */
 const START = { solc: 600, wood: 400, stone: 400, crystal: 60, chips: 60 };
 const BLIP = 10; // minutes without a connection that count like play
@@ -98,7 +114,9 @@ function market(old, d, all, min, now, io) {
     const part = Math.min(bought / more, m * 0.95),
       best = (s - (s * m) / (m + pos(sold) / more)) * more * 1.005,
       least = ((s * m) / (m - pos(part)) - s) * more * 0.99;
-    io.in.solc += Math.min(pos(got), pos(best));
+    const cash = Math.min(pos(got), pos(best), pos(DAY.sell - io.day.sell));
+    io.day.sell += cash;
+    io.in.solc += cash;
     io.out.solc += Math.max(pos(paid), pos(least));
     io.in[k] += pos(bought);
     io.out[k] += pos(sold);
@@ -140,7 +158,11 @@ function coins(old, d, all, io) {
       price = dk < 0 ? (-dk < k * 0.98 ? (s * k) / (k + dk) - s : Infinity) : 0;
     if (-ds > worth * 1.5 + 1) return 'these coins are not worth that much';
     if (price === Infinity) return 'there are not that many coins';
-    io.in.solc += Math.min(pos(-ds), worth);
+    const back = Math.min(pos(-ds), worth),
+      paid = Math.min(back, pos(a0)), // what was paid for them comes back in any case
+      won = Math.min(back - paid, pos(DAY.coin - io.day.coin));
+    io.day.coin += won;
+    io.in.solc += paid + won;
     io.out.solc += Math.max(pos(ds), price);
   }
   return '';
@@ -153,7 +175,7 @@ export const worldLevel = all => {
 };
 /* the most SOLC a minute that a city gets from the reserve, with every bonus there is */
 export function income(d, all, people) {
-  const mates = d.in ? Object.values(all).filter(p => p.in === d.in).length - 1 : 0,
+  const mates = d.in ? Object.values(all).filter(p => p.in === d.in && p.ac).length - (d.ac ? 1 : 0) : 0,
     perk = (1 + 0.04 * worldLevel(all) + 0.04 * Math.max(0, Math.min(5, mates))) * 1.1 * 1.2;
   return 1.15 * ((60 * (1 - Math.exp(-people / 60)) * 1.8 * perk) / (1 + d.hold / 2500)) + (d.b.some(q => q[0] === 'faucet') ? 18 : 0);
 }
@@ -174,8 +196,29 @@ export function openBook(book, d, res, first = false) {
   book.a = { solc: d.hold };
   for (const k of GOODS) book.a[k] = Math.min(5000, pos(res?.[k]));
   book.o ??= {};
-  book.x = Object.fromEntries(ALL.map(k => [k, EXTRA[k][0] * (first ? 0.4 : 1)]));
-  book.act = 0;
+  book.x = Object.fromEntries(ALL.map(k => [k, EXTRA[k][0] * (first ? 0.5 : 1)]));
+  book.once = ONCE;
+  book.act = book.full = 0;
+}
+/* today's page of the book */
+function today(book, now) {
+  const d = Math.floor(now / 86_400_000),
+    w = Math.floor(now / 604_800_000);
+  if (book.d?.d !== d) book.d = { d, hand: {}, full: 0, sell: 0, coin: 0, gets: {}, pot: { ...POT } };
+  if (book.w7?.w !== w) book.w7 = { w, pot: WEEK };
+  return book.d;
+}
+/* somebody moved, or it is time to count: adds the seconds that were play and not rest */
+export function awake(book, now, step) {
+  const last = book.mv || 0,
+    from = Math.max(book.cnt || 0, last);
+  if (last) book.full = (book.full || 0) + Math.max(0, Math.min(now, last + DAY.idle * 60_000) - from) / 1000;
+  book.cnt = now;
+  if (step) {
+    book.act = (book.act || 0) + step;
+    book.all = (book.all || 0) + step / 60;
+    book.mv = now;
+  }
 }
 export function audit(id, d, all, now, book, since, people) {
   const old = all[id],
@@ -192,15 +235,20 @@ export function audit(id, d, all, now, book, since, people) {
       book.a.solc = START.solc;
     }
     book.at = now;
+    book.g = structuredClone(d.gift || {});
     return { err: '', hold: Math.floor(book.a.solc), short };
   }
-  const min = Math.max(0, Math.min(1440, (now - (book.at || old.at || now)) / 60_000)),
+  awake(book, now, 0);
+  const day = structuredClone(today(book, now)),
+    min = Math.max(0, Math.min(1440, (now - (book.at || old.at || now)) / 60_000)),
     on = Math.min(min, Math.max(0, (now - since) / 60_000)),
     off = min - on,
     play = on + Math.min(BLIP, off),
     away = Math.min(480, Math.max(0, off - BLIP)),
     act = Math.min(play, (book.act || 0) / 60 + Math.min(BLIP, off)),
-    io = { in: {}, out: {} },
+    full = Math.min(play, (book.full || 0) / 60 + Math.min(BLIP, off), Math.max(0, DAY.full - day.full)),
+    slow = play - full + away, // resting, or a very long day
+    io = { in: {}, out: {}, hand: {}, day },
     x = {};
   for (const k of ALL) io.in[k] = io.out[k] = 0;
 
@@ -208,10 +256,15 @@ export function audit(id, d, all, now, book, since, people) {
   const rate = Math.max(income({ ...old, in: d.in }, all, people(old.b)), income({ ...d, hold: old.hold }, all, people(d.b))),
     made = making(d.b.length > old.b.length ? d.b : old.b);
   io.in.solc +=
-    rate * play +
+    rate * (full + (play - full) * 0.25) +
     (away ? Math.min(150, rate * away * 0.25) : 0) +
     Math.max(stakePay(old, all, id), stakePay(d, all, id)) * (play + (away ? 11 : 0));
-  for (const k of GOODS) io.in[k] += GATHER[k] * act + pos(made[k]) * (play + away * 0.25);
+  day.full += full;
+  for (const k of GOODS) {
+    const n = Math.min(GATHER[k] * act, DAY.hand[k] - (day.hand[k] || 0));
+    io.hand[k] = pos(n);
+    io.in[k] += io.hand[k] + pos(made[k]) * (full + slow * 0.25);
+  }
 
   // what changed hands
   const e = market(old, d, all, min, now, io) || coins(old, d, all, io);
@@ -219,7 +272,8 @@ export function audit(id, d, all, now, book, since, people) {
   const [cost, back] = works({ b: old.b, w: book.w }, d);
   for (const k of ALL) {
     let n = pos((d.give?.[k] || 0) - (old.give?.[k] || 0));
-    for (const o in d.gift || {}) n += pos((d.gift[o][k] || 0) - (old.gift?.[o]?.[k] || 0));
+    const sent = book.g || old.gift; // paid for already, even when it has not arrived yet
+    for (const o in d.gift || {}) n += pos((d.gift[o][k] || 0) - (sent?.[o]?.[k] || 0));
     io.in[k] += back[k] || 0;
     // six of ten SOLC for a building go to the people of the city, so they stay in it
     io.out[k] += n + (cost[k] || 0) * (k === 'solc' ? 0.4 : 1);
@@ -228,19 +282,30 @@ export function audit(id, d, all, now, book, since, people) {
   // does it fit?
   const a = {},
     o = { ...book.o };
+  let once = book.once ?? ONCE,
+    week = book.w7.pot;
   for (const k of ALL) {
-    x[k] = Math.min(EXTRA[k][0], (book.x[k] ?? 0) + EXTRA[k][1] * min + EXTRA[k][2] * act);
+    x[k] = Math.min(EXTRA[k][0], (book.x[k] ?? 0) + EXTRA[k][1] * act);
     const need = io.out[k] + (k === 'solc' ? (cost.solc || 0) * 0.6 : 0), // this much has to be there at least
       claim = pos(k === 'solc' ? d.hold : d.r?.[k]);
     let have = book.a[k] + io.in[k],
       lack = Math.max(claim + io.out[k], need) - have;
-    // first the gifts that were waiting, then the small things
-    for (const from of [o, x]) {
-      const n = Math.min(pos(from[k]), pos(lack));
-      from[k] = pos(from[k]) - n;
-      have += n;
-      lack -= n;
+    // what was gathered less than possible stays for later today
+    if (k !== 'solc') day.hand[k] = (day.hand[k] || 0) + pos(io.hand[k] - pos(-lack));
+    // first the gifts that were waiting
+    const g = Math.min(pos(o[k]), pos(lack));
+    o[k] = pos(o[k]) - g;
+    // then the small things: the pot of the day, of the week, and the one that is there once
+    const n = Math.min(pos(lack - g), x[k], day.pot[k] + (k === 'solc' ? week + once : 0));
+    x[k] -= n;
+    let left1 = n - Math.min(n, day.pot[k]);
+    day.pot[k] -= n - left1;
+    if (k === 'solc') {
+      const w = Math.min(left1, week);
+      week -= w;
+      once -= left1 - w;
     }
+    have += g + n;
     if (need - have > 1)
       return {
         err: k === 'solc' ? 'that SOLC was never earned' : `that ${k} was never gathered`,
@@ -250,14 +315,29 @@ export function audit(id, d, all, now, book, since, people) {
     if (claim - left > 1) short[k] = claim - left;
     a[k] = Math.min(left, claim);
   }
-  Object.assign(book, { a, o, x, at: now, act: 0 });
+  Object.assign(book, { a, o, x, once, d: day, w7: { ...book.w7, pot: week }, g: structuredClone(d.gift || {}), at: now, act: 0, full: 0 });
   return { err: '', hold: Math.floor(Math.max(0, a.solc)), short };
 }
-/* what somebody is given waits here until the game picks it up */
-export function received(book, gift, was) {
-  book.o ??= {};
-  for (const k of ALL) {
-    const n = pos((gift?.[k] || 0) - (was?.[k] || 0));
-    if (n) book.o[k] = Math.min(1e5, pos(book.o[k]) + n);
+/* Gifts travel, but not without end: one city gets so much a day, from everybody together. So ten cities cannot make the
+   eleventh rich. The rest waits and arrives on the next days. was is what has arrived, the answer is what has arrived now. */
+export function deliver(sent, was, bookOf, now) {
+  const out = {};
+  for (const to in sent) {
+    const b = bookOf(to),
+      g = { ...was?.[to] };
+    if (b) {
+      const page = today(b, now).gets;
+      for (const k of ALL) {
+        const kind = k === 'solc' ? 'solc' : 'goods',
+          n = Math.min(pos((sent[to][k] || 0) - (g[k] || 0)), pos(DAY.gets[kind] - (page[kind] || 0)));
+        if (!n) continue;
+        g[k] = (g[k] || 0) + n;
+        page[kind] = (page[kind] || 0) + n;
+        b.o ??= {};
+        b.o[k] = Math.min(1e5, pos(b.o[k]) + n);
+      }
+    }
+    if (Object.keys(g).length) out[to] = g;
   }
+  return out;
 }

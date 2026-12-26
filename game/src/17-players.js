@@ -71,6 +71,7 @@ function clean(id, d) {
     ed: null,
     co: {},
     rc: Array.isArray(d.rc) && d.rc[1] >= 13000 ? [num(d.rc[0], 0, 1e5) | 0, num(d.rc[1], 13000, 120000) | 0] : null,
+    ac: d.ac ? 1 : 0, // has played for an hour, says the server
     li: Array.isArray(d.li) ? [num(d.li[0], 0, 1e5) | 0, num(d.li[1], 0, 1e5) | 0] : null,
     n0: num(d.pn, 0, 1e13),
     tail: null,
@@ -141,15 +142,17 @@ const WT = { wood: 1, stone: 1, crystal: 3, chips: 3, solc: 0.5 },
     while (needPts(l + 1) <= p && l < 400) l++;
     return l;
   };
+/* cities that somebody really plays: only they count for the bonus of a community and as witnesses */
+const known = p => p.ac || !window.__server;
 const crewId = () => G.in,
   crewOf = id => (id === N.uid ? G.crew : N.all.get(id)?.crew),
-  mates = () => (G.in ? others().filter(p => p.in === G.in).length : 0),
+  mates = () => (G.in ? others().filter(p => p.in === G.in && known(p)).length : 0),
   perk = () => 1 + lawV('gen') * Math.min(10, worldLv()) + 0.04 * Math.min(5, mates());
 /* a signature says: I recomputed this city's history and it matched */
 const validSigns = (id, hs, len) => {
   let n = 0;
   const ok = s => s && s.i <= len && s.i > len - hs.length && hs[hs.length - 1 - (len - s.i)]?.slice(0, 16) === s.h.slice(0, 16);
-  for (const p of N.all.values()) if (p.id !== id && ok(p.id === N.uid ? G.signs[id] : p.signs[id])) n++;
+  for (const p of N.all.values()) if (p.id !== id && known(p) && ok(p.id === N.uid ? G.signs[id] : p.signs[id])) n++;
   if (id !== N.uid && !N.all.has(N.uid) && ok(G.signs[id])) n++;
   return n;
 };

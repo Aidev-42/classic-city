@@ -160,8 +160,8 @@ function drawSoc() {
         'p',
         {},
         me
-          ? `You belong to ${me.n}. Each fellow member adds 4% to your city income, up to 20%.`
-          : 'Join a community, or start one. Each fellow member adds 4% to your city income, up to 20%.',
+          ? `You belong to ${me.n}. Each fellow member who has played for an hour adds 4% to your city income, up to 20%.`
+          : 'Join a community, or start one. Each fellow member who has played for an hour adds 4% to your city income, up to 20%.',
       ),
       off,
       ...crewCard(),
@@ -314,6 +314,7 @@ function drawSoc() {
         "One fixed supply of 10 million. No SOLC is ever made up: every coin sits in the reserve, in somebody's hands or in a pool. The reserve supports small cities and thin purses first, and what people spend out of town goes back to it. So it never runs dry.",
       ),
       reserveCard(),
+      fairCard(),
       ...budget(),
       ...worldMoney(),
       el('h3', {}, 'Your last activity'),

@@ -57,7 +57,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 ## Good to know
 
-- **Do not give the game's SOLC real value.** The server keeps its own books: what a city had, what it could gather, make, earn or receive, and what it spent. Buildings, gifts and trades from goods that were never earned are refused, and money that nobody can explain does not count. What it cannot see is who is playing. A program that plays well, or somebody with many accounts, earns like a very busy player.
+- **Do not give the game's SOLC real value.** The server keeps its own books: what a city had, what it could gather, make, earn or receive, and what it spent. Buildings, gifts and trades from goods that were never earned are refused, and money that nobody can explain does not count. What it cannot see is who is playing. But a day has an end for everybody: a program that never sleeps gets about as much as a long day of play, and gifts from many accounts to one city are limited.
 - For the votes the server keeps a fingerprint of your connection, not your address: at most three votes for a city can come from one connection.
 - Your city belongs to a key in your browser. Make a recovery code under **Your city**: it brings the city back on another device, or after you clear the browser.
 - When Solana Classic does not answer, the game counts slots by itself and catches up later.
@@ -67,7 +67,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 | Folder | What is in it |
 | --- | --- |
-| `game/src` | The game, in 69 files that are joined in order |
+| `game/src` | The game, in 70 files that are joined in order |
 | `game/client` | Connection to the server and to wallets |
 | `game/build.mjs` | Makes the playable version |
 | `server` | Web server, rules, saving, Solana Classic |

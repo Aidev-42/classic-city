@@ -72,7 +72,7 @@ export function like(world, from, to, there, now = Date.now(), net = '') {
   const v = (l.by[to] ??= {});
   if (v[from]) return { err: 'You already voted for this city this week.' };
   if (net) {
-    if (now - (world.players[from].born || 0) < 600_000) return { err: 'Your city is too young. You can vote after ten minutes.' };
+    if ((world.books?.[from]?.all || 0) < 60) return { err: 'You can vote after an hour of play.' };
     if (world.books?.[to]?.net === net) return { err: 'You are on the same connection as the owner of this city.' };
     const n = ((l.net ??= {})[to] ??= {});
     if ((n[net] || 0) >= 3) return { err: 'Three votes for this city came from your connection already.' };

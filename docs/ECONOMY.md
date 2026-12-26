@@ -20,6 +20,19 @@ The economy runs in each player's browser, so the server does not believe what i
 
 - **In:** a minute of support for the people who fit into the homes, what the workshops make, 300 wood or stone for a minute of walking around, gifts, and what the market pays at its own price. Time away counts a quarter, for eight hours.
 - **Out:** every building and upgrade at its price, gifts, trades, and what goes to Genesis.
-- **Small things** such as goals, discoveries and neighbours who trade share one allowance: 900 SOLC at most, and about 650 more a day.
+- **Small things** such as goals, discoveries and neighbours who trade come out of pots that open only for somebody who moves: 500 SOLC a day, 360 a week, and 900 once in the life of a city.
 
 If a building or a gift costs more than there can be, the whole change is refused. If a purse holds more than there can be, only the explained part counts for the others. An old save does not bring spent goods back.
+
+## A fair day
+
+A program that never sleeps must not get more than somebody who really plays, and ten accounts must not make the eleventh rich. So every city has the same limits, shown under **Together, Economy**. They start again at midnight UTC.
+
+- By hand: 5,000 wood, 5,000 stone, 1,000 crystal and 1,000 chips a day.
+- Full income for six hours of play a day. After that, and after ten minutes without a step, the city earns a quarter.
+- 1,500 SOLC a day from selling goods, and 200 more than was paid for coins of other players.
+- One city receives at most 300 goods and 300 SOLC a day as gifts, from everybody together. The rest arrives on the next days.
+- Votes, the bonus for members of a community and signatures count only from cities that were played for an hour.
+- At most twelve new cities an hour from one connection.
+
+The numbers are in `server/ledger.js` and, a little smaller, in `game/src/26-fair.js`.

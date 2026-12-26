@@ -112,6 +112,7 @@ try {
 } finally {
   await browser.close();
   server.kill('SIGTERM');
+  if (server.exitCode === null) await new Promise(r => server.once('exit', r)); // it saves once more
   await sleep(500);
   fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

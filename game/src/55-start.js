@@ -42,6 +42,7 @@ function restore(s) {
   AW.from = Math.max(AW.from, +s.t || 0);
   if (!Array.isArray(G.rl)) G.rl = [];
   if (!Array.isArray(G.lg)) G.lg = [];
+  if (!isO(G.fd) || !isO(G.fd.hand)) G.fd = null;
   G.nw = (Array.isArray(G.nw) ? G.nw : []).filter(k => Object.hasOwn(TYPE, k));
   if (s.tu === undefined) G.tu = G.step > 3 ? 6 : 0; // whoever has played for a while knows all this
   G.look = fixLook(s.look);
@@ -318,6 +319,10 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     CALL,
     OD,
     gain1,
+    FA,
+    fair,
+    handful,
+    easy,
     SET,
     HUM,
     FIRSTS,

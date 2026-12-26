@@ -1,4 +1,4 @@
-const node = {
+const node = { structuredClone: 'readonly',
   process: 'readonly',
   console: 'readonly',
   Buffer: 'readonly',
