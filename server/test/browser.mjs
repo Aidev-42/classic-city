@@ -123,6 +123,11 @@ try {
     b = await player('Bruno');
   await until('both are in the same world', () => a.evaluate(() => __y.N.lobby.length === 2));
   assert.notEqual(await a.evaluate(() => __y.G.k), await b.evaluate(() => __y.G.k));
+  // the first lesson is on, and it knows when it is learned
+  assert.equal(await a.evaluate(() => __y.goal().n), 0);
+  await a.evaluate(() => __y.steer(1, 0));
+  await until('walking ends the first lesson', () => a.evaluate(() => __y.G.tu === 1 && __y.goal().n === 1));
+  await a.evaluate(() => __y.steer(0, 0));
   await build(a);
   await build(b);
   await until('Ada sees the city of Bruno', () => a.evaluate(() => [...__y.N.all.values()].some(p => p.n === 'Bruno' && p.b.length)));
@@ -198,6 +203,50 @@ try {
   await until('the tower grows for everybody', () => b.evaluate(() => __y.OD.tower.n === 1 && __y.OD.o.done > 0));
   await until('who helped is paid', () => a.evaluate(() => __y.G.od === __y.OD.o.d));
   assert.equal(await b.evaluate(() => __y.G.od), 0, 'who did not help is not');
+  // the last three lessons are cards, then the tower is always in sight
+  await a.evaluate(() => {
+    __y.go(__y.G.k, 0, true);
+    __y.shutAll();
+    __y.G.tu = 3; // they may have gone on by themselves in the meantime
+  });
+  await until('the lessons go on after the first house', () => a.evaluate(() => __y.goal().n === 3));
+  await a.evaluate(() => [1, 2, 3].forEach(() => document.querySelector('#goN').click()));
+  assert.equal(await a.evaluate(() => __y.G.tu), 6);
+  await a.evaluate(() => {
+    const y = __y;
+    y.G.step = Math.max(y.G.step, 5);
+    y.G.res[y.OD.o.k] += 60;
+  });
+  await until('a new number rises when you gather', () =>
+    a.evaluate(() => (__y.gain1('wood', 3), [...document.querySelectorAll('.pop')].some(e => /\+\d+ wood/.test(e.textContent)))),
+  );
+  // a node goes dark: one message, which leaves by itself, then a small line. The mood drops and comes back
+  await b.evaluate(() => {
+    const y = __y;
+    y.go(y.G.k, 0, true);
+    y.shutAll();
+    y.G.tu = 6;
+    Object.assign(y.G.res, { wood: 300, stone: 300, solc: 300, crystal: 60, chips: 60 });
+    y.build('rpc', 3, 3);
+    y.G.b.forEach(q => q.t > 0 && y.finish(q));
+    Object.assign(
+      y.G.b.find(q => q.id === 'rpc'),
+      { off: 90, fx: 0 },
+    );
+    y.P.p.set(-12, 0, 6);
+  });
+  await until('the message about a dark node is there', () => b.evaluate(() => !!__y.goal().warn));
+  await until('and goes away while the node is still dark', () =>
+    b.evaluate(() => !__y.goal().warn && __y.G.b.some(q => q.off > 0) && !document.querySelector('#boss').hidden),
+  );
+  await until('the mood pays for it', () => b.evaluate(() => __y.city.hurt > 0));
+  await b.evaluate(() => {
+    const y = __y,
+      q = y.G.b.find(q => q.id === 'rpc');
+    y.P.p.set(q.x - 5, 0, q.z);
+  });
+  await until('standing next to it restarts it', () => b.evaluate(() => !__y.G.b.some(q => q.off > 0)));
+  await until('and people forgive', () => b.evaluate(() => __y.city.hurt === 0));
   // a race together
   const both = Promise.all([
     drive(a, true),
@@ -233,6 +282,13 @@ try {
       return !!q && y.BALL.n > 0 && !y.BALL.by && Math.hypot(q.p.x - x, q.p.z - z) < 3;
     }, at);
   });
+  // the chat menu
+  await a.evaluate(() => {
+    document.querySelector('#chB').click();
+    [...document.querySelectorAll('#say button')].find(e => e.textContent === 'Nice city!').click();
+  });
+  await until('Bruno reads a quick message', () => b.evaluate(() => /Nice city!/.test(document.querySelector('#log').textContent)));
+  assert.equal(await a.evaluate(() => document.querySelector('#say').hidden), true);
   // what one does, the other sees
   const seen1 = f => a.evaluate(f);
   await a.evaluate(() => __y.steer(0, 0));

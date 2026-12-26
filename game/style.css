@@ -1765,3 +1765,428 @@ select {
     padding: 11px 12px;
   }
 }
+/* ---------- lessons, warnings, bars, the tower, the chat menu ---------- */
+#goal {
+  display: flex;
+  flex-direction: column;
+  transition: background 0.3s;
+}
+#goal small {
+  order: -1;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a7a08;
+}
+#goal p {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 4px;
+  color: #23382c;
+}
+#goal nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+#goal nav button {
+  min-height: 42px;
+  padding: 6px 20px;
+  font-size: 16px;
+}
+#goal.warn {
+  box-shadow: 0 0 0 3px #e3172f;
+}
+#goal.warn > div {
+  display: none;
+}
+#boss {
+  width: auto;
+  min-width: 210px;
+  min-height: 40px;
+  padding: 6px 14px 8px;
+  border: 2px solid #e3172f;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#boss u,
+#day u,
+#city u {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: #1f382d;
+  overflow: hidden;
+  text-decoration: none;
+}
+#boss u {
+  margin-top: 5px;
+}
+#boss i,
+#day i,
+#city i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+#boss i {
+  background: #ff5a4a;
+}
+#city {
+  gap: 4px;
+}
+#city div {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  pointer-events: auto;
+  cursor: help;
+}
+#city b {
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#city u {
+  grid-column: 1/3;
+  height: 5px;
+  margin: 3px 0 2px;
+}
+#city i {
+  background: #58c63a;
+}
+#city .warn {
+  background: #4a2f08;
+}
+#city .warn i {
+  background: #ffab2e;
+}
+#city .bad {
+  background: #6d1029;
+}
+#city .bad i {
+  background: #ff5a6a;
+}
+#res div {
+  pointer-events: auto;
+  cursor: help;
+  transition: box-shadow 0.2s;
+}
+#res em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  color: #ffc861;
+  white-space: nowrap;
+}
+#res em:empty {
+  display: none;
+}
+#res .low {
+  box-shadow: inset 0 0 0 2px #ffab2e;
+}
+#tipB {
+  position: fixed;
+  z-index: 30;
+  width: max-content;
+  max-width: min(270px, 86vw);
+  background: var(--ink);
+  color: #07140d;
+  border-radius: 8px;
+  padding: 9px 13px 11px;
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+#tipB[hidden] {
+  display: none;
+}
+#tipB b,
+#tipB span {
+  display: block;
+}
+#tipB span {
+  margin-top: 3px;
+  font-weight: 500;
+}
+#day {
+  position: absolute;
+  left: 14px;
+  top: 214px;
+  width: 196px;
+  background: var(--night);
+  border-radius: 9px;
+}
+#dayH {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 9px 12px 10px;
+  text-align: left;
+  min-height: 0;
+  font-weight: 600;
+}
+#dayH b {
+  display: block;
+  font:
+    900 21px/1.1 'Big Shoulders Display',
+    Impact,
+    sans-serif;
+}
+#dayT {
+  font-size: 15px;
+  font-weight: 700;
+}
+#day u {
+  height: 9px;
+  border-radius: 5px;
+  margin: 5px 0 6px;
+}
+#day i {
+  border-radius: 5px;
+}
+#dayN {
+  display: block;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: #b9cfc0;
+}
+#dayB {
+  width: calc(100% - 16px);
+  margin: 0 8px 8px;
+  min-height: 42px;
+  padding: 6px;
+  font-size: 16px;
+}
+#day.small #dayN {
+  display: none;
+}
+#pops {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  will-change: transform;
+  text-shadow:
+    0 0 4px #04100b,
+    0 1px 3px #04100b;
+}
+.pop i {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px #06120e;
+}
+.pop b {
+  font:
+    900 24px/1 'Big Shoulders Display',
+    Impact,
+    sans-serif;
+}
+#key {
+  border: 2px solid var(--ok);
+  padding: 2px 9px;
+  font-size: 15px;
+}
+#say {
+  position: absolute;
+  left: 0;
+  bottom: 54px;
+  width: 430px;
+  max-width: 92vw;
+  background: var(--night);
+  border-radius: 10px;
+  padding: 6px 14px 14px;
+}
+#say[hidden] {
+  display: none;
+}
+#chB {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 15px;
+}
+.qg h3 {
+  font-size: 14px;
+  margin: 10px 0 5px;
+  color: #a9c0b0;
+}
+.qg div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qg button {
+  min-height: 38px;
+  padding: 5px 12px;
+  font-size: 14px;
+}
+.cd.les em {
+  margin-top: 3px;
+}
+#hint {
+  position: absolute;
+  left: 50%;
+  bottom: 24%;
+  width: 112px;
+  height: 74px;
+  margin-left: -56px;
+}
+#hint i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: #06120eb0;
+  border: 2px solid #fff;
+  font:
+    800 16px/30px Barlow,
+    sans-serif;
+  text-align: center;
+  color: #fff;
+}
+#hint i:nth-child(1) {
+  left: 39px;
+  top: 0;
+}
+#hint i:nth-child(2) {
+  left: 0;
+  top: 40px;
+}
+#hint i:nth-child(3) {
+  left: 39px;
+  top: 40px;
+}
+#hint i:nth-child(4) {
+  left: 78px;
+  top: 40px;
+}
+#hint i:nth-child(1)::after {
+  content: 'W';
+}
+#hint i:nth-child(2)::after {
+  content: 'A';
+}
+#hint i:nth-child(3)::after {
+  content: 'S';
+}
+#hint i:nth-child(4)::after {
+  content: 'D';
+}
+@media (pointer: coarse) {
+  #hint {
+    width: 120px;
+    height: 120px;
+    margin-left: -60px;
+    border-radius: 50%;
+    border: 3px solid #fffc;
+    background: #06120e55;
+  }
+  #hint i:nth-child(n) {
+    display: none;
+  }
+  #hint i:nth-child(1) {
+    display: block;
+    left: 37px;
+    top: 37px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    animation: drag 1.8s infinite ease-in-out;
+  }
+  #hint i:nth-child(1)::after {
+    content: '';
+  }
+}
+@keyframes drag {
+  0%,
+  15% {
+    transform: none;
+    opacity: 0.5;
+  }
+  60%,
+  85% {
+    transform: translate(0, -44px);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0.5;
+  }
+}
+@media (max-width: 820px) {
+  #goal p {
+    font-size: 14px;
+  }
+  .new #goal p {
+    font-size: 15px;
+  }
+  #boss {
+    top: 172px;
+    left: 12px;
+    transform: none;
+    min-width: 0;
+    font-size: 13px;
+  }
+  #day {
+    left: 12px;
+    top: 178px;
+    width: 158px;
+  }
+  #dayH {
+    padding: 7px 10px 8px;
+  }
+  #dayH b {
+    font-size: 18px;
+  }
+  #dayT {
+    font-size: 13px;
+  }
+  #dayN {
+    display: none;
+  }
+  #city {
+    width: 128px;
+  }
+  #dayB {
+    font-size: 14px;
+    min-height: 40px;
+  }
+  #log {
+    top: 314px;
+  }
+  #city div {
+    padding: 3px 8px;
+  }
+  #city u {
+    height: 4px;
+    margin: 2px 0 1px;
+  }
+  #res em {
+    font-size: 11px;
+  }
+  .qg button {
+    min-height: 44px;
+  }
+}
+.new #day,
+.racing #day,
+.racing #boss,
+.racing #pops,
+.in #day {
+  display: none;
+}

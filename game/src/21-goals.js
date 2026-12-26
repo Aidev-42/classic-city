@@ -33,12 +33,16 @@ function route(p) {
   }
   return V(to.x, to.y || 0, to.z);
 }
+const LACK = { k: '', n: 0, t: 0 };
 const goHome = () => ({ s: 'Your block needs you. Go home.', btn: 'hB', home: 1 });
 function getting(c, why) {
   const l = lack(c);
   if (!l) return null;
   const [k, n] = l,
     w = RES[k].n;
+  LACK.k = k; // shown at the numbers on the left
+  LACK.n = n;
+  LACK.t = Date.now();
   if (k === 'solc') {
     if (!home()) return { ...goHome(), s: `${why}: ${n} more SOLC. Your buildings at home hold it.` };
     let b = null;
@@ -315,23 +319,11 @@ function goal() {
       at: V(x, 0, z),
     };
   }
+  const le = lessonGoal();
+  if (le) return le;
   if (!G.step && !home() && guest) return { s: `Look around in ${guest.n}'s city. Then go home and start your own.`, btn: 'hB' };
-  if (wb.id) {
-    const m = wbMask(),
-      p = PYL.filter((p, i) => !((m >> i) & 1)).sort(
-        (a, b) => Math.hypot(a.x - P.p.x, a.z - P.p.z) - Math.hypot(b.x - P.p.x, b.z - P.p.z),
-      )[0];
-    return { s: `Restart the cluster: ${bits(m)} of 4 nodes are back. Stand next to a dark one.`, at: p ? V(p.x, 0, p.z) : null, near: 1 };
-  }
-  if (home()) {
-    const b = G.b.filter(b => b.off > 0).sort((a, b) => Math.hypot(a.x - P.p.x, a.z - P.p.z) - Math.hypot(b.x - P.p.x, b.z - P.p.z))[0];
-    if (b)
-      return {
-        s: `${nameOf(b)} is offline${NW.on < 2 / 3 - 1e-9 ? ' and nothing gets final' : ''}. Stand next to it to restart it.`,
-        at: route(b),
-        near: 1,
-      };
-  }
+  const dn = nodeGoal();
+  if (dn) return dn;
   if (G.step > LAST) {
     const o = dayGoal();
     if (o) return o;

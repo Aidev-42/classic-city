@@ -105,6 +105,7 @@ const gain1 = (k, n) => {
     sfx.coin(ch++);
   } else tone({ wood: 240, stone: 180, crystal: 880, chips: 640 }[k], 0.09, 'triangle', 0.1);
   bump(k);
+  popUp(k, n);
 };
 function dash() {
   if (!play || paused || P.stun > 0 || IN) return;

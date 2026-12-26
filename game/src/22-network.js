@@ -32,6 +32,7 @@ const INFRA = { val: 1, rpc: 1, relay: 1, arch: 1, port: 1 },
     selfT: 8,
     relT: 6,
     smoke: 0,
+    hurt: 0, // mood lost to dark nodes, up to six points
   };
 const up1 = b => done(b) || b.lv > 1,
   lvl = b => (done(b) ? b.lv : b.lv - 1),
@@ -44,7 +45,10 @@ function netSum() {
   NW.stake = NW.vals.reduce((a, b) => a + lvl(b), 0);
   NW.base =
     city.pop * 0.07 +
-    G.b.reduce((a, b) => a + ((live(b) && { shop: 0.6, cafe: 0.4, amm: 1.2, launch: 1, arena: 0.8, port: 0.5 }[b.id]) || 0) * (b.lv || 1), 0);
+    G.b.reduce(
+      (a, b) => a + ((live(b) && { shop: 0.6, cafe: 0.4, amm: 1.2, launch: 1, arena: 0.8, port: 0.5 }[b.id]) || 0) * (b.lv || 1),
+      0,
+    );
   NW.cap = 8 + on1('rpc').reduce((a, b) => a + 14 * lvl(b), 0) * (city.pw < 1 ? 0.6 : 1);
   NW.vcap = NW.vals.length ? 20 * lvl(NW.lead || NW.vals[0]) : 12;
   NW.on = NW.stake ? NW.vals.filter(live).reduce((a, b) => a + lvl(b), 0) / NW.stake : 1;
@@ -189,6 +193,10 @@ function netTick(dt) {
       }
     }
   }
+  {
+    const n = G.b.filter(b => b.off > 0).length;
+    NW.hurt = n ? Math.min(6, NW.hurt + dt * 0.1 * n) : Math.max(0, NW.hurt - dt * 0.3);
+  }
   // nodes go down now and then. Whoever stands next to one restarts it
   for (const b of G.b)
     if (b.off > 0) {
@@ -210,11 +218,6 @@ function netTick(dt) {
       b.fx = 0;
       refresh();
       entry(`${b.id} offline ${b.i} ${b.j}`);
-      say(
-        `${nameOf(b)} went down`,
-        NW.on < 2 / 3 - 1e-9 ? 'Finality has stopped. Go there and restart it.' : 'The others carry on. Go there and restart it.',
-        4,
-      );
       tone(260, 0.5, 'sawtooth', 0.05, 0, 90);
     }
   }
@@ -224,7 +227,10 @@ function restart(b, mine) {
   b.fx = 0;
   refresh();
   entry(`${b.id} online ${b.i} ${b.j}`);
-  if (home()) burst(V(b.x, b.y + 3, b.z), 30, [GR, CY, '#fff'], 8);
+  if (home()) {
+    burst(V(b.x, b.y + (b.top || 5), b.z), 46, [GR, CY, '#fff'], 9);
+    wakeUp(b.x, b.y, b.z, 13);
+  }
   if (mine) {
     G.fix++;
     tick('fix', 1);
@@ -236,7 +242,16 @@ function restart(b, mine) {
     }
   } else say(`${nameOf(b)} is back`, 'The night shift restarted it.', 2.6);
 }
-const netState = () => (!netOn() ? ['Starting', 0] : NW.on < 2 / 3 - 1e-9 ? ['No finality', 1] : NW.h < 0.8 ? ['Slow', 1] : ['Healthy', 0]);
+const netState = () =>
+  !netOn()
+    ? ['Starting', 0]
+    : NW.on < 2 / 3 - 1e-9
+      ? ['No finality', 2]
+      : G.b.some(b => b.off > 0)
+        ? ['Node down', 1]
+        : NW.h < 0.8
+          ? ['Slow', 1]
+          : ['Healthy', 0];
 /* what the network needs most, if anything */
 function netNeed() {
   if (!NW.vals.length) return null;

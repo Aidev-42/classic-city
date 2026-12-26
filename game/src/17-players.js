@@ -453,8 +453,7 @@ let wv = '',
   wvT = 0,
   sayT = 0;
 const SAY = { t: 0, x: '' },
-  EM = { t: 0, k: 0 },
-  EMO = ['Hello', 'Follow me', 'Thank you', 'Help!'];
+  EM = { t: 0, k: 0 };
 function wave(force) {
   if (!N.rm) return;
   const d = {

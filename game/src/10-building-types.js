@@ -86,7 +86,17 @@ const TYPE = {
     d: 'Buildings keep twice as much SOLC and goods.',
   },
   shop: { n: 'Shop', g: 'life', c: { wood: 18, stone: 12, solc: 30 }, w: 2, pw: 1, mood: 8, t: 25, u: 14, d: 'Happier people pay more.' },
-  cafe: { n: 'Cafe', g: 'life', c: { wood: 16, stone: 8, solc: 25 }, w: 2, mood: 7, food: 8, t: 22, u: 14, d: 'Good coffee, and food for 8.' },
+  cafe: {
+    n: 'Cafe',
+    g: 'life',
+    c: { wood: 16, stone: 8, solc: 25 },
+    w: 2,
+    mood: 7,
+    food: 8,
+    t: 22,
+    u: 14,
+    d: 'Good coffee, and food for 8.',
+  },
   school: {
     n: 'School',
     g: 'life',
@@ -98,7 +108,17 @@ const TYPE = {
     u: 25,
     d: 'All workshops and factories work 10% faster.',
   },
-  clinic: { n: 'Clinic', g: 'life', c: { stone: 30, chips: 4, solc: 70 }, w: 3, pw: 1, mood: 10, t: 35, u: 25, d: 'People feel safe here.' },
+  clinic: {
+    n: 'Clinic',
+    g: 'life',
+    c: { stone: 30, chips: 4, solc: 70 },
+    w: 3,
+    pw: 1,
+    mood: 10,
+    t: 35,
+    u: 25,
+    d: 'People feel safe here.',
+  },
   arena: {
     n: 'Arena',
     g: 'life',
@@ -124,7 +144,16 @@ const TYPE = {
     d: 'Paint its wall yourself.',
   },
   park: { n: 'Park', g: 'life', c: { wood: 6 }, mood: 2, good: 1, t: 10, u: 8, d: 'Homes that touch it fill up faster.' },
-  fountain: { n: 'Fountain', g: 'life', c: { stone: 16, solc: 15 }, mood: 3, good: 1, t: 14, u: 14, d: 'Water, light and a place to meet.' },
+  fountain: {
+    n: 'Fountain',
+    g: 'life',
+    c: { stone: 16, solc: 15 },
+    mood: 3,
+    good: 1,
+    t: 14,
+    u: 14,
+    d: 'Water, light and a place to meet.',
+  },
   statue: {
     n: 'Snail statue',
     g: 'life',
@@ -243,7 +272,15 @@ const TYPE = {
     one: 1,
     d: 'Locks goods here and releases them on another block after finality.',
   },
-  faucet: { n: 'Faucet', g: 'net', c: { stone: 10, wood: 8 }, t: 15, u: 9, one: 1, d: 'Drips 6 SOLC a minute. Every chain starts with one.' },
+  faucet: {
+    n: 'Faucet',
+    g: 'net',
+    c: { stone: 10, wood: 8 },
+    t: 15,
+    u: 9,
+    one: 1,
+    d: 'Drips 6 SOLC a minute. Every chain starts with one.',
+  },
   docs: {
     n: 'Library',
     g: 'net',
@@ -341,6 +378,7 @@ const fresh = () => ({
   li: null,
   rl: [],
   nq: 0,
+  tu: 0, // lessons done
   kc: 0,
   k: 1,
   born: 0,
@@ -381,7 +419,10 @@ const grid = new Map(),
 function homePop(id, lv, i, j, extra) {
   const n = around8(i, j).map(b => b.id);
   if (extra) n.push(extra);
-  const good = Math.min(4, new Set(n.filter(k => TYPE[k].good || TYPE[k].g === 'life')).size + (n.filter(k => TYPE[k].good).length > 2 ? 1 : 0)),
+  const good = Math.min(
+      4,
+      new Set(n.filter(k => TYPE[k].good || TYPE[k].g === 'life')).size + (n.filter(k => TYPE[k].good).length > 2 ? 1 : 0),
+    ),
     bad = Math.min(3, n.filter(k => TYPE[k].bad).length);
   return Math.max(1, Math.round(TYPE[id].pop * [0, 1, 1.9, 3, 4.6][lv] * (1 + 0.14 * good - 0.24 * bad)));
 }
@@ -422,9 +463,14 @@ function sum() {
   c.pw = c.use ? Math.min(1, c.gen / c.use) : 1;
   const fed = c.pop <= 8 || c.food >= c.pop;
   c.fed = fed;
+  // a node that stays dark wears on people, a little more every ten seconds
+  c.hurt = home() ? Math.round(NW.hurt || 0) : 0;
   c.mood = Math.max(
     5,
-    Math.min(100, Math.round(50 + Math.min(45, mood) - (fed ? 0 : 25) - (c.pw < 1 ? 15 : 0) - (c.pop > 14 && c.busy < 0.4 ? 8 : 0))),
+    Math.min(
+      100,
+      Math.round(50 + Math.min(45, mood) - c.hurt - (fed ? 0 : 25) - (c.pw < 1 ? 15 : 0) - (c.pop > 14 && c.busy < 0.4 ? 8 : 0)),
+    ),
   );
   if (home()) city = c;
   else vc = c;

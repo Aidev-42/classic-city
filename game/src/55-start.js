@@ -43,6 +43,7 @@ function restore(s) {
   G = { ...fresh(), ...s, b: [] };
   AW.from = Math.max(AW.from, +s.t || 0);
   if (!Array.isArray(G.rl)) G.rl = [];
+  if (s.tu === undefined) G.tu = G.step > 3 ? 6 : 0; // whoever has played for a while knows all this
   G.look = fixLook(s.look);
   for (const q of s.b || [])
     if (Object.hasOwn(TYPE, q.id)) {
@@ -312,6 +313,7 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     heatOrder,
     CALL,
     OD,
+    gain1,
     AW,
     give,
     vote4,

@@ -639,7 +639,7 @@ function carry(g, k) {
   g.spine.add(m);
 }
 /* the buttons for it */
-const GEST = { Hello: 'hello', 'Follow me': 'come', 'Thank you': 'bow', 'Help!': 'help' },
+const GESTK = ['hello', 'come', 'bow', 'help', 'dance', 'cheer', 'rest'], // keys 1 to 7
   MOVES1 = [
     ['Dance', 'dance'],
     ['Cheer', 'cheer'],

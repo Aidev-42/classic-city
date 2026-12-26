@@ -24,9 +24,9 @@ This is an unofficial fan project. SOLC inside the game is play money.
 
 ## Play
 
-Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a phone, use the stick and the green button. A green arrow always points at your next goal.
+Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a phone, use the stick and the green button. Six short lessons explain the start, and **How to play** under **Your city** shows them again. A green arrow always points at your next goal. A red one points at a node that went dark: stand next to it and it starts again.
 
-**Space** jumps. Press it again in the air to roll. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **Moves**. You can swim, but without a bridge the river is too strong to cross.
+**Space** jumps. Press it again in the air to roll. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **Chat**, together with quick messages. You can swim, but without a bridge the river is too strong to cross.
 
 Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city.
 

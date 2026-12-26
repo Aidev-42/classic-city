@@ -26,7 +26,8 @@ function orderAlone() {
 }
 /* everything given to Genesis goes through here */
 function give(k, n) {
-  if (G.res[k] < n || HERE.k) return false;
+  if (G.res[k] < n) return false;
+  popUp(k, -n);
   const l = worldLv();
   G.res[k] -= n;
   G.give[k] = (G.give[k] || 0) + n;
@@ -84,8 +85,8 @@ function dayGoal() {
   if (!o || o.done || o.mine >= SHARE) return null;
   return (
     getting({ [o.k]: SHARE }, "Today's order") || {
-      s: HERE.k ? 'Bring it to Genesis, where the tower grows.' : 'Walk to the green sign and give it.',
-      at: HERE.k ? route(V(-GATE, 0, 0)) : route(V(15, 0, 12)),
+      s: `You have enough. Press Contribute for the Tower of Days.`,
+      day: 1,
     }
   );
 }
@@ -106,9 +107,7 @@ const orderCard = () => {
       el(
         'div',
         { class: 'two', style: 'margin-top:10px' },
-        ...[10, 50].map(n =>
-          btn(`Give ${n} ${RES[o.k].n}`, () => give(o.k, n) && drawSoc(), G.res[o.k] < n || HERE.k !== 0, n === 10 ? 'go' : ''),
-        ),
+        ...[10, 50].map(n => btn(`Give ${n} ${RES[o.k].n}`, () => give(o.k, n) && drawSoc(), G.res[o.k] < n, n === 10 ? 'go' : '')),
       ),
     ),
   ];

@@ -1,6 +1,6 @@
 /* ================= Every fifteen minutes the whole cluster stops =================
    On Genesis all players bring it back together. As on the real network, 80% of the stake has to return. */
-const wb = { id: 0, my: 0, at: -1, k: 0 },
+const wb = { id: 0, my: 0, at: -1, k: 0, t0: 0 },
   WBP = 900000,
   WBL = 300000,
   wbNow = () => Math.floor(Date.now() / WBP) + 1,
@@ -14,8 +14,7 @@ const PYL = [0, 1, 2, 3, 4].map(i => {
 function clusterRestart(dt) {
   const on = HERE.k === 0 && G.step > 11 && wbLeft() > 0 && G.wb !== wbNow();
   if (on && !wb.id && wipe >= 1) {
-    Object.assign(wb, { id: wbNow(), my: 0, at: -1, k: 0 });
-    say('The cluster has stopped', 'Bring back 4 of 5 nodes. Everybody here can help.', 4.5);
+    Object.assign(wb, { id: wbNow(), my: 0, at: -1, k: 0, t0: t });
     tone(200, 0.9, 'sawtooth', 0.05, 0, 60);
   }
   if (!wb.id) return;
@@ -54,5 +53,6 @@ function clusterRestart(dt) {
     wave(true);
     sfx.build();
     burst(V(PYL[at].x, 4, PYL[at].z), 30, [GR, '#fff'], 9);
+    wakeUp(PYL[at].x, Math.max(0, height(PYL[at].x, PYL[at].z)), PYL[at].z, 9);
   }
 }

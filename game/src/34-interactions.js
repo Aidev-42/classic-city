@@ -30,8 +30,8 @@ const shore = () => {
 function findAct() {
   const o = [],
     p = P.p,
-    add = (d, r, n, f, s = 0) => {
-      if (d < r) o.push([d - s, n, f]);
+    add = (d, r, n, f, s = 0, at = null) => {
+      if (d < r) o.push([d - s, n, f, at]); // at: what gets the ring, with its size
     };
   if (IN) {
     const q = IN.p,
@@ -54,20 +54,31 @@ function findAct() {
   if (G.ride === 'ship' || place1) return null;
   if (firstHouse()) return [0, 'Build your House here', quickHouse];
   if (!HERE.k) {
-    add(Math.hypot(TRACK[0][0] - p.x, TRACK[0][1] - p.z), 8, 'Start the race', raceAsk, 9);
-    add(Math.hypot(TW.x - p.x, TW.z - p.z), 6, 'Read the tower', towerSheet, 1);
-    if (window.__server) add(Math.hypot(BOARD.x - p.x, BOARD.z - p.z), 4, 'Read the board', () => social('real'), 1);
+    add(Math.hypot(TRACK[0][0] - p.x, TRACK[0][1] - p.z), 8, 'Start the race', raceAsk, 9, {
+      x: TRACK[0][0],
+      z: TRACK[0][1],
+      r: 5,
+      h: 4.5,
+    });
+    add(Math.hypot(TW.x - p.x, TW.z - p.z), 6, 'Read the tower', towerSheet, 1, { x: TW.x, z: TW.z, r: 3.4, sq: 1, h: 3.4 });
+    if (window.__server)
+      add(Math.hypot(BOARD.x - p.x, BOARD.z - p.z), 4, 'Read the board', () => social('real'), 1, {
+        x: BOARD.x,
+        z: BOARD.z,
+        r: 2.7,
+        h: 4.4,
+      });
   }
   if (P.hold) return [0, P.hold.K.round ? 'Throw the ball' : `Throw the ${P.hold.k}`, () => letGo(9.5 + Math.hypot(P.v.x, P.v.z) * 0.3)];
   if (swims()) return null;
   if (!G.ride) {
     const kb = nearB(1.55, b => b.K.round),
       cb = kb ? null : nearB(1.5, b => b.k === 'crate' || b.k === 'barrel' || b.k === 'cone');
-    if (kb) add(0, 1, 'Kick the ball', () => shoot(kb), 0.9);
-    if (cb) add(0.6, 1, `Pick up the ${cb.k}`, () => grab(cb), 0.4);
+    if (kb) add(0, 1, 'Kick the ball', () => shoot(kb), 0.9, { x: kb.p.x, z: kb.p.z, r: 0.75, h: 1.5 });
+    if (cb) add(0.6, 1, `Pick up the ${cb.k}`, () => grab(cb), 0.4, { x: cb.p.x, z: cb.p.z, r: 0.95, h: cb.p.y + 1.3 });
     for (let i = 0; i < crowdN; i++) {
       const f = folk[i];
-      add(Math.hypot(f.p.x - p.x, f.p.z - p.z), 1.9, `Talk to ${FN[i % FN.length]}`, () => talkOut(i), 1);
+      add(Math.hypot(f.p.x - p.x, f.p.z - p.z), 1.9, `Talk to ${FN[i % FN.length]}`, () => talkOut(i), 1, { x: f.p.x, z: f.p.z, r: 0.85 });
     }
     for (const s of seats())
       add(
@@ -80,18 +91,28 @@ function findAct() {
           tone(200, 0.1, 'triangle', 0.05);
         },
         0.6,
+        { x: s[0], z: s[1], r: 0.9, h: 1.7 },
       );
-    if (HERE.k) add(Math.hypot(p.x, p.z), 3.6, 'Toss a coin', toss, 0.3);
+    if (HERE.k) add(Math.hypot(p.x, p.z), 3.6, 'Toss a coin', toss, 0.3, { x: 0, z: 0, r: 2.7, h: 3.2 });
   }
   for (const b of cur)
     if (!(b.t > 0 && b.lv < 2) && b.id !== 'road') {
       const d = Math.max(Math.abs(b.x - p.x), Math.abs(b.z - p.z));
-      if (goIn(b)) add(d, 4.9, `Enter the ${TYPE[b.id].n}`, () => enterB(b), G0?.enter === b ? 1 : -0.4);
-      else if (OUT[b.id]) add(d, 4.4, OUT[b.id][0], () => OUT[b.id][1](b), -1.6);
+      if (goIn(b))
+        add(d, 4.9, `Enter the ${TYPE[b.id].n}`, () => enterB(b), G0?.enter === b ? 1 : -0.4, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.6 });
+      else if (OUT[b.id]) add(d, 4.4, OUT[b.id][0], () => OUT[b.id][1](b), -1.6, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.2 });
     }
-  for (const c of old) add(Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)), 4.6, 'Knock on the door', () => knock(c), -1);
+  for (const c of old)
+    add(Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)), 4.6, 'Knock on the door', () => knock(c), -1, {
+      x: c.x,
+      z: c.z,
+      r: 3.4,
+      sq: 1,
+      h: 3.6,
+    });
   for (const q of POI)
-    if (q.k !== 'whale' && G.poi.includes(q.id) && SPOT[q.k]) add(Math.hypot(q.x - p.x, q.z - p.z), 6, SPOT[q.k][0], () => spotUse(q), -2);
+    if (q.k !== 'whale' && G.poi.includes(q.id) && SPOT[q.k])
+      add(Math.hypot(q.x - p.x, q.z - p.z), 6, SPOT[q.k][0], () => spotUse(q), -2, { x: q.x, z: q.z, r: 3.6, h: 4 });
   const a = o.length ? 0 : shore();
   if (a) add(0, 1, 'Go fishing', () => fish(a));
   return o.sort((a, b) => a[0] - b[0])[0] || null;

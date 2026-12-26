@@ -24,6 +24,7 @@ addEventListener('keydown', e => {
     if (k === 'l') return dress();
     if (k === 'enter' && !place1 && !paused) {
       e.preventDefault();
+      sayOpen(true);
       $('ch').focus();
       return;
     }
@@ -42,7 +43,7 @@ addEventListener('keydown', e => {
     if (!e.repeat) place1 ? doPlace() : dash();
   } else if (!e.repeat) {
     if (k === 'r') ride();
-    else if (/^[1-7]$/.test(k)) gesture([...Object.values(GEST), ...MOVES1.map(q => q[1])][k - 1]);
+    else if (/^[1-7]$/.test(k)) gesture(GESTK[k - 1]);
     else if (k === 'e' || k === 'enter') place1 ? doPlace() : act();
   }
 });

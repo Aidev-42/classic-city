@@ -479,8 +479,12 @@ function draw(dt) {
   drawPeers(dt);
   drawBlobs();
   drawRace();
+  drawAlerts(dt);
+  drawPops(dt);
+  drawNear(dt);
   if (!play || dressing || PHOTO.on) {
     mark.visible = arrow.visible = false;
+    if (!play) $('key').hidden = true;
     return;
   }
   hud(dt);

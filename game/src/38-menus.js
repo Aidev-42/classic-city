@@ -215,6 +215,7 @@ function halt() {
   $('stick').hidden = true;
 }
 function shutAll() {
+  sayOpen(false);
   for (const i of ['pan', 'led', 'mapP', 'soc', 'lk', 'ins']) $(i).hidden = true;
   if (dressing) {
     dressing = false;
@@ -378,6 +379,7 @@ $('reset').onclick = () => {
       lt: o.lt,
       rl: o.rl,
       nq: o.nq,
+      tu: o.tu,
     });
   }
   HERE.k = G.k;

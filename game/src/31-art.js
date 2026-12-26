@@ -377,6 +377,7 @@ function tail1x(dt) {
   dayTick(dt);
   awayTick(dt);
   nameTick(dt);
+  lessonTick(dt);
   visitTick(dt);
   if ((sT -= dt) <= 0) {
     sT = 1;
