@@ -38,7 +38,7 @@ const browser = await chromium.launch({
   ],
 });
 const bad = [];
-async function player(name, path = '/') {
+async function player(name, path = '/', old = false) {
   const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();
   page.on('pageerror', e => bad.push(name + ': ' + e.message));
   page.on('console', m => m.type() === 'error' && bad.push(name + ': ' + m.text()));
@@ -46,6 +46,10 @@ async function player(name, path = '/') {
     'request',
     r => !r.url().startsWith(URL0) && !/^(data|blob):/.test(r.url()) && bad.push(name + ' asked another site: ' + r.url()),
   );
+  if (old)
+    await page.addInitScript(() => {
+      crypto.subtle.generateKey = () => Promise.reject(new DOMException('no Ed25519 here', 'NotSupportedError'));
+    });
   await page.goto(URL0 + path);
   await page.waitForSelector('#play:not([disabled])', { timeout: 90_000 });
   assert.equal(await page.evaluate(() => window.__tx), null, 'the pictures were loaded');
@@ -181,8 +185,13 @@ try {
   assert.ok(ms > 13_000 && ms < 60_000, 'lap: ' + ms);
   console.log('ok    Bruno drove a lap in', ms / 1000, 'seconds');
   await until('Ada sees his time', () => a.evaluate(() => __y.raceBoard()[0]?.[1] === 'Bruno'));
+  for (const f of ['card.jpg', 'favicon.ico', 'apple-touch-icon.png', 'robots.txt'])
+    assert.equal((await fetch(URL0 + '/' + f)).status, 200, f);
   // a friend's link, a recovery code, and a browser that has never been here
-  const c = await player('Carla', '/?visit=' + (await a.evaluate(() => __y.G.k)));
+  const c = await player('Carla', '/?visit=' + (await a.evaluate(() => __y.G.k)), true);
+  await until('a browser without Ed25519 plays with the others', () =>
+    a.evaluate(() => [...__y.N.all.values()].some(p => p.n === 'Carla')),
+  );
   await until('a link opens the city of a friend', async () => (await c.evaluate(() => __y.HERE.k)) === (await a.evaluate(() => __y.G.k)));
   await a.evaluate(() => {
     __y.shutAll();
@@ -210,6 +219,18 @@ try {
     d.evaluate(([i, n]) => window.__y?.N.uid === i && __y.G.b.length === n && __y.G.name === 'Ada', [id, houses]).catch(() => false),
   );
   await d.close();
+  // the strip of shore under the cliff, where a player once had to fish forever
+  await c.evaluate(() => {
+    const y = __y;
+    y.go(1, 0, true);
+    setTimeout(() => {
+      y.P.p.set(21, y.height(21, 124), 124);
+      y.mv.y = 1;
+    }, 1500);
+  });
+  await until('nobody stays stuck under the cliff', () =>
+    c.evaluate(() => /Back on your feet/.test(document.querySelector('#msg').textContent)),
+  );
   await c.close();
   const h = 'ab'.repeat(32),
     post = await fetch(URL0 + '/stamp', { method: 'POST', body: JSON.stringify({ sha256: h }) });

@@ -41,39 +41,49 @@ const picture = (im, s = 96) => {
   });
   return c;
 };
-/* is there a way out of here, in any direction? Steep banks and cliffs can close a small ledge */
+/* Is there a way out of here? Walks in thought over the ground around, a metre at a time.
+   A place that ends after a few steps on every side is a trap, like a strip of shore under a cliff. */
+const FREE = 260;
 function trapped(x0, z0) {
-  for (let a = 0; a < 16; a++) {
-    const c = Math.cos(a * 0.3927) * 0.16,
-      s = Math.sin(a * 0.3927) * 0.16;
-    let x = x0,
-      z = z0;
-    for (let i = 0; i < 40; i++) {
-      // the same two half steps as a real walk
-      if (canGo(x + c, z, x, z)) x += c;
-      if (canGo(x, z + s, x, z)) z += s;
-      if (Math.hypot(x - x0, z - z0) > 3) return false;
+  const key = (i, j) => i * 1000 + j,
+    seen = new Set([key(0, 0)]),
+    q = [[0, 0]];
+  const way = (x, z, a, b) => {
+    for (let t = 0; t < 4; t++) if (!canGo(x + (a * (t + 1)) / 4, z + (b * (t + 1)) / 4, x + (a * t) / 4, z + (b * t) / 4)) return false;
+    return true;
+  };
+  while (q.length) {
+    const [i, j] = q.pop();
+    for (const [a, b] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+    ]) {
+      const k = key(i + a, j + b);
+      if (seen.has(k) || !way(x0 + i, z0 + j, a, b)) continue;
+      if (seen.add(k).size > FREE) return false;
+      q.push([i + a, j + b]);
     }
   }
   return true;
 }
 let tryT = 0;
-const tryP = V(0, 0, 0);
-/* somebody who walks for a while without getting anywhere is lifted to the closest free ground */
+/* somebody who walks around in such a place is lifted to the closest free ground */
 function rescue(dt, m) {
-  if (m < 0.2 || fly() || Math.hypot(P.p.x - tryP.x, P.p.z - tryP.z) > 2.5) {
-    tryT = 0;
-    tryP.copy(P.p);
-    return;
-  }
-  if ((tryT += dt) < 1.6) return;
+  if (m < 0.2 || fly() || RC.on) return;
+  if ((tryT += dt) < 2) return;
   tryT = 0;
   if (!trapped(P.p.x, P.p.z)) return;
-  for (let r = 3; r < 60; r += 2)
+  for (let r = 3; r < 70; r += 2)
     for (let a = 0; a < 24; a++) {
       const x = P.p.x + Math.cos(a * 0.2618) * r,
         z = P.p.z + Math.sin(a * 0.2618) * r;
-      if (east(V(x, 0, z)) !== east(P.p) || height(x, z) < 0 || height(x, z) > 8 || boxHit(x, z, 1.2) || trapped(x, z)) continue;
+      if (east(V(x, 0, z)) !== east(P.p) || !flatAt(x, z, 4) || boxHit(x, z, 1.2) || trapped(x, z)) continue;
       P.p.set(x, height(x, z), z);
       P.v.set(0, 0, 0);
       safe.set(x, 0, z);

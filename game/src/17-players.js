@@ -320,7 +320,11 @@ async function netStart() {
     );
     enter();
   }
-  if (!db) return;
+  if (!db) {
+    if (window.__server)
+      setTimeout(() => say('No connection to the other players', 'You play alone for now. Reload the page to try again.', 6), 4000);
+    return;
+  }
   if (N.uid) {
     try {
       const q = await db.doc(`data/users/${N.uid}/save`).get(),

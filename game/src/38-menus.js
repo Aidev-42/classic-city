@@ -324,6 +324,10 @@ function panel(end) {
       )
       .reverse(),
   );
+  $('stuck').onclick = () => {
+    shutAll();
+    go(HERE.k, 0, true);
+  };
   $('safe').replaceChildren(...keepCard());
   $('safe').hidden = !window.__server;
   $('led').scrollTop = 0;

@@ -6,6 +6,7 @@
 <title>Classic City</title>
 <meta name="description" content="Build a city on your own block of a shared 3D world, in step with Solana Classic. Free, multiplayer, in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306120e'/%3E%3Cg fill='%234AE220'%3E%3Cpath d='M6 26V15l6-4v15zM14 26V6h7v20zM23 26V13h4v13z'/%3E%3C/g%3E%3C/svg%3E">
+<!-- share -->
 <!-- fonts -->
 <!-- style -->
 </head>
@@ -36,7 +37,7 @@
 </div></div>
 <div class="over" id="led" hidden><div class="card" role="dialog" aria-labelledby="ledH">
   <h2 id="ledH"></h2><p id="ledP"></p><div class="cd" id="safe" hidden></div><h3>Today</h3><ul id="jobs"></ul><h3>Your Proof of History</h3><p class="fine" id="ver"></p><ol id="blocks"></ol>
-  <div class="btns"><button class="go" id="close">Keep playing</button><button id="copy">Copy your result</button><button id="snd" aria-pressed="true">Sound on</button><button id="reset">Start over</button></div><p class="fine">Grass and leaf pictures: Babylon.js Assets, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Other surfaces: Poly Haven and ambientCG, public domain. 3D: Three.js.</p>
+  <div class="btns"><button class="go" id="close">Keep playing</button><button id="copy">Copy your result</button><button id="snd" aria-pressed="true">Sound on</button><button id="stuck">Stuck? Back to the square</button><button id="reset">Start over</button></div><p class="fine">Grass and leaf pictures: Babylon.js Assets, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Other surfaces: Poly Haven and ambientCG, public domain. 3D: Three.js.</p>
 </div></div>
 <div class="over" id="pan" hidden><div class="card" role="dialog" aria-labelledby="panH"><h2 id="panH"></h2><p id="panP"></p><div id="cats"></div><div id="cards"></div><div class="btns"><button id="panX">Close</button></div></div></div>
 <div class="over" id="mapP" hidden><div class="card" role="dialog" aria-labelledby="mapH"><h2 id="mapH">The chain</h2><div id="chain"></div><p id="mapT"></p><canvas id="bm" width="620" height="620"></canvas><div class="btns"><button id="mapX">Close</button></div></div></div>

@@ -73,7 +73,8 @@ function canGo(x, z, px, pz) {
   if (h < -0.75) return hover();
   const d = Math.hypot(x - px, z - pz) || 0.01,
     s = (h - Math.max(-0.75, height(px, pz))) / d;
-  return s < 1.5 && h < 11;
+  // what is too steep to climb is too steep to walk down, so nobody ends up at the foot of a cliff
+  return Math.abs(s) < 1.5 && h < 11;
 }
 const inside = (x, z) => height(x, z) > -0.75 || onBridge(x, z);
 const SOFT = new Set(['road', 'park', 'trees', 'garden', 'lamp', 'flag', 'farm', 'solar']);

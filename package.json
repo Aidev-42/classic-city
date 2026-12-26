@@ -3,6 +3,7 @@
   "version": "2.3.2",
   "description": "A 3D multiplayer city builder in step with Solana Classic, with a real Proof of History chain in every browser and a public notary.",
   "license": "MIT",
+  "homepage": "https://classic-city-production.up.railway.app",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Aidev-42/classic-city.git"
@@ -36,6 +37,7 @@
   "devDependencies": {
     "@fontsource/barlow": "^5.0.0",
     "@fontsource/big-shoulders-display": "^5.0.0",
+    "@noble/ed25519": "^2.3.0",
     "eslint": "^10.17.0",
     "playwright": "^1.50.0",
     "three": "0.160.0"

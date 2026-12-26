@@ -7,7 +7,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 const here = import.meta.dirname,
   root = path.join(here, '..'),
-  mode = process.argv.includes('--solo') ? 'solo' : process.argv.includes('--single') ? 'single' : process.argv.includes('--artifact') ? 'artifact' : 'online';
+  mode = process.argv.includes('--solo')
+    ? 'solo'
+    : process.argv.includes('--single')
+      ? 'single'
+      : process.argv.includes('--artifact')
+        ? 'artifact'
+        : 'online';
 const out = path.join(root, mode === 'online' ? 'dist' : 'dist-' + mode);
 const read = (...p) => fs.readFileSync(path.join(here, ...p), 'utf8');
 const need = p => {
@@ -17,6 +23,20 @@ const need = p => {
 };
 // The start screen links to the source code. In your own version, put your repository in package.json.
 const source = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).repository.url.replace(/^git\+|\.git$/g, '');
+// what X, Discord and others show when somebody posts the address
+const home = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).homepage.replace(/\/$/, '');
+const share = `<meta property="og:type" content="website">
+<meta property="og:title" content="Classic City">
+<meta property="og:description" content="Build a city on your own block of a shared 3D world. Free, multiplayer, in your browser.">
+<meta property="og:url" content="${home}/">
+<meta property="og:image" content="${home}/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A small city with houses, trees and a river">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#06120e">
+`;
 const three = need('three/build/three.min.js');
 const fonts = [
   ['Barlow', 600, need('@fontsource/barlow/files/barlow-latin-600-normal.woff2')],
@@ -53,6 +73,7 @@ const page = (style, scripts) =>
   read('page.html')
     .replace('<!-- fonts -->\n', '')
     .replace('<!-- source -->', () => source)
+    .replace('<!-- share -->\n', () => (mode === 'online' ? share : ''))
     .replace('<!-- style -->', () => style)
     .replace('<!-- scripts -->', () => scripts);
 
@@ -86,6 +107,12 @@ if (mode === 'single' || mode === 'artifact') {
   if (mode === 'online')
     for (const f of ['net.js', 'wallet.js']) (list.push(f), fs.copyFileSync(path.join(here, 'client', f), path.join(out, f)));
   else fs.writeFileSync(path.join(out, '.nojekyll'), '');
+  if (mode === 'online') {
+    fs.cpSync(path.join(here, 'icons'), out, { recursive: true });
+    fs.copyFileSync(need('@noble/ed25519/index.js'), path.join(out, 'vendor', 'ed25519.js'));
+    fs.copyFileSync(need('@noble/ed25519/LICENSE'), path.join(out, 'vendor', 'ed25519-LICENSE.txt'));
+    fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+  }
   list.push('vendor/three.min.js', 'game.js');
   fs.writeFileSync(
     path.join(out, 'index.html'),

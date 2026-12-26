@@ -20,10 +20,21 @@
         });
     let k = await ask(db.transaction('k').objectStore('k').get('me'));
     if (!k) {
-      k = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
+      try {
+        k = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
+      } catch {
+        k = { seed: crypto.getRandomValues(new Uint8Array(32)) }; // an older browser: a small library signs instead
+      }
       await ask(db.transaction('k', 'readwrite').objectStore('k').put(k, 'me'));
     }
-    return k;
+    if (k.seed) {
+      const lib = await import('./vendor/ed25519.js');
+      return { pub: hex(await lib.getPublicKeyAsync(k.seed)), sign: async b => hex(await lib.signAsync(b, k.seed)) };
+    }
+    return {
+      pub: hex(await crypto.subtle.exportKey('raw', k.publicKey)),
+      sign: async b => hex(await crypto.subtle.sign('Ed25519', k.privateKey, b)),
+    };
   }
   const S = {
     ws: null,
@@ -82,8 +93,7 @@
     window.dispatchEvent(new CustomEvent('classic-chain', { detail: { s: m.s, h: m.h, own: !!m.own, t: Date.now() - (m.ago || 0) } }));
   let tries = 0;
   async function open() {
-    const key = await identity(),
-      pub = hex(await crypto.subtle.exportKey('raw', key.publicKey));
+    const key = await identity();
     return new Promise((done, fail) => {
       const ws = (S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'));
       ws.onmessage = async e => {
@@ -92,8 +102,8 @@
           S.peer = m.peer;
           send({
             t: 'auth',
-            key: pub,
-            sig: hex(await crypto.subtle.sign('Ed25519', key.privateKey, new TextEncoder().encode('classiccity-login:' + m.nonce))),
+            key: key.pub,
+            sig: await key.sign(new TextEncoder().encode('classiccity-login:' + m.nonce)),
           });
         } else if (m.t === 'world') {
           tries = 0;

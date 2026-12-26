@@ -17,4 +17,4 @@ The economy itself still runs in the browser. A cheater can stay under these lim
 
 ## Who are you?
 
-Each browser makes its own Ed25519 key and signs a one-time challenge. There is no password, and the private key cannot be exported. A player can make a recovery code of 125 random bits, which lets a new browser open the same city. The server keeps only the SHA-256 of that code. Wallets only sign a message, or one transaction of 0 SOLC that the player sees first. The game never asks for a recovery phrase.
+Each browser makes its own Ed25519 key and signs a one-time challenge. There is no password, and the private key cannot be exported. Browsers without Ed25519 use a small library instead, and there the key is ordinary data of the browser. A player can make a recovery code of 125 random bits, which lets a new browser open the same city. The server keeps only the SHA-256 of that code. Wallets only sign a message, or one transaction of 0 SOLC that the player sees first. The game never asks for a recovery phrase.
