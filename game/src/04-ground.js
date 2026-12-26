@@ -54,7 +54,8 @@ const groundM = (() => {
         '#include <common>\nvarying vec3 vQ;uniform mediump sampler2DArray uA,uX;uniform sampler2D uW;uniform vec3 uBT,uWD;\n' +
           HEAD +
           `
-vec3 gC=vec3(1.),gN=vec3(.5,.5,.8);void lay(float i,float k,vec3 t,float w){if(w<.004)return;vec2 q=vW.xz*k;vec3 a=texture(uA,vec3(q,i)).rgb,b=texture(uA,vec3(q.yx*.31+.37,i)).rgb,n=texture(uX,vec3(q,i)).rgb;a=mix(a,sqrt(a*b),.45);gC=mix(gC,a*t,w);gN=mix(gN,n,w);}`,
+vec3 gC=vec3(1.),gN=vec3(.5,.5,.8);float pud=0.;
+float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h),d=length(f-(vec2(h,fract(h*7.))-.5)*.5);return smoothstep(.05,0.,abs(d-a*.45))*(1.-a);}void lay(float i,float k,vec3 t,float w){if(w<.004)return;vec2 q=vW.xz*k;vec3 a=texture(uA,vec3(q,i)).rgb,b=texture(uA,vec3(q.yx*.31+.37,i)).rgb,n=texture(uX,vec3(q,i)).rgb;a=mix(a,sqrt(a*b),.45);gC=mix(gC,a*t,w);gN=mix(gN,n,w);}`,
       )
       .replace('#include <envmap_physical_pars_fragment>', ENVF)
       .replace(
@@ -65,16 +66,24 @@ vec3 gC=vec3(1.),gN=vec3(.5,.5,.8);void lay(float i,float k,vec3 t,float w){if(w
   lay(3.,.15,vec3(.86,.83,.78),smoothstep(.4,.6,cw.b+(n1-.5)*.6));lay(2.,.13,vec3(1.1),smoothstep(.4,.6,max(cw.g,smoothstep(.12,.3,sl))+(n1-.5)*.7));lay(1.,.2,vec3(1.35,1.25,1.12),smoothstep(.38,.62,cw.r+(n1-.5)*.75));
   if(vW.y>11.)lay(13.,.1,vec3(1.),smoothstep(12.,15.,vW.y+n1*3.)*step(sl,.4));
   float rr=length(vW.xz),pv=max(rr<12.?0.:smoothstep(.42,.58,cw.a+(n1-.5)*.10),smoothstep(10.2,10.12,rr));if(rr<12.&&rr>10.)pv=max(pv,smoothstep(2.95,2.88,abs(vW.z)));if(pv>0.){if(rr<10.2){lay(14.,.36,vec3(1.75,1.66,1.5),pv);gC*=1.-pv*.35*smoothstep(.1,.02,abs(rr-9.6));}else{lay(10.,.14,vec3(1.35),pv);gC*=1.-.22*pv*smoothstep(1.3,.2,abs(abs(vW.z)-1.2));float ln=smoothstep(.09,.05,abs(vW.z))*step(fract(vW.x*.2),.5)*step(.35,n1+.1);gC=mix(gC,vec3(.62),ln*.8*pv);}}
-  float wet=smoothstep(-.35,-.95,vW.y);gC*=1.-.55*wet;diffuseColor.rgb=gC*1.12*cloud();`,
+  float wet=smoothstep(-.35,-.95,vW.y);gC*=1.-.55*wet;gC*=1.-.34*uWt;
+  pud=uWt*smoothstep(.60,.70,vn(vW.xz*.23+4.)*.75+n1*.25+cw.a*.05+cw.r*.03)*smoothstep(.05,.012,sl)*step(vW.y,6.)*(uB==13.?0.:1.);gC*=1.-.5*pud;diffuseColor.rgb=gC*1.12*cloud();`,
       )
       .replace(
         '#include <normal_fragment_maps>',
-        '{vec2 bn=(gN.xy*2.-1.)*1.15;vec3 o=normalize(vQ);normal=normalize(normalMatrix*normalize(o+vec3(bn.x,0.,bn.y)));}'.replace(
+        '{vec2 bn=(gN.xy*2.-1.)*1.15;vec3 o=normalize(vQ);bn*=1.-pud;normal=normalize(normalMatrix*normalize(o+vec3(bn.x,0.,bn.y)));}'.replace(
           /normalMatrix/,
           'mat3(viewMatrix)',
         ),
       )
-      .replace('#include <emissivemap_fragment>', SKYL + LAMPS);
+      
+      .replace(
+        '#include <emissivemap_fragment>',
+        SKYL +
+          LAMPS +
+          `if(pud>.01){vec3 v=normalize(cameraPosition-vW),n=normalize(vec3((vn(vW.xz*3.+uT*.6)-.5)*.05+(ring(vW.xz*2.2)+ring(vW.xz*3.1+5.))*.16*uWt,1.,(vn(vW.zx*3.-uT*.5)-.5)*.05)),r=reflect(-v,n);float fr=.06+.94*pow(1.-max(0.,dot(n,v)),4.);
+   totalEmissiveRadiance+=pud*(mix(vec3(.62,.70,.80),vec3(.05,.07,.12),uN)*uE*fr*1.1+uSc*pow(max(0.,dot(r,uSd)),120.)*.8+lamps(n)*.12*(.3+fr));}`,
+      );
   };
   return m;
 })();

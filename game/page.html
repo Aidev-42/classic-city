@@ -14,7 +14,7 @@
 <canvas id="c" aria-label="3D city building game"></canvas>
 <div class="hud" id="hud" hidden>
   <div class="tag" id="tag" hidden></div><div class="tag site" id="s0" hidden></div><div class="tag site" id="s1" hidden></div><div class="tag site" id="s2" hidden></div>
-  <div id="res"></div><div id="city" hidden></div><button id="poB" aria-label="Proof of History"><i id="poR"></i><span id="poS"></span><span id="poE"></span><span id="poH"></span></button><canvas id="mm" width="200" height="200" role="button" aria-label="Open the map"></canvas>
+  <div id="res"></div><div id="city" hidden></div><button id="poB" aria-label="Proof of History"><i id="poR"></i><span id="poS"></span><span id="poE"></span><span id="poH"></span></button><button id="eye" aria-label="Change the view">View</button><canvas id="mm" width="200" height="200" role="button" aria-label="Open the map"></canvas>
   <div id="goal" role="status"><span></span><div><i></i></div></div>
   <div id="tr"><button id="togB">Together<small id="togN">Solo</small></button><button id="ecoB">Your city</button></div>
   <div id="boss" hidden>Cluster restart: 80% of the stake<div><i></i></div></div>
@@ -37,13 +37,15 @@
 </div></div>
 <div class="over" id="led" hidden><div class="card" role="dialog" aria-labelledby="ledH">
   <h2 id="ledH"></h2><p id="ledP"></p><div class="cd" id="safe" hidden></div><div id="rel"></div><h3>Today</h3><ul id="jobs"></ul><h3>Your Proof of History</h3><p class="fine" id="ver"></p><ol id="blocks"></ol>
-  <div class="btns"><button class="go" id="close">Keep playing</button><button id="copy">Copy your result</button><button id="snd" aria-pressed="true">Sound on</button><button id="stuck">Stuck? Back to the square</button><button id="reset">Start over</button></div><p class="fine">Grass and leaf pictures: Babylon.js Assets, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Other surfaces: Poly Haven and ambientCG, public domain. 3D: Three.js.</p>
+  <div class="btns"><button class="go" id="close">Keep playing</button><button id="copy">Copy your result</button><button id="snd" aria-pressed="true">Sound on</button><button id="photo">Take a photo</button><button id="stuck">Stuck? Back to the square</button><button id="reset">Start over</button></div><p class="fine">Grass and leaf pictures: Babylon.js Assets, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Other surfaces: Poly Haven and ambientCG, public domain. 3D: Three.js.</p>
 </div></div>
 <div class="over" id="pan" hidden><div class="card" role="dialog" aria-labelledby="panH"><h2 id="panH"></h2><p id="panP"></p><div id="cats"></div><div id="cards"></div><div class="btns"><button id="panX">Close</button></div></div></div>
 <div class="over" id="mapP" hidden><div class="card" role="dialog" aria-labelledby="mapH"><h2 id="mapH">The chain</h2><div id="chain"></div><p id="mapT"></p><canvas id="bm" width="620" height="620"></canvas><div class="btns"><button id="mapX">Close</button></div></div></div>
 <div class="over" id="soc" hidden><div class="card" role="dialog" aria-labelledby="socH"><h2 id="socH">Together</h2><div id="tabs"></div><div id="socB"></div><div class="btns"><button id="socX">Close</button></div></div></div>
 <div class="over" id="lk" hidden><div class="card" role="dialog" aria-labelledby="lkH"><h2 id="lkH">Your look</h2><div class="form"><input id="nm" maxlength="16" aria-label="Your name in the game" autocomplete="off"></div><p class="fine" id="lkL"></p><div id="lkB"></div><div class="btns"><button class="go" id="lkX">Done</button><button id="lkR">Surprise me</button></div></div></div>
 <div class="over" id="sk" hidden><div class="card" role="dialog" aria-labelledby="skH"><h2 id="skH"></h2><p>Stop the needle in the green part.</p><div id="skT"><i id="skZ"></i><i id="skN"></i></div><div class="btns"><button class="go" id="skB">Now<small class="key"> · Space</small></button><b id="skP"></b></div></div></div>
+<div id="pho" hidden><p class="fine">Drag to turn. Zoom with the wheel or two fingers.</p><div><button class="go" id="phoT">Take the photo</button><button id="phoN">Night or day</button><button id="phoX">Close</button></div></div>
+<div class="over" id="shot" hidden><div class="card" role="dialog" aria-label="Your photo"><img id="shotI" alt="Your photo"><div class="btns"><button class="go" id="shotS">Share</button><button id="shotD">Save</button><button id="shotX">Another one</button></div></div></div>
 <div id="fade"></div>
 <div id="jump"><div id="jumpK" class="big"></div><div id="jumpH"></div></div>
 <div class="over" id="ins" hidden><div class="card" role="dialog" aria-labelledby="insH"><h2 id="insH"></h2><div id="insB"></div><div class="btns"><button class="go" id="insU">Upgrade</button><button id="insX">Close</button><button id="insR">Remove</button></div></div></div>

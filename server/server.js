@@ -11,6 +11,7 @@ import { follow, publishProof, readProof, status, PRACTICE } from './chain.js';
 import { checkPlayer, checkBlocks, HEX, isObj } from './rules.js';
 import { race, week, grid } from './race.js';
 import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } from './together.js';
+import { watch, page as statusPage, badge } from './watch.js';
 import { ADDR, balance, checkSigned, linkText, prepare, readSeal, signedBy, submit } from './wallet.js';
 
 const env = process.env;
@@ -152,10 +153,18 @@ setInterval(backup, 3_600_000).unref();
 console.log(`${Object.keys(world.players).length} cities on the chain`);
 
 /* ---------- Solana Classic is the clock of this world ---------- */
+// a practice chain is not Solana Classic, so nothing is said about it
+const WATCH = env.FOLLOW_CHAIN !== '0' && env.STATUS_PAGE !== '0' && !PRACTICE,
+  watching = watch(WATCH ? path.join(DATA, 'chain-record.json') : '', () => all(watching.msg()));
+setInterval(() => watching.flush(), 20_000).unref();
 const classic =
   env.FOLLOW_CHAIN === '0'
     ? { now: () => null, knows: () => null, stop() {} }
-    : follow(b => all({ t: 'chain', s: b.s, h: b.h, ago: 0, own: PRACTICE }), Math.max(2, +(env.CHAIN_SECONDS || 5)) * 1000);
+    : follow(
+        b => all({ t: 'chain', s: b.s, h: b.h, ago: 0, own: PRACTICE }),
+        Math.max(2, +(env.CHAIN_SECONDS || 5)) * 1000,
+        (ok, d) => WATCH && watching.note(ok, d),
+      );
 const chainMsg = () => {
   const b = classic.now();
   return b && { t: 'chain', s: b.s, h: b.h, ago: Date.now() - b.t, own: PRACTICE };
@@ -525,6 +534,11 @@ const server = http.createServer((q, r) => {
       'application/json',
       JSON.stringify({ ok: true, players: Object.keys(world.players).length, online: socks.size, chain: chainMsg() }),
     );
+  if (!WATCH && /^\/(status(\.json)?|badge\.svg)$/.test(url.pathname)) return send(404, 'text/plain', 'Not here');
+  if (url.pathname === '/status') return send(200, 'text/html; charset=utf-8', statusPage(watching.json()));
+  if (url.pathname === '/status.json') return send(200, 'application/json', JSON.stringify(watching.json()), open);
+  if (url.pathname === '/badge.svg')
+    return send(200, 'image/svg+xml', badge(watching.json()), { ...open, 'cache-control': 'public, max-age=60' });
   if (url.pathname === '/proof')
     return send(
       200,
@@ -651,6 +665,7 @@ function connect(w, ip) {
         hidden: world.hidden,
         chain: chainMsg(),
         order: orderMsg(world, w.id),
+        status: WATCH ? watching.msg() : undefined,
       });
     }
     if (m.t === 'ask' && Number.isInteger(m.n))
@@ -777,6 +792,7 @@ setInterval(() => anchor().catch(e => console.error(e)), EVERY).unref();
 for (const s of ['SIGINT', 'SIGTERM'])
   process.on(s, () => {
     flush();
+    watching.flush();
     for (const w of wss.clients) w.close(1001, 'restart'); // players come back by themselves
     process.exit(0);
   });

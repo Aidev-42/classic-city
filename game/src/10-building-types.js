@@ -495,6 +495,7 @@ function addB(b, anim) {
   grid.set(gk(b.i, b.j), b);
   b.y = b.id === 'road' ? height(b.x, b.z) + 0.03 : Math.max(height(b.x, b.z), 0);
   mow(b);
+  wake(b.x, b.z, 5.5);
   for (const n of nodes)
     if (Math.abs(n.x - b.x) < 4.3 && Math.abs(n.z - b.z) < 4.3 && !n.dead) {
       n.dead = true;

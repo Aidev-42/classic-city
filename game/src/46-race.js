@@ -68,6 +68,7 @@ function raceTrack() {
 }
 /* your own best lap drives with you, as a see-through kart */
 const ghost = veh.kart.clone(true);
+ghost.children.filter(m => m.name === 'beam').forEach(m => ghost.remove(m));
 ghost.traverse(o => {
   if (o.isMesh) {
     o.material = new T.MeshBasicMaterial({ color: new T.Color(0.35, 1.2, 0.3), transparent: true, opacity: 0.22, depthWrite: false });

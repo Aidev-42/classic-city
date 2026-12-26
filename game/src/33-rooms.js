@@ -982,7 +982,8 @@ function drawIn(dt) {
   look.lerp(A.set(q.p.x * 0.42, 0.7, q.p.z * 0.42), 1 - Math.exp(-dt * 5));
   const D = (W / H < 0.8 ? 29 : W / H < 1.2 ? 24 : 19) * Math.max(0.7, Math.min(1.25, zoomU));
   cam.clearViewOffset();
-  cam.position.copy(look).addScaledVector(CD, D);
+  CD.copy(CD0);
+  cam.position.copy(look).addScaledVector(CD0, D);
   cam.lookAt(look);
   cam.updateMatrixWorld();
   if (lmKey !== 'in') {

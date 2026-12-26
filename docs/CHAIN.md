@@ -11,6 +11,16 @@ The server reads the newest finalized slot and block hash from the public RPC, `
 
 `http://localhost:8080/health` shows the last block it read.
 
+## Is it up? A public record
+
+Every reading of the chain is also a check. The server keeps the result for 30 days and shows it to anybody:
+
+- `/status` is a plain page: is it answering, for how long, and the last 48 hours and 30 days.
+- `/status.json` is the same as data, open to other websites.
+- `/badge.svg` is a small picture. In Markdown: `![Solana Classic](https://your-server.example/badge.svg)`
+
+Three failed readings in a row count as down, one good answer as up. It only says whether the public RPC answers this server. The validators can be fine while the RPC is not. Set `STATUS_PAGE=0` to turn the page and the board on Genesis off. On a practice chain it is always off.
+
 ## The network inside each city
 
 Validators, RPC nodes, the relay, the archive and the bridge terminal run a small network in the player's browser. It follows the rules of Solana Classic: four slots for each leader, votes, two thirds of the stake to confirm, finality after 32 slots. Its blocks belong to the game and are not blocks of the real chain. The hash chain behind them is real, and the server checks it.

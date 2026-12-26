@@ -202,7 +202,8 @@ function tune(a, n) {
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
-    } else if (a > 0.034 && bloom) bloom = false;
+    } else if (a > 0.03 && airF > 0.4) airF = 0.35;
+    else if (a > 0.034 && bloom) bloom = false;
     else if (a > 0.034 && sun.castShadow) sun.castShadow = false;
   } else if (a < 0.0175 && ++good > 8 && n > tryAt && (ql > 0 || !aoOn)) {
     good = 0;
@@ -283,8 +284,31 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     RC,
     TRACK,
     raceStart,
+    camOf: () => [camA, camE],
+    steer(x, z) {
+      // the stick that goes to a direction in the world
+      const c = Math.cos(aimF()),
+        s = Math.sin(aimF());
+      mv.x = x * c - z * s;
+      mv.y = -x * s - z * c;
+    },
+    set turn(v) {
+      camA = v;
+    },
+    WX,
+    PHOTO,
+    photoOn,
+    photoOff,
+    photoTake,
+    bodies,
+    BALL,
+    PITCH,
+    RAMP,
+    ST,
+    veh,
+    nextView,
     heatJoin,
-  outLink,
+    outLink,
     heatOrder,
     CALL,
     OD,

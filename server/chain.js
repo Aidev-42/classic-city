@@ -37,7 +37,7 @@ export async function rightChain() {
 }
 
 /* Follows the chain: a finalized slot and its block hash every few seconds. */
-export function follow(onBlock, every = 5000) {
+export function follow(onBlock, every = 5000, onTry = () => {}) {
   const seen = new Map();
   let now = null,
     checked = false,
@@ -46,6 +46,7 @@ export function follow(onBlock, every = 5000) {
   const loop = async () => {
     while (!stop) {
       let pause = every;
+      const t0 = Date.now();
       try {
         if (!checked) {
           await rightChain();
@@ -61,9 +62,11 @@ export function follow(onBlock, every = 5000) {
           if (seen.size > 20000) seen.delete(seen.keys().next().value);
           onBlock(now);
         }
+        onTry(true, { slot: s, hash: h, ms: Date.now() - t0 });
         if (fails) console.log('Reading Solana Classic again');
         fails = 0;
       } catch (e) {
+        onTry(false, { why: e.message.replace(/^\w+: /, '') });
         if (!fails++) console.error('Cannot read Solana Classic, the game keeps counting on:', e.message);
         pause = Math.max(e.wait * 1000 || 0, Math.min(60_000, every * 2 ** Math.min(fails, 5)));
       }

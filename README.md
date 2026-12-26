@@ -13,6 +13,8 @@
 - **The Tower of Days.** Every day Genesis needs one thing. When the players bring enough, the shared tower grows by a floor.
 - **Votes for cities.** Visit a city and vote for it. The best one becomes the city of the week.
 - **Hidden relics.** Twelve small pieces of the history of Solana, one on every block.
+- **A world you can touch.** Karts that slide and jump, crates that tumble, trees that fall, one football for everybody, rain, mist and snow.
+- **Is Solana Classic up?** Your server keeps the record: a page at `/status`, the data at `/status.json`, a badge at `/badge.svg`.
 - **Real Proof of History.** Each browser runs a SHA-256 hash chain and the server checks it.
 - **A working network in every city.** Leaders, votes, two thirds to confirm, finality after 32 slots.
 - **A closed economy.** 10,000,000 SOLC of play money, and none is ever made up.
@@ -23,6 +25,8 @@ This is an unofficial fan project. SOLC inside the game is play money.
 ## Play
 
 Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a phone, use the stick and the green button. A green arrow always points at your next goal.
+
+Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city.
 
 | | |
 | --- | --- |

@@ -79,6 +79,16 @@ function realTab(B) {
         ...(live1 ? [el('code', { class: 'root' }, CH.h)] : []),
       ),
     ];
+  if (window.__status)
+    L.push(
+      el(
+        'div',
+        { class: 'cd' },
+        el('b', {}, 'Is Solana Classic up?'),
+        el('em', {}, statusLine()),
+        el('a', { class: 'lnk', href: '/status', target: '_blank', rel: 'noopener' }, 'Open the record of the last 30 days'),
+      ),
+    );
   if (!window.__server) {
     L.push(
       el(

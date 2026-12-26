@@ -40,6 +40,9 @@ function settleIn(k) {
   raceTrack();
   towerMesh();
   relicPlace();
+  statusBoard();
+  propsHere();
+  falling.length = 0;
   hot1.clear();
   coins.length = 0;
   for (const f of folk) {

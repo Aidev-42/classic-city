@@ -86,8 +86,7 @@ const drive = (p, together = false) =>
         a = x - y.P.p.x,
         b = z - y.P.p.z,
         d = Math.hypot(a, b) || 1;
-      y.mv.x = ((a - b) / d) * 0.7071;
-      y.mv.y = (-(a + b) / d) * 0.7071;
+      y.steer(a / d, b / d);
       await new Promise(r => setTimeout(r, 40));
     }
     y.mv.x = y.mv.y = 0;
@@ -213,12 +212,39 @@ try {
     JSON.stringify(rb),
   );
   console.log('ok    they raced together:', JSON.stringify(rb));
+  // the football on Genesis is the same ball for both
+  await b.evaluate(() => __y.steer(0, 0));
+  await until('Bruno sees where Ada kicked the ball', async () => {
+    const at = await a.evaluate(() => {
+      const y = __y,
+        q = y.bodies.find(o => o.shared);
+      if (!q) return null;
+      y.shutAll();
+      y.P.p.set(q.p.x - 1.2, 0, q.p.z);
+      y.steer(1, 0);
+      setTimeout(() => y.steer(0, 0), 500);
+      return new Promise(r => setTimeout(() => r([q.p.x, q.p.z]), 1200));
+    });
+    if (!at) return false;
+    await sleep(600);
+    return b.evaluate(([x, z]) => {
+      const y = __y,
+        q = y.bodies.find(o => o.shared);
+      return !!q && y.BALL.n > 0 && !y.BALL.by && Math.hypot(q.p.x - x, q.p.z - z) < 3;
+    }, at);
+  });
+  // a photo with the name of the city on it
+  await b.evaluate(() => (__y.photoOn(), __y.photoTake()));
+  await until('a photo can be taken', () => b.evaluate(() => __y.PHOTO.blob?.size > 2000 && !document.querySelector('#shot').hidden));
+  await b.evaluate(() => document.querySelector('#phoX').click());
   // a vote
   await a.evaluate(() => __y.shutAll());
   await b.evaluate(() => __y.go([...__y.N.all.values()].find(p => p.n === 'Ada').k, 0, true));
   await sleep(1500);
   await b.evaluate(() => __y.vote4([...__y.N.all.values()].find(p => p.n === 'Ada')));
   await until('Ada gets a vote and is paid for it', () => a.evaluate(() => __y.G.li?.[1] === 1));
+  for (const f of ['status', 'status.json', 'badge.svg'])
+    assert.equal((await fetch(URL0 + '/' + f)).status, 404, f + ' is off without a chain');
   for (const f of ['card.jpg', 'favicon.ico', 'apple-touch-icon.png', 'robots.txt'])
     assert.equal((await fetch(URL0 + '/' + f)).status, 200, f);
   // a friend's link, a recovery code, and a browser that has never been here

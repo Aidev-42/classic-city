@@ -11,7 +11,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (!$('art').hidden) return;
-  if (e.code === 'Escape') {
+  if (e.code === 'Escape' && !PHOTO.on) {
     place1 ? endPlace() : shutAll();
     return;
   }
@@ -28,7 +28,11 @@ addEventListener('keydown', e => {
       return;
     }
   }
+  if (PHOTO.on) return void (e.code === 'Escape' && photoOff());
   if (paused) return;
+  if (k === 'q' && !e.repeat) return void (turnTo = camA + Math.PI / 4);
+  if (k === 'v' && !e.repeat) return nextView();
+  if (k === 'p' && !e.repeat) return photoOn();
   const m = MAP[e.code];
   if (m) {
     keys[m] = 1;
@@ -51,7 +55,38 @@ addEventListener('blur', () => {
 });
 let pt = null;
 const cv = $('c');
+/* two fingers, or the right mouse button, turn and tilt the view */
+const fingers = new Map();
+let two = null,
+  turnTo = null;
+const grip = () => {
+  const [a, b] = [...fingers.values()];
+  return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), y: (a.y + b.y) / 2 };
+};
+const swing1 = (dx, dy) => {
+  camA = wrapA(camA - dx * 0.006);
+  turnTo = null;
+  if (PHOTO.on) PHOTO.e = Math.max(0.05, Math.min(1.35, PHOTO.e + dy * 0.004));
+};
+const zoomBy = k => {
+  zoomU = Math.max(PHOTO.on ? 0.22 : 0.32, Math.min(1.55, zoomU * k));
+};
+cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!play) return;
+  if (e.pointerType === 'mouse' ? e.button === 2 || PHOTO.on : PHOTO.on && fingers.size === 1) {
+    two = { drag: 1, x: e.clientX, y: e.clientY };
+    cv.setPointerCapture(e.pointerId);
+    return;
+  }
+  if (fingers.size === 2 && e.pointerType !== 'mouse') {
+    pt = null;
+    mv.x = mv.y = 0;
+    $('stick').hidden = true;
+    two = grip();
+    return;
+  }
   if (!play || paused) return;
   pt = { id: e.pointerId, x: e.clientX, y: e.clientY, m: e.pointerType === 'mouse', far: 0, t: performance.now() };
   cv.setPointerCapture(e.pointerId);
@@ -69,6 +104,24 @@ cv.addEventListener('pointerdown', e => {
   } else move(e);
 });
 function move(e) {
+  const fg = fingers.get(e.pointerId);
+  if (fg) {
+    if (two?.drag) {
+      swing1(e.clientX - fg.x, e.clientY - fg.y);
+      fg.x = e.clientX;
+      fg.y = e.clientY;
+      return;
+    }
+    fg.x = e.clientX;
+    fg.y = e.clientY;
+    if (two && fingers.size > 1) {
+      const g = grip();
+      zoomBy(two.d / Math.max(20, g.d));
+      swing1(-wrapA(g.a - two.a) * 166, g.y - two.y);
+      two = g;
+      return;
+    }
+  }
   if (place1 && e.pointerType === 'mouse') {
     const q = tileAt(e.clientX, e.clientY);
     if (pt && TYPE[place1.id].g === 'deco' && q && (!place1.t || q[0] !== place1.t[0] || q[1] !== place1.t[1])) {
@@ -100,6 +153,8 @@ function move(e) {
 }
 cv.addEventListener('pointermove', move);
 const up = e => {
+  fingers.delete(e.pointerId);
+  if (two && (two.drag || fingers.size < 2)) two = null;
   if (pt && e.pointerId === pt.id) {
     const tap = !place1 && performance.now() - pt.t < 260 && Math.hypot(e.clientX - pt.x, e.clientY - pt.y) < 9,
       bt1 = tap && pickB(e.clientX, e.clientY);
@@ -116,7 +171,7 @@ cv.addEventListener('pointercancel', up);
 cv.addEventListener(
   'wheel',
   e => {
-    zoomU = Math.max(0.6, Math.min(1.55, zoomU * (1 + e.deltaY * 0.001)));
+    zoomBy(1 + e.deltaY * 0.001);
   },
   { passive: true },
 );

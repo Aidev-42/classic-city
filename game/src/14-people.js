@@ -128,7 +128,7 @@ function pose(g, ph, k, sit) {
       a = g.arms?.[i];
     if (!l) continue;
     l.rotation.x = sit ? -1.35 : -Math.sin(w) * k * 0.62;
-    if (l.knee) l.knee.rotation.x = sit ? 1.25 : Math.max(0, Math.sin(w + 1.9)) * k * 1.05 + 0.03;
+    if (l.knee) l.knee.rotation.x = sit ? 0.42 : Math.max(0, Math.sin(w + 1.9)) * k * 1.05 + 0.03;
     if (a) {
       a.rotation.x = sit ? -0.85 : Math.sin(w) * k * 0.55;
       a.elbow.rotation.x = sit ? -0.5 : -0.16 - k * 0.42;

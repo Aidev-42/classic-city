@@ -61,7 +61,7 @@ const note = entry,
     return !L.length || !h || replay(L, h).ok;
   };
 const onBridge = (x, z) => brOpen() && Math.abs(z) < 2.1 && x > 36.5 && x < 55.5,
-  ground = (x, z) => (onBridge(x, z) ? Math.max(0.35, height(x, z)) : height(x, z));
+  ground = (x, z) => Math.max(onBridge(x, z) ? Math.max(0.35, height(x, z)) : height(x, z), rampH(x, z));
 const hover = () => !!RIDE[G.ride]?.water,
   fly = () => G.ride === 'ship';
 function canGo(x, z, px, pz) {
@@ -90,6 +90,7 @@ function boxHit(x, z, r) {
   for (const o of old) if (Math.abs(x - o.x) < 2.5 + r && Math.abs(z - o.z) < 2.5 + r) return [o.x, o.z, 2.5];
   for (const p of POI) if (p.k !== 'whale' && Math.abs(x - p.x) < 2.8 + r && Math.abs(z - p.z) < 2.8 + r) return [p.x, p.z, 2.8];
   if (HERE.k === 0 && Math.abs(x - TW.x) < 2.9 + r && Math.abs(z - TW.z) < 2.9 + r) return [TW.x, TW.z, 2.9];
+  if (HERE.k === 0 && window.__server && Math.abs(x - BOARD.x) < 2.6 + r && Math.abs(z - BOARD.z) < 0.3 + r) return [BOARD.x, BOARD.z, 0.3];
   const c = HERE.k ? 2.3 : 5;
   if (Math.abs(x) < c + r && Math.abs(z) < c + r) return [0, 0, c];
   return null;

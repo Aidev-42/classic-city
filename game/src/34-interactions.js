@@ -56,6 +56,7 @@ function findAct() {
   if (!HERE.k) {
     add(Math.hypot(TRACK[0][0] - p.x, TRACK[0][1] - p.z), 8, 'Start the race', raceAsk, 9);
     add(Math.hypot(TW.x - p.x, TW.z - p.z), 6, 'Read the tower', towerSheet, 1);
+    if (window.__server) add(Math.hypot(BOARD.x - p.x, BOARD.z - p.z), 4, 'Read the board', () => social('real'), 1);
   }
   if (!G.ride) {
     for (let i = 0; i < crowdN; i++) {

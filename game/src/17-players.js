@@ -473,6 +473,7 @@ function wave(force) {
       c: G.crew || crewOf(G.in) ? (crewOf(G.in)?.c ?? 0) : -1,
       lv: level(),
       w: wb.id ? { e: wb.id, d: wb.my } : null,
+      o: ballNow(),
     },
     s = JSON.stringify(d);
   if (s === wv && !force) return;
@@ -509,6 +510,7 @@ function drawPeers(dt) {
     const d = p.presence;
     if (!Number.isFinite(d.x) || N.hid.has(p.by || d.u) || G.mut.includes(p.by || String(d.u))) continue;
     seen.add(p.peer);
+    if (d.o) ballFrom(d.o);
     let a = AV.get(p.peer);
     const lk = JSON.stringify(fixLook(d.l));
     if (!a) {
@@ -561,11 +563,22 @@ function drawPeers(dt) {
     );
     a.g.rotation.y = a.dir;
     pose(a.g, a.ph * 1.5, Math.min(1, sp * 0.13), seat && seat[2]);
-    if (a.g.scarf) a.g.scarf.rotation.x = 0.5 - Math.min(0.6, sp * 0.05);
+    if (a.g.scarf) a.g.scarf.rotation.x = -1.15 + Math.min(1.25, sp * 0.11) + Math.sin(t * (3 + sp)) * 0.09;
     if (a.v) {
       a.v[0].visible = same;
       a.v[0].position.set(a.p.x, a.p.y + (rd === 'hover' ? 0.3 : 0), a.p.z);
-      a.v[0].rotation.set(0, a.dir, 0);
+      if (rd === 'ship') a.v[0].rotation.set(0, a.dir, 0);
+      else {
+        const s1 = Math.sin(a.dir),
+          c1 = Math.cos(a.dir),
+          gh = (f, r) => ground(a.p.x + s1 * f + c1 * r, a.p.z + c1 * f - s1 * r);
+        a.v[0].rotation.set(Math.atan2(gh(-1.1, 0) - gh(1.1, 0), 2.2), a.dir, Math.atan2(gh(0, 0.8) - gh(0, -0.8), 1.6), 'YXZ');
+        rolling(a.v[0], a.ph / 0.38, Math.max(-1, Math.min(1, u * 3)), dt);
+        if (seat) {
+          a.g.position.set(0, seat[0], seat[1]).applyQuaternion(a.v[0].quaternion).add(a.v[0].position);
+          a.g.quaternion.copy(a.v[0].quaternion);
+        }
+      }
     }
     const nm = noLinks(str(d.n, 16)) || 'Player',
       lv = num(d.lv, 1, 999) | 0;

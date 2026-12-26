@@ -156,9 +156,12 @@ const U = {
   uLk: { value: new T.Vector2() },
   uL: { value: new T.Color() },
   uK: { value: new T.Vector2() },
+  uCl: { value: 0.2 }, // clouds, wet ground, wind: 51-sky.js
+  uWt: { value: 0 },
+  uWi: { value: 1 },
 };
 const ENVF = T.ShaderChunk.envmap_physical_pars_fragment.replace(/\* envMapIntensity/g, '* envMapIntensity * uE');
-const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
+const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB,uWt;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
 float hs1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){return texture2D(uNs,p*.015625).r;}
 float vnp(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs1(i),hs1(i+vec2(1.,0.)),f.x),mix(hs1(i+vec2(0.,1.)),hs1(i+vec2(1.,1.)),f.x),f.y);}
@@ -166,7 +169,7 @@ vec3 lamps(vec3 n){vec2 q=(vW.xz-uLo.xy)*uLo.z;if(uN<.01||q.x<0.||q.y<0.||q.x>1.
  float up=smoothstep(.3,.7,n.y)*smoothstep(3.,4.2,y);return c*c*4.7*uN*(.16+.84*max(0.,dot(n,d)))*exp(-max(0.,y-2.6)*.42)*(1.-up);}
 float cloud(){float c=vn(vW.xz*.017+uT*vec2(.021,.013))*.65+vn(vW.xz*.05+uT*vec2(.03,-.01))*.35;return 1.-.30*smoothstep(.46,.66,c)*(1.-uN);}`;
 const OCC =
-  '{vec3 oq=vW-uP;float al=dot(oq,uD);if(al>1.8&&vW.y-uP.y>1.5){float pr=length(oq-uD*al);if(pr<2.1||(pr<3.4&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.))discard;}}';
+  '{vec3 oq=vW-uP;float al=dot(oq,uD);if(al>1.8&&vW.y-uP.y>mix(.25,1.5,smoothstep(.35,.62,uD.y))){float pr=length(oq-uD*al)*mix(1.9,1.,smoothstep(.35,.62,uD.y));if(pr<2.1||(pr<3.4&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.))discard;}}';
 const WPOS =
   '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;';
 const SKYL =
@@ -180,13 +183,13 @@ function solid(o = {}, wind = 0, occ = 1) {
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float glow,sid;varying float vG,vS;varying vec3 vW,vO,vQ;varying mat3 vM;uniform float uT;',
+        '#include <common>\nattribute float glow,sid;varying float vG,vS;varying vec3 vW,vO,vQ;varying mat3 vM;uniform float uT,uWi;',
       )
       .replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nvG=glow;vS=sid;vQ=normal;vO=position;vM=normalMatrix;\n#ifdef USE_INSTANCING\nvM=normalMatrix*mat3(instanceMatrix);vO+=instanceMatrix[3].xyz*.31;\n#endif\n' +
           (wind
-            ? '{vec3 iq=instanceMatrix[3].xyz;float wa=max(0.,position.y-1.)*.03;transformed.x+=sin(uT*1.4+iq.x*.31+iq.z*.17)*wa;transformed.z+=cos(uT*1.1+iq.z*.29)*wa*.7;}'
+            ? '{vec3 iq=instanceMatrix[3].xyz;float wa=max(0.,position.y-1.)*.03*uWi;transformed.x+=sin(uT*1.4+iq.x*.31+iq.z*.17)*wa;transformed.z+=cos(uT*1.1+iq.z*.29)*wa*.7;}'
             : ''),
       )
       .replace('#include <project_vertex>', WPOS);
@@ -207,6 +210,7 @@ function solid(o = {}, wind = 0, occ = 1) {
    float big=vn((vO.xz+vO.yy)*.55);diffuseColor.rgb*=.88+.24*big;rf=tx.b;if(si==9){mf=.35;rf=mix(rf,.75,big*.5);}}
   else if(si==16){rf=.07;mf=.82;diffuseColor.rgb*=mix(vec3(.62,.74,.84),vec3(.3,.36,.4),uN);}else if(si==17){rf=.5;}else if(si==19){rf=.3;mf=1.;}else if(si==20)rf=.62;else rf=.42;
   ${occ ? 'if(uB==13.&&si<14){float sw=smoothstep(.5,.8,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*1.3)-.5)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88),sw*.92);}' : ''}
+  {float up=smoothstep(.2,.8,inverseTransformDirection(normalize(vNormal),viewMatrix).y);diffuseColor.rgb*=1.-.3*uWt*(.4+.6*up);rf=mix(rf,rf*.35+.05,uWt*(.35+.65*up));}
   diffuseColor.rgb*=cloud();${occ ? 'diffuseColor.rgb*=mix(.72,1.,smoothstep(-.1,1.3,vO.y));' : ''}`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rf;')
@@ -243,10 +247,10 @@ function leafMat() {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uT;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uT,uWi;')
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n{vec3 iq=instanceMatrix[3].xyz;float wa=max(0.,position.y-1.)*.03;transformed.x+=sin(uT*1.4+iq.x*.31+iq.z*.17)*wa+sin(uT*3.1+position.y*3.+position.z*4.+iq.x)*.035;transformed.z+=cos(uT*1.1+iq.z*.29)*wa*.7+cos(uT*2.7+position.x*4.+iq.z)*.03;}',
+        '#include <begin_vertex>\n{vec3 iq=instanceMatrix[3].xyz;float wa=max(0.,position.y-1.)*.03*uWi;transformed.x+=sin(uT*1.4+iq.x*.31+iq.z*.17)*wa+sin(uT*3.1+position.y*3.+position.z*4.+iq.x)*.035;transformed.z+=cos(uT*1.1+iq.z*.29)*wa*.7+cos(uT*2.7+position.x*4.+iq.z)*.03;}',
       )
       .replace('#include <project_vertex>', WPOS);
     s.fragmentShader = s.fragmentShader
@@ -273,10 +277,10 @@ const grassM = (() => {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vY;uniform float uT;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vY;uniform float uT,uWi;uniform vec3 uP;')
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvY=position.y;{vec3 iq=instanceMatrix[3].xyz;float wa=position.y*.3;transformed.x+=(sin(uT*1.9+iq.x*.31+iq.z*.17)+.4*sin(uT*4.3+iq.z))*wa;transformed.z+=cos(uT*1.5+iq.z*.29)*wa*.7;}',
+        '#include <begin_vertex>\nvY=position.y;{vec3 iq=instanceMatrix[3].xyz;float wa=position.y*.3*uWi;transformed.x+=(sin(uT*1.9+iq.x*.31+iq.z*.17)+.4*sin(uT*4.3+iq.z))*wa;transformed.z+=cos(uT*1.5+iq.z*.29)*wa*.7;vec2 aw=iq.xz-uP.xz;float ad=length(aw),pu=smoothstep(1.5,.15,ad)*step(abs(iq.y-uP.y),1.2);transformed.xz+=aw/max(ad,.05)*pu*position.y*1.1;transformed.y*=1.-.62*pu;}',
       )
       .replace('#include <project_vertex>', WPOS);
     s.fragmentShader = s.fragmentShader

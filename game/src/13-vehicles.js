@@ -1,14 +1,30 @@
 /* ================= Vehicles ================= */
-const RIDE = { kart: { sp: 20, r: 0.85 }, truck: { sp: 15, r: 1.1 }, hover: { sp: 26, r: 0.85, water: 1 }, ship: { sp: 25, r: 1.4, fly: 9 } },
+const RIDE = {
+    kart: { sp: 20, r: 0.85 },
+    truck: { sp: 15, r: 1.1 },
+    hover: { sp: 26, r: 0.85, water: 1 },
+    ship: { sp: 25, r: 1.4, fly: 9 },
+  },
   veh = {};
 {
-  const wheel = (b, x, z, r, w) => {
+  const WH = [],
+    wheel = (x, z, r, w) => WH.push([x, z, r, w]),
+    wheelG = (r, w) => {
+      const b = new Batch(),
+        x = 0,
+        z = 0,
+        y = 0;
       b.of('smooth')
-        .add(new T.TorusGeometry(r * 0.76, r * 0.27, 12, 26).rotateY(Math.PI / 2).scale(w / (r * 0.54), 1, 1), x, r, z, '#1a1c1d')
+        .add(new T.TorusGeometry(r * 0.76, r * 0.27, 12, 26).rotateY(Math.PI / 2).scale(w / (r * 0.54), 1, 1), x, y, z, '#1a1c1d')
         .of('metal')
-        .add(new T.CylinderGeometry(r * 0.55, r * 0.55, w * 0.72, 22), x, r, z, '#a9b0b2', 0, 0, 0, Math.PI / 2)
+        .add(new T.CylinderGeometry(r * 0.55, r * 0.55, w * 0.72, 22), x, y, z, '#a9b0b2', 0, 0, 0, Math.PI / 2)
         .of('smooth')
-        .add(new T.CylinderGeometry(r * 0.16, r * 0.16, w * 0.82, 14), x, r, z, '#33383a', 0, 0, 0, Math.PI / 2);
+        .add(new T.CylinderGeometry(r * 0.16, r * 0.16, w * 0.82, 14), x, y, z, '#33383a', 0, 0, 0, Math.PI / 2);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257;
+        b.of('metal').add(new T.BoxGeometry(w * 0.78, r * 0.5, r * 0.13).translate(0, r * 0.3, 0), 0, 0, 0, '#6d7578', 0, 0, a);
+      }
+      return b.mesh('free');
     },
     mk = id => {
       const b = new Batch();
@@ -36,7 +52,7 @@ const RIDE = { kart: { sp: 20, r: 0.85 }, truck: { sp: 15, r: 1.1 }, hover: { sp
           .ball(0.36, 0.64, 1.37, 0.09, '#fff2d8', 3, 1)
           .box(-0.35, 0.62, -1.34, 0.2, 0.07, 0.03, '#ff3020', 2.4)
           .box(0.35, 0.62, -1.34, 0.2, 0.07, 0.03, '#ff3020', 2.4);
-        for (const x of [-0.74, 0.74]) for (const z of [-0.85, 0.92]) wheel(b, x, z, 0.38, 0.3);
+        for (const x of [-0.74, 0.74]) for (const z of [-0.85, 0.92]) wheel(x, z, 0.38, 0.3);
       }
       if (id === 'truck') {
         b.of('metal').rb(0, 0.78, -0.1, 1.4, 0.2, 4.4, 0.04, '#33383a');
@@ -62,7 +78,7 @@ const RIDE = { kart: { sp: 20, r: 0.85 }, truck: { sp: 15, r: 1.1 }, hover: { sp
           .ball(0.78, 1.02, 2.46, 0.13, '#fff2d8', 3, 1)
           .box(-0.85, 0.85, -2.44, 0.24, 0.1, 0.03, '#ff3020', 2.4)
           .box(0.85, 0.85, -2.44, 0.24, 0.1, 0.03, '#ff3020', 2.4);
-        for (const x of [-0.98, 0.98]) for (const z of [-1.5, 1.6]) wheel(b, x, z, 0.52, 0.36);
+        for (const x of [-0.98, 0.98]) for (const z of [-1.5, 1.6]) wheel(x, z, 0.52, 0.36);
       }
       if (id === 'hover') {
         b.of('smooth')
@@ -101,16 +117,24 @@ const RIDE = { kart: { sp: 20, r: 0.85 }, truck: { sp: 15, r: 1.1 }, hover: { sp
         b.of('metal').cyl(0, 2.4, 0, 0.16, 0.2, 0.3, '#8a9194', 0, 14);
         b.of('light').cyl(0, 2.7, 0, 0.02, 0.11, 0.5, '#ffb050', 3.5, 10);
         b.of('smooth');
-        for (const x of [-0.62, 0.62]) for (const z of [-0.62, 0.62]) b.limb([x, 1, z], [x * 0.62, 3.6, z * 0.62], 0.018, 0.018, '#4a3f30', 5);
+        for (const x of [-0.62, 0.62])
+          for (const z of [-0.62, 0.62]) b.limb([x, 1, z], [x * 0.62, 3.6, z * 0.62], 0.018, 0.018, '#4a3f30', 5);
       }
       const m = b.mesh('free');
+      for (const [x, z, r, w] of WH.splice(0)) {
+        const q = wheelG(r, w);
+        q.name = (z > 0 ? 'wf' : 'wb') + (x > 0 ? 1 : 0);
+        q.position.set(x, r, z);
+        m.add(q);
+      }
       m.visible = false;
       scene.add(m);
       return m;
     };
   for (const id in RIDE) veh[id] = mk(id);
 }
-const label = w => (w === 'clock' ? 'checkpoint' : /^block /.test(w) ? 'Solana Classic block ' + (+w.split(' ')[1]).toLocaleString('en') : w);
+const label = w =>
+  w === 'clock' ? 'checkpoint' : /^block /.test(w) ? 'Solana Classic block ' + (+w.split(' ')[1]).toLocaleString('en') : w;
 function hang() {
   const mu = home() ? G.mural : guest?.m;
   if (!muralM || !mu) return;

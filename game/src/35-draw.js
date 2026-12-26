@@ -97,6 +97,8 @@ const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
 function draw(dt) {
   mix += (night - mix) * Math.min(1, dt * 2.5);
   U.uN.value = mix;
+  U.uT.value = t;
+  weather(dt);
   const a = LOOK[0],
     b = LOOK[1],
     lc = (h, k) => h.set(a[k]).lerp(col.set(b[k]), mix),
@@ -114,6 +116,8 @@ function draw(dt) {
   mOut.uniforms.ex.value = ln('ex');
   clockM.emissiveIntensity = 0.8 * mix;
   U.uSc.value.copy(sun.color).multiplyScalar(sun.intensity);
+  skyLight();
+  U.uSc.value.copy(sun.color).multiplyScalar(sun.intensity);
   sea.material.uniforms.fc.value.copy(scene.fog.color);
   sea.material.uniforms.t.value = t;
   sea.material.uniforms.m.value = mix;
@@ -129,23 +133,25 @@ function draw(dt) {
     drawIn(dt);
     return;
   }
+  aim(dt);
   if (play) {
     A.copy(P.p).addScaledVector(P.v, G.ride ? 0.3 : 0.12);
     look.lerp(A, 1 - Math.exp(-dt * (G.ride ? 4.5 : 5.5)));
-    camD += ((place1 ? 68 : G.ride === 'ship' ? 86 : G.ride ? 68 : 54) * zoomU - camD) * Math.min(1, dt * 2.5);
+    camD +=
+      ((place1 ? 68 : RC.on && VIEW.race ? 21 / zoom : (G.ride === 'ship' ? 86 : G.ride ? 68 : 54) * zoomU) - camD) * Math.min(1, dt * 2.5);
   } else {
     const q = t * 0.05;
     look.set(Math.sin(q) * 30, 0, Math.cos(q) * 24 - 6);
     camD = 92;
   }
-  $('hud').hidden = dressing || !play;
+  $('hud').hidden = dressing || !play || PHOTO.on > 0;
   if (dressing) {
     pet.visible = false;
     look.copy(P.p);
     camD += ((W > 900 ? 6.6 : 8) - camD) * Math.min(1, dt * 7);
     P.dir = Math.PI * 0.25 + Math.sin(t * 0.7) * 0.7;
   }
-  cam.position.copy(look).addScaledVector(CD, camD * (dressing ? 1 : zoom));
+  cam.position.copy(look).addScaledVector(CD, dressing ? camD : clearWay(dt, camD * zoom));
   if (shake > 0) {
     shake -= dt;
     if (!calm) {
@@ -153,7 +159,8 @@ function draw(dt) {
       cam.position.y += Math.cos(t * 77) * shake * 0.7;
     }
   }
-  cam.lookAt(look.x, look.y + 1, look.z);
+  overGround();
+  cam.lookAt(look.x, look.y + 1 + 1.6 * ss(0.6, 0.2, camE), look.z);
   if (dressing) W > 900 ? cam.setViewOffset(W, H, W * 0.2, 0, W, H) : cam.setViewOffset(W, H, 0, H * 0.25, W, H);
   else if (!play && W > 900) cam.setViewOffset(W, H, -W * 0.17, 0, W, H);
   else cam.clearViewOffset();
@@ -165,7 +172,11 @@ function draw(dt) {
   }
   sun.target.position.copy(SL);
   sun.position.set(SL.x + (mix > 0.5 ? -20 : -34 * Math.sin(arc) - 4), SL.y + (mix > 0.5 ? 50 : 34 + 20 * Math.cos(arc)), SL.z + 24);
-  gather(dressing ? 16 : Math.min(120, camD * zoom * (W / H > 1 ? 0.72 : 0.62) + (touch ? 6 : 12)));
+  gather(
+    dressing
+      ? 16
+      : Math.max(ss(0.68, 0.4, camE) * (touch ? 72 : 150), Math.min(120, camD * zoom * (W / H > 1 ? 0.72 : 0.62) + (touch ? 6 : 12))),
+  );
   U.uSd.value.copy(sun.position).sub(sun.target.position).normalize();
   /* the street lamps and lit doors closest to the camera give real light */
   if ((ltT -= dt) <= 0) {
@@ -223,7 +234,12 @@ function draw(dt) {
     m.visible = play && G.ride === id;
     if (m.visible) {
       m.position.set(P.p.x, P.p.y + (id === 'hover' ? 0.25 + Math.sin(t * 4) * 0.1 : id === 'ship' ? Math.sin(t * 1.5) * 0.3 : 0), P.p.z);
-      m.rotation.set(id === 'hover' ? -Math.min(0.12, mvg * 0.005) : 0, P.dir, -(P.lean || 0) * 0.28, 'YXZ');
+      if (id === 'ship') m.rotation.set(0, P.dir, -(P.lean || 0) * 0.28, 'YXZ');
+      else {
+        m.position.y += P.hy;
+        m.rotation.set(P.pt, P.dir, P.rl - (id === 'hover' ? P.turn * 0.22 : 0), 'YXZ');
+        rolling(m, id === 'truck' ? P.spin * 0.73 : P.spin, P.turn, dt);
+      }
     }
   }
   const seat = seatOf(G.ride);
@@ -236,7 +252,18 @@ function draw(dt) {
     hero.position.x += Math.sin(P.dir) * seat[1];
     hero.position.z += Math.cos(P.dir) * seat[1];
   }
-  hero.rotation.set(P.dash > 0 ? 0.5 : P.swing > 0 ? Math.sin(P.swing * 22) * 0.12 : 0, P.dir, P.stun > 0 ? Math.sin(t * 40) * 0.3 : 0);
+  if (seat && G.ride !== 'ship') {
+    // whoever sits in it moves with it
+    const m = veh[G.ride];
+    hero.position.set(0, seat[0], seat[1]).applyQuaternion(m.quaternion).add(m.position);
+    hero.quaternion.copy(m.quaternion);
+  } else
+    hero.rotation.set(
+      P.dash > 0 ? 0.5 : P.swing > 0 ? Math.sin(P.swing * 22) * 0.12 : Math.min(0.13, mvg * 0.012),
+      P.dir,
+      P.stun > 0 ? Math.sin(t * 40) * 0.3 : -(P.lean || 0) * Math.min(1, mvg / 9) * 0.12,
+      'YXZ',
+    );
   if (P.inv > 0 && P.inv < 1.2 && P.dash <= 0 && P.stun <= 0 && !calm) hero.visible = play && G.ride !== 'truck' && Math.sin(t * 40) > -0.3;
   pose(hero, P.ph * 1.5, Math.min(1, mvg * 0.13), seat && seat[2]);
   if (SIT) {
@@ -249,7 +276,7 @@ function draw(dt) {
     });
   }
   if (P.swing > 0 && hero.arms) hero.arms[1].rotation.x = -1.6 + Math.sin(P.swing * 22) * 0.9;
-  if (hero.scarf) hero.scarf.rotation.x = 0.5 - Math.min(0.6, mvg * 0.05) + Math.sin(t * 12) * 0.12;
+  if (hero.scarf) hero.scarf.rotation.x = -1.15 + Math.min(1.25, mvg * 0.11) + Math.sin(t * (3 + mvg)) * 0.09;
   const crowd = (crowdN = play && cur.length ? Math.min(mix > 0.6 ? FOLK >> 1 : FOLK, 2 + Math.floor((home() ? city : vc).pop / 2.2)) : 0);
   for (let i = 0; i < crowd; i++) {
     const f = folk[i];
@@ -415,11 +442,13 @@ function draw(dt) {
     whale.position.set(F.LAKE[0] + Math.cos(a2) * 11, -2.2 + Math.max(0, Math.sin(k * 18.85)) * 4.4, F.LAKE[1] + Math.sin(a2) * 9);
     whale.rotation.set(0, -a2 - Math.PI / 2, Math.cos(k * 18.85) * 0.5);
   }
+  drawBodies();
+  drawSky(dt);
   drawNet(dt);
   drawPlace();
   drawPeers(dt);
   drawRace();
-  if (!play || dressing) {
+  if (!play || dressing || PHOTO.on) {
     mark.visible = arrow.visible = false;
     return;
   }

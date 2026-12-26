@@ -337,6 +337,7 @@ function panel(end) {
   if (end) sfx.build();
 }
 $('ecoB').onclick = () => panel();
+$('photo').onclick = photoOn;
 $('close').onclick = shutAll;
 $('reset').onclick = () => {
   try {

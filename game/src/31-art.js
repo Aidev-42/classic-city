@@ -137,13 +137,14 @@ function step(dt) {
     else ix = iy = m = 0;
   }
   rescue(dt, m);
-  const wx = (ix - iy) * R2,
-    wz = (-ix - iy) * R2,
+  const wx = steerX(ix, iy),
+    wz = steerZ(ix, iy),
     R = RIDE[G.ride],
     rd = at(Math.round(P.p.x / TS), Math.round(P.p.z / TS))?.id === 'road',
     sp = (R ? R.sp : 9.6) * (rd ? 1.3 : 1) * (boost > 0 ? 1.7 : 1) * (coffee > 0 && !R ? 1.3 : 1),
     ac2 = R ? 4.2 : 13;
-  if (P.dash > 0) {
+  if (R && !fly() && P.stun <= 0) drive(dt, wx, wz, m, sp);
+  else if (P.dash > 0) {
     P.dash -= dt;
     P.v.set(Math.sin(P.dir) * 27, 0, Math.cos(P.dir) * 27);
   } else if (P.stun <= 0) {
@@ -166,8 +167,15 @@ function step(dt) {
     nz = P.p.z;
     P.v.z *= 0.5;
   }
+  if (!fly() && rampH(nx, nz) - P.p.y > 0.75) {
+    bump1(P.p.x - nx, P.p.z - nz);
+    nx = P.p.x;
+    nz = P.p.z;
+  }
   if (!fly()) {
-    const r = R ? R.r : 0.5;
+    const r = R ? R.r : 0.5,
+      x0 = nx,
+      z0 = nz;
     for (let i = 0; i < 3; i++) {
       const b = boxHit(nx, nz, r);
       if (!b) break;
@@ -185,6 +193,7 @@ function step(dt) {
         nz = n.z + ((nz - n.z) / d) * q;
       }
     }
+    if (R) bump1(nx - x0, nz - z0);
   }
   {
     const d = Math.hypot(nx - P.p.x, nz - P.p.z);
@@ -197,7 +206,14 @@ function step(dt) {
   P.p.x = nx;
   P.p.z = nz;
   const gy = fly() ? Math.max(0, height(nx, nz)) + RIDE.ship.fly : Math.max(hover() ? -0.7 : -9, ground(nx, nz));
-  P.p.y += (gy - P.p.y) * Math.min(1, dt * (fly() ? 3 : 14));
+  if (R && !fly() && !hover()) heave(dt, gy);
+  else {
+    P.vy = P.air = 0;
+    P.p.y += (gy - P.p.y) * Math.min(1, dt * (fly() ? 3 : 14));
+  }
+  if (R && !fly()) springs(dt);
+  physics(dt);
+  drawFalling(dt);
   P.ph += Math.hypot(P.v.x, P.v.z) * dt;
   if (inside(nx, nz)) safe.set(nx, 0, nz);
   else if (!fly() && !hover()) {
@@ -223,7 +239,8 @@ function step(dt) {
         burst(V(n.x, n.y + 1.2, n.z), 5, [RES[k].k, '#fff'], 4.5);
         if (n.hp[0] <= 0) {
           n.back = 70;
-          burst(V(n.x, n.y + 1.4, n.z), 16, [RES[k].k, n.kind === 'tree' ? '#5fb350' : '#fff'], 7);
+          burst(V(n.x, n.y + 1.4, n.z), n.kind === 'tree' ? 6 : 16, [RES[k].k, n.kind === 'tree' ? '#5fb350' : '#fff'], 7);
+          broken(n);
           shake = Math.max(shake, 0.12);
         }
         plot(n);
