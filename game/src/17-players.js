@@ -289,6 +289,8 @@ async function publish() {
     await N.db.doc('players/' + N.uid).set(d);
     lastDoc = s;
     publish.h = d.hold;
+    publish.at = Date.now();
+    publish.e = '';
   } catch (e) {
     if (e?.code === 'refused' && publish.e !== e.message) {
       publish.e = e.message;

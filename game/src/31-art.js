@@ -139,6 +139,7 @@ function step(dt) {
     else ix = iy = m = 0;
   }
   rescue(dt, m);
+  unstuckTick(dt, m);
   const wx = steerX(ix, iy),
     wz = steerZ(ix, iy),
     R = RIDE[G.ride],

@@ -53,6 +53,7 @@ const groundM = (() => {
         '#include <common>',
         '#include <common>\nvarying vec3 vQ;uniform mediump sampler2DArray uA,uX;uniform sampler2D uW;uniform vec3 uBT,uWD;\n' +
           HEAD +
+          MIRF +
           `
 vec3 gC=vec3(1.),gN=vec3(.5,.5,.8);float pud=0.;
 float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h),d=length(f-(vec2(h,fract(h*7.))-.5)*.5);return smoothstep(.05,0.,abs(d-a*.45))*(1.-a);}void lay(float i,float k,vec3 t,float w){if(w<.004)return;vec2 q=vW.xz*k;vec3 a=texture(uA,vec3(q,i)).rgb,b=texture(uA,vec3(q.yx*.31+.37,i)).rgb,n=texture(uX,vec3(q,i)).rgb;a=mix(a,sqrt(a*b),.45);gC=mix(gC,a*t,w);gN=mix(gN,n,w);}`,
@@ -62,6 +63,7 @@ float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h
         '#include <color_fragment>',
         `vec4 cw=texture2D(uW,(vW.xz+170.)/340.);float n1=vn(vW.xz*.9)*.5+vn(vW.xz*2.7)*.3+vn(vW.xz*8.)*.2,big=vn(vW.xz*.045)*.6+vn(vW.xz*.16)*.4,sl=1.-normalize(vQ).y;
   lay(uB,uB==13.?.1:.19,uBT*(.74+.5*big)*mix(vec3(.92,.86,.86),vec3(1.22,1.,.74),smoothstep(.3,.8,vn(vW.xz*.07+9.)*.7+n1*.3)),1.);
+  gC=mix(vec3(dot(gC,vec3(.3,.6,.1))),gC,vec3(.74,.76,.86));
   float lit=smoothstep(uWD.z,uWD.z*.35,distance(vW.xz,uWD.xy))*(uB==0.?1.:.4);lay(1.,.17,vec3(1.05,1.,.8),smoothstep(.42,.62,lit*.75+(n1-.5)*.7));
   lay(3.,.15,vec3(.86,.83,.78),smoothstep(.4,.6,cw.b+(n1-.5)*.6));lay(2.,.13,vec3(1.1),smoothstep(.4,.6,max(cw.g,smoothstep(.12,.3,sl))+(n1-.5)*.7));lay(1.,.2,vec3(1.35,1.25,1.12),smoothstep(.38,.62,cw.r+(n1-.5)*.75));
   if(vW.y>11.)lay(13.,.1,vec3(1.),smoothstep(12.,15.,vW.y+n1*3.)*step(sl,.4));
@@ -76,13 +78,13 @@ float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h
           'mat3(viewMatrix)',
         ),
       )
-      
+
       .replace(
         '#include <emissivemap_fragment>',
         SKYL +
           LAMPS +
           `if(pud>.01){vec3 v=normalize(cameraPosition-vW),n=normalize(vec3((vn(vW.xz*3.+uT*.6)-.5)*.05+(ring(vW.xz*2.2)+ring(vW.xz*3.1+5.))*.16*uWt,1.,(vn(vW.zx*3.-uT*.5)-.5)*.05)),r=reflect(-v,n);float fr=.06+.94*pow(1.-max(0.,dot(n,v)),4.);
-   totalEmissiveRadiance+=pud*(mix(vec3(.62,.70,.80),vec3(.05,.07,.12),uN)*uE*fr*1.1+uSc*pow(max(0.,dot(r,uSd)),120.)*.8+lamps(n)*.12*(.3+fr));}`,
+   vec3 pk=mix(vec3(1.0,1.12,1.28),vec3(.08,.11,.19),uN)*uE;if(uQ>1.5){vec4 mr=mir(vW,r);pk=mix(pk,mr.rgb,mr.a);}totalEmissiveRadiance+=pud*(pk*fr*1.25+uSc*pow(max(0.,dot(r,uSd)),120.)*.8+lamps(n)*.12*(.3+fr));}`,
       );
   };
   return m;

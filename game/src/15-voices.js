@@ -4,7 +4,7 @@ const SETK = 'classic-city-settings',
 try {
   const s = JSON.parse(localStorage.getItem(SETK)) || {};
   for (const k of ['v', 'm', 'a', 'f']) if (s[k] >= 0 && s[k] <= 1) SET[k] = s[k];
-  if (['auto', 'low', 'medium', 'high'].includes(s.q)) SET.q = s.q;
+  if (['auto', 'low', 'medium', 'high', 'ultra'].includes(s.q)) SET.q = s.q;
 } catch {}
 let master = null,
   musG = null,

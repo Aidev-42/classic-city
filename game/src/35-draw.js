@@ -95,6 +95,8 @@ const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
     scene.add(g);
     return g;
   });
+/* the colour that the ground throws back at the houses */
+const GROUNDK = { Snowfield: '#c9d2dd', Desert: '#b08a5a', Ashland: '#4c4744', Autumn: '#7d6a3a', Blossom: '#7a7a55' };
 const greet = { i: -1, t: 0 };
 function draw(dt) {
   mix += (night - mix) * Math.min(1, dt * 2.5);
@@ -120,6 +122,7 @@ function draw(dt) {
   U.uSc.value.copy(sun.color).multiplyScalar(sun.intensity);
   skyLight();
   U.uSc.value.copy(sun.color).multiplyScalar(sun.intensity);
+  skyEnv(mix, WX.cloud, dusk, GROUNDK[F?.b.n] || '#5f6b3f');
   sea.material.uniforms.fc.value.copy(scene.fog.color);
   sea.material.uniforms.t.value = t;
   sea.material.uniforms.m.value = mix;
@@ -181,7 +184,7 @@ function draw(dt) {
     SL.set(Math.round(look.x / g) * g, look.y, Math.round(look.z / g) * g);
   }
   sun.target.position.copy(SL);
-  sun.position.set(SL.x + (mix > 0.5 ? -20 : -34 * Math.sin(arc) - 4), SL.y + (mix > 0.5 ? 50 : 34 + 20 * Math.cos(arc)), SL.z + 24);
+  sun.position.set(SL.x + (mix > 0.5 ? -20 : -34 * Math.sin(arc) - 4), SL.y + (mix > 0.5 ? 44 : 22 + 17 * Math.cos(arc)), SL.z + 26);
   gather(
     dressing
       ? 16
@@ -407,12 +410,10 @@ function draw(dt) {
   fxI.instanceMatrix.needsUpdate = true;
   if (has('launch') && play && !dressing) {
     pet.visible = !G.ride;
-    pet.position.lerp(
-      A.set(P.p.x - Math.sin(P.dir) * 2.2, pet.position.y, P.p.z - Math.cos(P.dir) * 2.2),
-      Math.min(1, dt * 5),
-    );
+    pet.position.lerp(A.set(P.p.x - Math.sin(P.dir) * 2.2, pet.position.y, P.p.z - Math.cos(P.dir) * 2.2), Math.min(1, dt * 5));
     // it slides over the ground, floats on water and hops a little when it has to hurry
-    const h = Math.max(-1.12, ground(pet.position.x, pet.position.z)) + Math.abs(Math.sin(t * 9)) * 0.22 * ss(2, 8, Math.hypot(P.v.x, P.v.z));
+    const h =
+      Math.max(-1.12, ground(pet.position.x, pet.position.z)) + Math.abs(Math.sin(t * 9)) * 0.22 * ss(2, 8, Math.hypot(P.v.x, P.v.z));
     pet.position.y += (h - pet.position.y) * Math.min(1, dt * 14);
     pet.scale.z = 1 + 0.07 * Math.sin(t * 3.4);
     pet.rotation.y = Math.atan2(P.p.x - pet.position.x, P.p.z - pet.position.z);

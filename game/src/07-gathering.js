@@ -79,12 +79,15 @@ function gather(R) {
   const R1 = (R + 6) ** 2;
   for (const q of NS) {
     let c = 0;
-    const s = q.src;
-    for (let i = 0; i < q.n; i++) {
+    const s = q.src,
+      gr = q === tufts, // blades of grass: fewer on simple devices, and none where nobody could see them
+      N1 = gr ? q.n * grassF : q.n,
+      far = gr ? Math.min(R1, 6400) : R1;
+    for (let i = 0; i < N1; i++) {
       const o = i * 16,
         dx = s[o + 12] - nsX,
         dz = s[o + 14] - nsZ;
-      if (!s[o + 5] || dx * dx + dz * dz > R1) continue;
+      if (!s[o + 5] || dx * dx + dz * dz > far) continue;
       for (let k = 0; k < q.ms.length; k++) {
         const m = q.ms[k],
           a = m.instanceMatrix.array,
@@ -715,18 +718,26 @@ function generate(i) {
   });
 }
 let tufts = null;
+/* a tuft: seven thin blades that bend outwards, each of three triangles */
 const BLADE = (() => {
   const p = [],
     n = [];
-  for (let i = 0; i < 4; i++) {
-    const a = i * 1.7,
-      x = Math.cos(a) * 0.13,
-      z = Math.sin(a) * 0.13,
-      dx = Math.cos(a + 1.2) * 0.075,
-      dz = Math.sin(a + 1.2) * 0.075,
-      h = 0.34 + (i % 2) * 0.16;
-    p.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x * 2, h, z * 2, x + dx, 0, z + dz, x - dx, 0, z - dz, x * 2, h, z * 2);
-    for (let q = 0; q < 6; q++) n.push(0, 1, 0);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.39996,
+      r = 0.03 + 0.15 * Math.sqrt(i / 7),
+      cx = Math.cos(a),
+      cz = Math.sin(a),
+      w = 0.02 + (i % 3) * 0.004,
+      h = 0.3 + ((i * 5) % 7) * 0.042,
+      b = 0.08 + ((i * 3) % 7) * 0.022, // how far it bends
+      at = (k, s, y, o) => [cx * (r + o) - cz * w * s * k, y, cz * (r + o) + cx * w * s * k],
+      A1 = at(1, -1, 0, 0),
+      B1 = at(1, 1, 0, 0),
+      C1 = at(0.72, -1, h * 0.58, b * 0.35),
+      D1 = at(0.72, 1, h * 0.58, b * 0.35),
+      T1 = at(0, 0, h, b);
+    p.push(...A1, ...B1, ...D1, ...A1, ...D1, ...C1, ...C1, ...D1, ...T1);
+    for (let q = 0; q < 9; q++) n.push(cx * 0.35, 0.94, cz * 0.35);
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));

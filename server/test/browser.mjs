@@ -415,6 +415,16 @@ try {
   });
   await until('the city tells what happened', async () => /You were away for 3 hours/.test(await c.textContent('#ins')));
   assert.match(await c.textContent('#ins'), /Your city earned \d+ SOLC/);
+  // pushing against something shows a way out, and it works even in the middle of a journey that never ends
+  await c.evaluate(() => {
+    const y = __y;
+    y.shutAll();
+    y.P.p.set(40, 0, 60);
+    y.unstuckTick(1, 1);
+    for (let i = 0; i < 5; i++) y.unstuckTick(1, 1);
+  });
+  await c.evaluate(() => document.querySelector('#unstk').click());
+  assert.ok(await c.evaluate(() => Math.hypot(__y.P.p.x, __y.P.p.z) < 40 && !__y.paused));
   // goals, the record of what came and went, settings, the chain page and the card on a visit
   await c.evaluate(() => {
     const y = __y;

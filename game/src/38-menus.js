@@ -341,10 +341,8 @@ function panel(end) {
   $('resv').replaceChildren(reserveCard());
   askProof();
   $('chn').replaceChildren(...chainRows());
-  $('stuck').onclick = () => {
-    shutAll();
-    go(HERE.k, 0, true);
-  };
+  $('stuck').onclick = toSquare;
+  put($('ledS'), savedLine());
   $('rel').replaceChildren(...relicList());
   $('safe').replaceChildren(...keepCard());
   $('safe').hidden = !window.__server;

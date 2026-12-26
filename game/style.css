@@ -2641,3 +2641,19 @@ select {
     max-width: 134px;
   }
 }
+#unstk {
+  position: absolute;
+  left: 50%;
+  bottom: 226px;
+  transform: translateX(-50%);
+  border-color: var(--gold);
+}
+.in #unstk,
+.racing #unstk {
+  display: none;
+}
+@media (max-width: 820px) {
+  #unstk {
+    bottom: 236px;
+  }
+}

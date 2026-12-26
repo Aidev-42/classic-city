@@ -69,7 +69,15 @@ function go(k, side = 0, quiet = false, stay = false) {
     z = P.p.z,
     work = () => {
       if (place1) endPlace();
-      settleIn(k);
+      try {
+        settleIn(k);
+      } catch (e) {
+        // a block that cannot be drawn must not keep anybody
+        console.error(e);
+        going = false;
+        $('jump').className = '';
+        if (k !== G.k) return void setTimeout(() => go(G.k, 0, true));
+      }
       if (!stay) {
         P.p.set(side ? side * (GATE - 9) : 0, 0, side ? 0 : k ? 9 : 14);
         P.v.set(0, 0, 0);

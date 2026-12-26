@@ -80,7 +80,7 @@ const page = (style, scripts) =>
 if (mode === 'single' || mode === 'artifact') {
   const css = fonts.map(f => face(f, 'data:font/woff2;base64,' + b64(f[2]))).join('\n') + '\n' + read('style.css');
   const js = [
-    `${mode === 'single' ? 'window.__solo=true;' : ''}window.__tx={a:"${b64(tex('a'))}",n:"${b64(tex('n'))}",l:"${b64(tex('l'))}"}`,
+    `${mode === 'single' ? 'window.__solo=true;' : ''}window.__tx={a:"${b64(tex('a'))}",n:"${b64(tex('n'))}",l:"${b64(tex('l'))}",h:"${b64(tex('h'))}"}`,
     fs.readFileSync(three, 'utf8'),
     game,
   ];
@@ -90,7 +90,7 @@ if (mode === 'single' || mode === 'artifact') {
   );
 } else {
   for (const d of ['textures', 'fonts', 'vendor']) fs.mkdirSync(path.join(out, d));
-  for (const k of ['a', 'n', 'l']) fs.copyFileSync(tex(k), path.join(out, 'textures', k + '.webp'));
+  for (const k of ['a', 'n', 'l', 'h']) fs.copyFileSync(tex(k), path.join(out, 'textures', k + '.webp'));
   for (const f of fonts) fs.copyFileSync(f[2], path.join(out, 'fonts', path.basename(f[2])));
   fs.copyFileSync(three, path.join(out, 'vendor', 'three.min.js'));
   fs.copyFileSync(need('three/LICENSE'), path.join(out, 'vendor', 'three-LICENSE.txt'));
@@ -101,7 +101,7 @@ if (mode === 'single' || mode === 'artifact') {
   fs.writeFileSync(path.join(out, 'game.js'), game);
   fs.writeFileSync(
     path.join(out, 'config.js'),
-    `window.__tx={url:true,a:"textures/a.webp",n:"textures/n.webp",l:"textures/l.webp"};${mode === 'solo' ? 'window.__solo=true;' : ''}\n`,
+    `window.__tx={url:true,a:"textures/a.webp",n:"textures/n.webp",l:"textures/l.webp",h:"textures/h.webp"};${mode === 'solo' ? 'window.__solo=true;' : ''}\n`,
   );
   const list = ['config.js'];
   if (mode === 'online')

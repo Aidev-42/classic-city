@@ -764,7 +764,7 @@ const whoIs = (b, n) => FN[Math.abs(b.i * 31 + b.j * 17 + n * 7 + b.id.length * 
 
 let IN = null;
 const scI = new T.Scene(),
-  sunI = new T.DirectionalLight(0xfff0dc, 2.2);
+  sunI = new T.DirectionalLight(0xfff0dc, 3.6);
 scI.environment = scene.environment;
 scI.background = new T.Color('#0c1210');
 sunI.castShadow = true;

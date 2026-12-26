@@ -95,7 +95,7 @@ function boot(d) {
       s = JSON.parse(localStorage.getItem('yesterday-mp-v1'));
     } catch {}
   size();
-  if (SET.q !== 'auto') setPicture();
+  setPicture();
   if (s && s.v >= 5 && s.v <= 7 && Array.isArray(s.b)) restore(s);
   else {
     ph = h2w(GEN);
@@ -198,26 +198,41 @@ function tune(a, n) {
   if (SET.q !== 'auto' || PHOTO.on) return;
   if (a > 0.0205) {
     good = 0;
-    if (ql < QL.length - 1) {
+    tryAt = n + 45000;
+    if (ql < QL.length - 1 && QL[ql] > 1) {
       ql++;
-      tryAt = n + 45000;
+      targets();
+    } else if (mirror) mirror = false;
+    else if (sun.shadow.radius > 10) sun.shadow.radius = 2.4;
+    else if (ql < QL.length - 1) {
+      ql++;
       targets();
     } else if (aoOn) aoOn = false;
-    else if (shEvery < 2) shEvery = 2;
-    else if (a > 0.027 && sun.shadow.mapSize.x > 1024) {
-      sun.shadow.mapSize.set(1024, 1024);
-      sun.shadow.map?.dispose();
-      sun.shadow.map = null;
-    } else if (a > 0.03 && airF > 0.4) airF = 0.35;
+    else if (grassF > 0.4) {
+      grassF = 0.35;
+      nsD = true;
+    } else if (shEvery < 2) shEvery = 2;
+    else if (a > 0.025 && U.uQ.value > 0) U.uQ.value = 0;
+    else if (a > 0.027 && sun.shadow.mapSize.x > 1024) shadowSize(1024);
+    else if (a > 0.03 && airF > 0.4) airF = 0.35;
     else if (a > 0.034 && bloom) bloom = false;
     else if (a > 0.034 && sun.castShadow) sun.castShadow = false;
-  } else if (a < 0.0175 && ++good > 8 && n > tryAt && (ql > 0 || !aoOn)) {
+  } else if (a < 0.0175 && ++good > 8 && n > tryAt) {
+    // room to spare: one step up, as far as this device should go by itself
+    const p = PICS[autoPic()];
     good = 0;
     tryAt = n + 20000;
-    if (ql > 1 || (ql && aoOn)) {
+    if (p.q > U.uQ.value) U.uQ.value = p.q;
+    else if (QL[ql] < 1 && ql > 0) {
       ql--;
       targets();
-    } else aoOn = true;
+    } else if (p.ao && !aoOn) aoOn = true;
+    else if (p.soft > sun.shadow.radius) sun.shadow.radius = p.soft;
+    else if (p.mir && !mirror) mirror = true;
+    else if (ql > 0) {
+      ql--;
+      targets();
+    }
   }
 }
 const fonts = Promise.race([document.fonts.load('900 60px "Big Shoulders Display"'), new Promise(r => setTimeout(r, 1500))]).catch(
@@ -319,6 +334,7 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     CALL,
     OD,
     gain1,
+    unstuckTick,
     FA,
     fair,
     handful,

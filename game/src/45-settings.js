@@ -1,41 +1,51 @@
 /* ================= Settings: sound and picture, kept on this device ================= */
-const PIC0 = { map: sun.shadow.mapSize.x, ao: aoOn, ql };
+const PIC0 = { ql },
+  WEAK = (() => {
+    // the name of the graphics card says a lot about what it can do
+    const g = ren.getContext(),
+      x = g.getExtension('WEBGL_debug_renderer_info'),
+      n = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : '';
+    return /swiftshader|llvmpipe|basic render|intel.{0,20}(hd|uhd) graphics|mali-[4t]|adreno \(tm\) [2-5]/i.test(n);
+  })();
 function shadowSize(n) {
   if (sun.shadow.mapSize.x === n) return;
   sun.shadow.mapSize.set(n, n);
   sun.shadow.map?.dispose();
   sun.shadow.map = null;
 }
-/* low is for old phones and laptops, high is for a good graphics card. Auto looks at how fast the pictures come */
+/* What each step means:
+          picture size    shadows              shade in corners   glow   mirrors in water   rooms behind windows   grass
+   Low    0.7             1024, every 3rd      no                 no     no                 no                     a third
+   Medium 1               1024, soft           no                 yes    no                 yes                    two thirds
+   High   up to the screen 2048, by distance   yes                yes    yes                yes                    all
+   Ultra  above the screen 4096, by distance   stronger           more   yes                yes                    all */
+const PICS = {
+  low: { px: 0.7, map: 1024, soft: 2.4, every: 3, ao: false, glow: false, mir: false, q: 0, air: 0.35, grass: 0.35, more: 1, ed: 0 },
+  medium: { px: 1, map: 1024, soft: 2.4, every: 1, ao: false, glow: true, mir: false, q: 1, air: 0.7, grass: 0.65, more: 1, ed: 2 },
+  high: { px: 9, map: 2048, soft: 12.4, every: 1, ao: true, glow: true, mir: true, q: 2, air: 1, grass: 1, more: 1, ed: 4 },
+  ultra: { px: 9, map: 4096, soft: 12.4, every: 1, ao: true, glow: true, mir: true, q: 2, air: 1, grass: 1, more: 1.3, ed: 4 },
+};
+/* Auto starts in the middle on phones and simple graphics cards, and high on everything else. Then it watches the speed */
+const autoPic = () => (touch || WEAK ? 'medium' : 'high');
 function setPicture() {
-  const q = SET.q,
-    at = v => {
-      const i = QL.findIndex(x => x <= v);
-      return i < 0 ? QL.length - 1 : i;
-    };
-  if (q === 'low') {
-    ql = at(0.7);
-    aoOn = bloom = false;
-    shEvery = 2;
-    airF = 0.35;
-    shadowSize(1024);
-  } else if (q === 'medium') {
-    ql = at(1);
-    aoOn = false;
-    bloom = true;
-    shEvery = 1;
-    airF = 0.7;
-    shadowSize(1024);
-  } else {
-    ql = q === 'high' ? 0 : PIC0.ql;
-    aoOn = q === 'high' || PIC0.ao;
-    bloom = true;
-    shEvery = 1;
-    airF = 1;
-    shadowSize(PIC0.map);
-  }
+  const auto = SET.q === 'auto',
+    p = PICS[auto ? autoPic() : SET.q],
+    i = QL.findIndex(x => x <= p.px);
+  ql = auto ? Math.max(i, PIC0.ql) : i < 0 ? QL.length - 1 : i;
+  aoOn = p.ao;
+  bloom = p.glow;
+  mirror = p.mir;
+  shEvery = p.every;
+  airF = p.air;
+  grassF = p.grass;
+  more = touch ? 1 : p.more;
+  edges = touch ? Math.min(2, p.ed) : p.ed;
+  U.uQ.value = p.q;
+  sun.shadow.radius = p.soft;
+  shadowSize(p.map);
   sun.castShadow = true;
   slow = cnt = good = 0;
+  nsD = true; // the grass is counted anew
   targets();
 }
 function settingsSheet() {
@@ -71,6 +81,7 @@ function settingsSheet() {
         ['low', 'Low'],
         ['medium', 'Medium'],
         ['high', 'High'],
+        ['ultra', 'Ultra'],
       ].map(([k, n]) =>
         btn(
           n,
@@ -88,9 +99,10 @@ function settingsSheet() {
     fineP(
       {
         auto: 'Auto keeps the game fluid. It lowers the detail when your device is busy.',
-        low: 'Less detail, and the least work for your device.',
+        low: 'Simple shadows and no effects. For old phones and laptops.',
         medium: 'A sharp picture without the most expensive effects.',
-        high: 'All effects, all the time. It needs a good graphics card.',
+        high: 'Soft shadows, shade in every corner, and water that mirrors the city.',
+        ultra: 'The sharpest shadows and the smoothest edges. It needs a strong graphics card.',
       }[SET.q],
     ),
     fineP('These settings stay on this device.'),
