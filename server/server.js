@@ -92,26 +92,29 @@ function flush() {
 }
 setInterval(flush, 4000).unref();
 
-/* one copy a day, the last seven are kept */
+/* one copy a day, the last seven are kept, and one at every start, the last ten */
 const BACKUPS = path.join(DATA, 'backups');
-function backup() {
+function backup(kind = 'world', keep = 7) {
   if (!fs.existsSync(FILE)) return;
-  const to = path.join(BACKUPS, `world-${new Date().toISOString().slice(0, 10)}.json`);
+  const at = new Date().toISOString().replaceAll(':', '-'),
+    to = path.join(BACKUPS, `${kind}-${at.slice(0, kind === 'world' ? 10 : 19)}.json`);
   if (fs.existsSync(to)) return;
   try {
     fs.mkdirSync(BACKUPS, { recursive: true });
     fs.copyFileSync(FILE, to);
     fs.readdirSync(BACKUPS)
-      .filter(f => /^world-[\d-]+\.json$/.test(f))
+      .filter(f => f.startsWith(kind + '-') && f.endsWith('.json'))
       .sort()
-      .slice(0, -7)
+      .slice(0, -keep)
       .forEach(f => fs.rmSync(path.join(BACKUPS, f)));
   } catch (e) {
     console.error('Could not make a backup:', e.message);
   }
 }
+backup('start', 10);
 backup();
 setInterval(backup, 3_600_000).unref();
+console.log(`${Object.keys(world.players).length} cities on the chain`);
 
 /* ---------- Solana Classic is the clock of this world ---------- */
 const classic =

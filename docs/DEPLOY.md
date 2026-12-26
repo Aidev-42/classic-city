@@ -40,7 +40,7 @@ In your fork open **Settings, Pages** and choose **GitHub Actions** as the sourc
 
 - `https://your-domain/health` must answer `"ok":true`.
 - Restart once and check that your city is still there. A line in the log warns you if no permanent disk is found.
-- Backups of the last seven days are in `backups` inside the data folder. They are on the same disk, so copy them elsewhere from time to time.
+- Backups of the last seven days and of the last ten starts are in `backups` inside the data folder. They are on the same disk, so copy them elsewhere from time to time.
 
 ## Settings
 
