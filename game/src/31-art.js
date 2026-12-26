@@ -75,7 +75,7 @@ function trapped(x0, z0) {
 let tryT = 0;
 /* somebody who walks around in such a place is lifted to the closest free ground */
 function rescue(dt, m) {
-  if (m < 0.2 || fly() || RC.on) return;
+  if (m < 0.2 || fly() || RC.on || height(P.p.x, P.p.z) < -0.75) return;
   if ((tryT += dt) < 2) return;
   tryT = 0;
   if (!trapped(P.p.x, P.p.z)) return;
@@ -144,26 +144,23 @@ function step(dt) {
     sp = (R ? R.sp : 9.6) * (rd ? 1.3 : 1) * (boost > 0 ? 1.7 : 1) * (coffee > 0 && !R ? 1.3 : 1),
     ac2 = R ? 4.2 : 13;
   if (R && !fly() && P.stun <= 0) drive(dt, wx, wz, m, sp);
-  else if (P.dash > 0) {
-    P.dash -= dt;
-    P.v.set(Math.sin(P.dir) * 27, 0, Math.cos(P.dir) * 27);
-  } else if (P.stun <= 0) {
+  else if (!R && P.stun <= 0) walk(dt, wx, wz, m, sp);
+  else if (P.stun <= 0) {
     P.v.x += (wx * sp - P.v.x) * Math.min(1, dt * ac2);
     P.v.z += (wz * sp - P.v.z) * Math.min(1, dt * ac2);
     if (m > 0.1) {
-      const a = Math.atan2(wx, wz);
-      let d = ((a - P.dir + 9.4248) % 6.2832) - 3.1416;
-      P.dir += d * Math.min(1, dt * (R ? 7 : 15));
-      P.lean = d;
+      P.lean = wrapA(Math.atan2(wx, wz) - P.dir);
+      P.dir += P.lean * Math.min(1, dt * 7);
     } else P.lean = 0;
   } else P.v.multiplyScalar(1 - dt * 4);
+  const okGo = (...q) => canGo(...q) || canSwim(...q);
   let nx = P.p.x + P.v.x * dt,
     nz = P.p.z + P.v.z * dt;
-  if (!canGo(nx, P.p.z, P.p.x, P.p.z)) {
+  if (!okGo(nx, P.p.z, P.p.x, P.p.z)) {
     nx = P.p.x;
     P.v.x *= 0.5;
   }
-  if (!canGo(nx, nz, P.p.x, P.p.z)) {
+  if (!okGo(nx, nz, P.p.x, P.p.z)) {
     nz = P.p.z;
     P.v.z *= 0.5;
   }
@@ -206,7 +203,9 @@ function step(dt) {
   P.p.x = nx;
   P.p.z = nz;
   const gy = fly() ? Math.max(0, height(nx, nz)) + RIDE.ship.fly : Math.max(hover() ? -0.7 : -9, ground(nx, nz));
+  actTick(dt);
   if (R && !fly() && !hover()) heave(dt, gy);
+  else if (!R) climb(dt, gy);
   else {
     P.vy = P.air = 0;
     P.p.y += (gy - P.p.y) * Math.min(1, dt * (fly() ? 3 : 14));
@@ -216,13 +215,13 @@ function step(dt) {
   drawFalling(dt);
   P.ph += Math.hypot(P.v.x, P.v.z) * dt;
   if (inside(nx, nz)) safe.set(nx, 0, nz);
-  else if (!fly() && !hover()) {
+  else if (R && !fly() && !hover()) {
     P.p.copy(safe);
     P.v.set(0, 0, 0);
-    say('Splash!', 'You swam back to shore.', 2);
+    say('Splash!', 'The water carried you back to the shore.', 2);
   }
   hitT -= dt;
-  if (hitT <= 0 && !RC.on && !fly() && P.dash <= 0) {
+  if (hitT <= 0 && !RC.on && !fly() && P.roll < 0 && !P.hold) {
     const tr = G.ride === 'truck',
       n = near(P.p.x, P.p.z, tr ? 4.6 : G.ride ? 2.7 : 2.5, n => alive(n, 0));
     if (n) {
@@ -232,7 +231,11 @@ function step(dt) {
         hitT = 0.5;
       } else {
         hitT = tr ? 0.14 : 0.32;
-        P.swing = 0.28;
+        if (!R) {
+          P.act = 'chop';
+          P.aT = 0;
+          P.tn = [Math.atan2(n.x - P.p.x, n.z - P.p.z), k === 'wood' ? (G.tools.axe ? 'axe' : '') : G.tools.pick ? 'pick' : ''];
+        }
         n.hp[0]--;
         n.t[0] = 0.1;
         gain1(k, (k === 'wood' && G.tools.axe) || (k === 'stone' && G.tools.pick) ? 2 : 1);
@@ -264,7 +267,6 @@ function step(dt) {
     }
     if (!live) hot1.delete(n);
   }
-  P.swing = (P.swing || 0) - dt;
   const pull = has('launch') ? 6 : 3;
   for (let i = coins.length - 1; i >= 0; i--) {
     const c = coins[i],

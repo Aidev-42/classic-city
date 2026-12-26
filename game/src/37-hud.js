@@ -63,7 +63,7 @@ function hud(dt) {
     $('hB').hidden = h;
     // a new player sees the goal and nothing else until the first house stands
     $('hud').classList.toggle('new', G.step < 3 && G.b.length < 2);
-    $('talk').hidden = !N.room || !!place1 || (W < 821 && !N.peers.length);
+    $('talk').hidden = !N.room || !!place1 || (W < 821 && (!N.peers.length || !!wb.id));
     $('like').hidden = !guest || !window.__server || !N.ready || !!IN;
     if (guest) {
       const n = likesOf(N.all.get(guest.id)),
@@ -88,6 +88,7 @@ function hud(dt) {
     put($('poH'), w2h(ph).slice(0, 14));
     $('poR').style.background = `conic-gradient(var(--ok) ${phase() * 360}deg,#29463a 0)`;
   }
+  put($('dash').firstChild, G.ride ? 'Boost' : swims() ? 'Swim' : P.air > 0.12 ? 'Roll' : 'Jump');
   const small = g.small;
   mark.visible = !!g.at && !small;
   if (mark.visible) {

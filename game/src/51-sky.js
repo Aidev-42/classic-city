@@ -16,7 +16,7 @@ function aim(dt) {
   }
   if (chase) camA += wrapA(P.dir + Math.PI * 0.75 - camA) * (1 - Math.exp(-dt * (RC.cd > 0 ? 9 : 2.6)));
   const e = place1 || dressing || !play || PHOTO.on === 1 ? (PHOTO.on ? PHOTO.e : 0.79) : chase ? 0.36 : 0.79 - 0.6 * ss(0.95, 0.34, zoomU);
-  camE += (e - camE) * Math.min(1, dt * 4);
+  camE += ((play && !PHOTO.on && !IN && swims() ? Math.max(e, 0.68) : e) - camE) * Math.min(1, dt * 4);
   const c = Math.cos(camE);
   CD.set(Math.sin(aimF()) * c, Math.sin(camE), Math.cos(aimF()) * c);
 }

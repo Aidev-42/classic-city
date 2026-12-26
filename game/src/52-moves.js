@@ -1,0 +1,569 @@
+/* ================= What you can do on foot: jump, roll, swim, carry, throw, kick, dance ================= */
+Object.assign(P, {
+  gy: 0,
+  land: 0,
+  roll: -1,
+  mom: 0,
+  stag: 0,
+  act: '',
+  aT: 0,
+  an: 0,
+  hold: null,
+  tw: null,
+  late: 0,
+  look: 0,
+  tn: 0,
+  wade: 0,
+  vh: 0,
+  fall: 0,
+});
+const JUMP = 8.3,
+  ROLL = 0.46,
+  SWIMY = -1.95; // how deep your feet hang while you swim
+/* ---------- sounds of the body: short noise through a filter ---------- */
+let noiseB = null;
+function rustle(f, v, d = 0.09, q = 0.8) {
+  if (!sound || !ac || !gain || v < 0.002) return;
+  if (!noiseB) {
+    noiseB = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const a = noiseB.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+  }
+  const s = ac.createBufferSource(),
+    b = ac.createBiquadFilter(),
+    g = ac.createGain();
+  s.buffer = noiseB;
+  b.type = 'bandpass';
+  b.frequency.value = f;
+  b.Q.value = q;
+  g.gain.setValueAtTime(v, now());
+  g.gain.exponentialRampToValueAtTime(0.0001, now() + d);
+  s.connect(b).connect(g).connect(gain);
+  s.start(now(), Math.random() * 0.8, d + 0.02);
+}
+
+/* ---------- rings on the water ---------- */
+const RGN = 48,
+  rings = [],
+  ringI = new T.InstancedMesh(
+    new T.RingGeometry(0.86, 1, 44).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false }),
+    RGN,
+  );
+ringI.frustumCulled = false;
+ringI.renderOrder = 3;
+ringI.count = 0;
+for (let i = 0; i < RGN; i++) ringI.setColorAt(i, col.set('#000'));
+scene.add(ringI);
+let ringN = 0;
+const ripple = (x, z, r = 1.6, a = 1, y = -0.975) => {
+  rings[ringN++ % RGN] = { x, y, z, r, a, l: 1 };
+};
+function drawRings(dt) {
+  let n = 0;
+  for (const o of rings) {
+    if (!o || o.l <= 0) continue;
+    o.l -= dt / (0.7 + o.r * 0.35);
+    if (o.l <= 0) continue;
+    const s = o.r * (1 - o.l * o.l * 0.88),
+      c = o.l * o.a * 0.2 * (1 - 0.65 * mix);
+    M.compose(A.set(o.x, o.y, o.z), Q.identity(), V(s, 1, s));
+    ringI.setMatrixAt(n, M);
+    ringI.setColorAt(n++, col.setRGB(c * 0.85, c, c * 1.05));
+  }
+  ringI.count = n;
+  if (n) ringI.instanceMatrix.needsUpdate = ringI.instanceColor.needsUpdate = true;
+}
+/* ---------- a soft shadow right under everybody: it tells how high you are when you jump ---------- */
+const BLN = 128,
+  blobI = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.MultiplyBlending,
+      premultipliedAlpha: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+      vertexShader:
+        'varying vec2 u;varying float k;void main(){u=uv-.5;k=length(instanceMatrix[1].xyz);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position.x,0.,position.z,1.);}',
+      fragmentShader:
+        'varying vec2 u;varying float k;void main(){float a=smoothstep(.5,.06,length(u));gl_FragColor=vec4(vec3(1.-a*a*k*.62),1.);}',
+    }),
+    BLN,
+  );
+blobI.frustumCulled = false;
+blobI.renderOrder = 1;
+blobI.count = 0;
+scene.add(blobI);
+let blobN = 0;
+const blob = (x, y, z, r, hard = 1) => {
+  if (blobN >= BLN) return;
+  const g = Math.max(ground(x, z), topAt(x, z, y)),
+    h = Math.max(0, y - g);
+  if (g < -1.02 || h > 6) return;
+  const s = r * (1 + h * 0.25);
+  M.compose(A.set(x, g + 0.035, z), Q.identity(), V(s, Math.max(0.01, hard * (1 - h / 6) ** 2), s));
+  blobI.setMatrixAt(blobN++, M);
+};
+function drawBlobs() {
+  if (play && !SIT && !G.ride) blob(P.p.x, P.p.y, P.p.z, 1.15);
+  for (const a of AV.values()) if (a.g.visible && !a.r) blob(a.p.x, a.p.y, a.p.z, 1.15);
+  for (let i = 0; i < crowdN; i++) blob(folk[i].p.x, Math.max(0, height(folk[i].p.x, folk[i].p.z)), folk[i].p.z, 1.05);
+  for (const b of bodies) if (!b.held) blob(b.p.x, b.p.y - b.K.r, b.p.z, b.K.r * (b.K.round ? 2.3 : 3.1), 0.9);
+  blobI.count = blobN;
+  blobI.instanceMatrix.needsUpdate = true;
+  blobN = 0;
+}
+/* drops thrown up by something that hits the water */
+function splash(x, z, k = 1) {
+  for (let i = 0; i < 4; i++) ripple(x + rand(-0.4, 0.4) * k, z + rand(-0.4, 0.4) * k, (1.2 + i * 0.9) * k, 1);
+  if (!calm)
+    for (let i = 0; i < 12 * k; i++) {
+      const a = rand(0, 6.28),
+        q = rand(0.4, 1.6) * k;
+      puff(
+        x + Math.cos(a) * 0.3,
+        -0.9,
+        z + Math.sin(a) * 0.3,
+        Math.cos(a) * q,
+        rand(1.6, 3.6) * Math.min(1.5, k),
+        Math.sin(a) * q,
+        0.34 * k,
+        '#e4f2f5',
+        0.6,
+        0.75,
+        -9,
+      );
+    }
+  rustle(900, Math.min(0.2, 0.13 * k), 0.4, 0.5);
+}
+
+/* ---------- footprints: they need no work once they are made, the shader lets them fade ---------- */
+const PRN = touch ? 90 : 260;
+let printN = 0;
+const prints = (() => {
+  const g = new T.InstancedBufferGeometry(),
+    p = new T.PlaneGeometry(0.38, 0.56).rotateX(-Math.PI / 2);
+  g.index = p.index;
+  g.attributes.position = p.attributes.position;
+  g.attributes.uv = p.attributes.uv;
+  const o = new T.InstancedBufferAttribute(new Float32Array(PRN * 4), 4),
+    k = new T.InstancedBufferAttribute(new Float32Array(PRN * 4), 4);
+  o.setUsage(T.DynamicDrawUsage);
+  k.setUsage(T.DynamicDrawUsage);
+  g.setAttribute('o', o);
+  g.setAttribute('k', k);
+  g.instanceCount = PRN;
+  const m = new T.Mesh(
+    g,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.MultiplyBlending,
+      premultipliedAlpha: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+      uniforms: { uT: U.uT },
+      vertexShader:
+        'attribute vec4 o,k;uniform float uT;varying vec2 u;varying float f;varying vec3 c;void main(){u=uv;float a=uT-k.w;f=k.w>0.?max(0.,1.-a/26.):0.;c=k.xyz;float s=sin(o.w),e=cos(o.w);vec3 p=position;vec3 q=vec3(o.x+p.x*e+p.z*s,o.y+.03,o.z-p.x*s+p.z*e);gl_Position=f>0.?projectionMatrix*viewMatrix*vec4(q,1.):vec4(2.,2.,2.,1.);}',
+      fragmentShader:
+        'varying vec2 u;varying float f;varying vec3 c;void main(){vec2 p=u-.5;float a=smoothstep(.5,.32,length((p-vec2(0.,-.13))*vec2(2.7,1.55))),b=smoothstep(.5,.30,length((p-vec2(0.,.27))*vec2(3.3,2.5)));gl_FragColor=vec4(mix(vec3(1.),c,max(a,b)*f),1.);}',
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 1;
+  scene.add(m);
+  return m;
+})();
+function print1(x, z, dir, s) {
+  const n = printN++ % PRN,
+    { o, k } = prints.geometry.attributes,
+    sn = F.b.n === 'Snowfield',
+    q = 1 - s;
+  o.setXYZW(n, x, ground(x, z), z, dir);
+  sn ? k.setXYZW(n, q * 0.86, q * 0.95, Math.min(1, q * 1.1), t) : k.setXYZW(n, q, q * 0.97, q * 0.92, t);
+  o.needsUpdate = k.needsUpdate = true;
+}
+const wipePrints = () => {
+  prints.geometry.attributes.k.array.fill(0);
+  prints.geometry.attributes.k.needsUpdate = true;
+  rings.length = 0;
+};
+/* one step on the ground: what it leaves behind and how it sounds */
+function footfall(x, z, dir, side, f, v, me) {
+  const px = x + Math.sin(dir) * f + Math.cos(dir) * side,
+    pz = z + Math.cos(dir) * f - Math.sin(dir) * side,
+    h = height(px, pz),
+    s = surf(px, pz),
+    n = F.b.n,
+    vol = (me ? 1 : 0.35) * Math.min(1, 0.35 + v * 0.07);
+  if (h < -0.98) {
+    ripple(px, pz, 1.1, 0.9);
+    if (v > 3) for (let i = 0; i < 3; i++) puff(px, -0.9, pz, rand(-1, 1), rand(1, 2), rand(-1, 1), 0.22, '#e4f2f5', 0.5, 0.5, -7);
+    if (me) rustle(1100, 0.05 * vol, 0.16, 0.5);
+    return;
+  }
+  const soft = s.mark
+    ? n === 'Snowfield'
+      ? 0.34
+      : h < -0.3 || n === 'Desert'
+        ? 0.3
+        : n === 'Ashland'
+          ? 0.3
+          : roadD(px, pz) < 2.6
+            ? 0.2
+            : 0.08 + U.uWt.value * 0.16
+    : 0;
+  if (soft > 0.05) print1(px, pz, dir, soft);
+  if (U.uWt.value > 0.35 && s.mark && Math.random() < 0.5) ripple(px, pz, 0.6, 0.5, Math.max(0, h) + 0.03);
+  if (s.k && v > 6.5 && U.uWt.value < 0.3)
+    puff(px, Math.max(h, -0.9) + 0.1, pz, rand(-0.5, 0.5), 0.5, rand(-0.5, 0.5), 0.42, s.k, 0.24, 0.6);
+  if (me) {
+    if (!s.k) rustle(420, 0.05 * vol, 0.05, 1.6);
+    else rustle(n === 'Snowfield' ? 2600 : soft > 0.18 ? 700 : 1500, 0.034 * vol, n === 'Snowfield' ? 0.13 : 0.08, 0.7);
+  }
+}
+
+/* ---------- getting around ---------- */
+const swims = () => !G.ride && !IN && P.p.y < SWIMY + 0.35 && height(P.p.x, P.p.z) < SWIMY + 0.2;
+/* On foot you can go into the water. Without a bridge the river is too strong to cross */
+let curT = 0;
+function canSwim(x, z, px, pz) {
+  if (G.ride || RC.on) return false;
+  const h = height(x, z);
+  if (h >= -0.75 || Math.pow(x ** 6 + z ** 6, 1 / 6) > 160) return false;
+  if (height(px, pz) > 1.2) return false; // nobody jumps off a cliff
+  if (!brOpen() && (x - riverX(z)) * (px - riverX(pz)) <= 0) {
+    if (Date.now() > curT) {
+      curT = Date.now() + 6000;
+      say('The current is too strong here', 'Build the bridge to get to the other side.', 3);
+    }
+    return false;
+  }
+  return true;
+}
+const topAt = (x, z, y) => {
+  let m = -99;
+  for (const b of bodies)
+    if (b.sleep && b.k === 'crate' && !b.held && Math.abs(b.p.x - x) < 0.62 && Math.abs(b.p.z - z) < 0.62) {
+      const q = b.p.y + 0.44;
+      if (q > m && q < y + 0.32) m = q;
+    }
+  return m;
+};
+/* one button: jump, roll out of the air, or a strong stroke in the water */
+function jump() {
+  if (P.stun > 0 || P.roll >= 0) return;
+  SIT = null;
+  gesture('');
+  if (swims()) {
+    if (P.cd > 0) return;
+    P.cd = 0.9;
+    P.v.set(Math.sin(P.dir) * 9, 0, Math.cos(P.dir) * 9);
+    return splash(P.p.x, P.p.z, 0.7);
+  }
+  if (P.air < 0.1 || P.fall < 0.1) {
+    P.vy = JUMP;
+    P.air = 0.11;
+    P.fall = 1;
+    P.p.y += 0.02;
+    rustle(500, 0.05, 0.12);
+    tone(190, 0.12, 'sine', 0.05, 0, 330);
+    const s = surf(P.p.x, P.p.z);
+    if (s.k) for (let i = 0; i < 4; i++) puff(P.p.x, P.p.y + 0.1, P.p.z, rand(-1.3, 1.3), 0.4, rand(-1.3, 1.3), 0.5, s.k, 0.28, 0.6);
+    return;
+  }
+  if (P.hold || P.cd > 0) return;
+  // in the air: dive forward
+  P.cd = 0.5;
+  P.roll = 0;
+  P.vy = Math.max(P.vy, 1.5);
+  sfx.dash();
+}
+/* walking, with weight: you gain speed over a second and lean into it */
+function walk(dt, wx, wz, m, sp) {
+  const v0 = Math.hypot(P.v.x, P.v.z),
+    sw = swims(),
+    h = height(P.p.x, P.p.z);
+  P.stag = Math.max(0, P.stag - dt);
+  if (P.roll >= 0) {
+    P.roll += dt / ROLL;
+    const q = 12.8 * (1 - 0.35 * P.roll);
+    P.v.set(Math.sin(P.dir) * q, 0, Math.cos(P.dir) * q);
+    if (P.roll >= 1) P.roll = -1;
+    P.lean = 0;
+    return;
+  }
+  if (m > 0.2 && P.act && P.act !== 'chop' && ACTS[P.act]?.[0] > 90) gesture('');
+  if ((P.act === 'grab' || P.act === 'boot') && P.air < 0.05) m *= 0.25;
+  if (P.stag > 0) m *= 0.4;
+  const along = v0 > 0.5 ? (P.v.x * wx + P.v.z * wz) / v0 : 0;
+  P.mom = m > 0.7 && along > 0.5 && !sw ? Math.min(1, P.mom + dt / 1.1) : Math.max(0, P.mom - dt * 3);
+  P.wade = Math.max(0, Math.min(1, (-0.95 - h) / 1));
+  const to = sw ? 4.7 : sp * (0.86 + 0.24 * P.mom) * (P.hold ? 0.78 : 1) * (1 - 0.45 * P.wade),
+    grip1 = P.air > 0.05 && !sw ? 2.4 : sw ? 3 : m > 0.1 ? 9 : 12;
+  P.v.x += (wx * to * Math.min(1, m * 5) - P.v.x) * Math.min(1, dt * grip1);
+  P.v.z += (wz * to * Math.min(1, m * 5) - P.v.z) * Math.min(1, dt * grip1);
+  if (sw && Math.abs(P.p.x - riverX(P.p.z)) < 9) P.v.z += dt * 1.6; // the river carries you along
+  let turn = 0;
+  if (m > 0.1) {
+    turn = wrapA(Math.atan2(wx, wz) - P.dir);
+    P.dir += turn * Math.min(1, dt * (sw ? 4 : P.air > 0.05 ? 5 : 13));
+  } else if (P.act === 'chop' && P.tn) P.dir += wrapA(P.tn[0] - P.dir) * Math.min(1, dt * 12);
+  P.lean += (turn - P.lean) * Math.min(1, dt * 12);
+  P.acc = (Math.hypot(P.v.x, P.v.z) - v0) / Math.max(dt, 1e-3);
+}
+/* up and down on foot */
+function climb(dt, g0) {
+  const h = height(P.p.x, P.p.z),
+    wet = h < SWIMY && !onBridge(P.p.x, P.p.z),
+    v = Math.hypot(P.v.x, P.v.z),
+    g = Math.max(wet ? SWIMY - (v > 0.8 ? 0 : 0.5) : g0, topAt(P.p.x, P.p.z, P.p.y));
+  P.land = 0;
+  if (Math.abs(g - P.gy) > 4) P.p.y = g; // a journey
+  if (P.air > 0 || P.gy - g > (wet ? 1.2 : 0.42)) {
+    if (!P.air) {
+      P.vy = 0;
+      P.fall = P.gy - g > 0.42 ? 0 : 1;
+      P.late = 0.1;
+    }
+    P.air += dt;
+    P.vy -= GRAV * dt;
+    P.p.y += P.vy * dt;
+    if (P.p.y <= g + (wet ? 0.7 : 0) && P.vy <= 0) {
+      if (wet || h < -1) {
+        splash(P.p.x, P.p.z, Math.min(1.8, 0.5 - P.vy * 0.12));
+        P.vy *= 0.2;
+      } else {
+        P.p.y = g;
+        P.land = -P.vy;
+        rustle(300, Math.min(0.12, -P.vy * 0.011), 0.12);
+        const s = surf(P.p.x, P.p.z);
+        if (s.k && P.vy < -5)
+          for (let i = 0; i < 6; i++) {
+            const a = i * 1.05;
+            puff(
+              P.p.x + Math.cos(a) * 0.3,
+              g + 0.1,
+              P.p.z + Math.sin(a) * 0.3,
+              Math.cos(a) * 2,
+              0.35,
+              Math.sin(a) * 2,
+              0.55,
+              s.k,
+              0.32,
+              0.65,
+            );
+          }
+      }
+      P.air = 0;
+      P.fall = 0;
+      P.vy = 0;
+    }
+  } else P.p.y += (g - P.p.y) * Math.min(1, dt * (wet ? 5 : g > P.gy + 0.3 ? 12 : 22));
+  P.gy = g;
+  if (wet && P.air === 0) {
+    P.rp = (P.rp || 0) - dt * (0.8 + v * 0.45);
+    if (P.rp <= 0) {
+      P.rp = 1;
+      ripple(P.p.x + Math.sin(P.dir) * 0.6, P.p.z + Math.cos(P.dir) * 0.6, 1.5 + v * 0.22, 0.8);
+      if (v > 2) rustle(800, 0.03, 0.25, 0.5);
+    }
+  }
+}
+
+/* ---------- gestures ---------- */
+function gesture(k, chop) {
+  if (k && (G.ride || (IN && !chop) || SIT || (swims() && k !== 'hello' && k !== 'help'))) return;
+  if (P.act === k && ACTS[k]?.[0] > 90) k = ''; // the same button ends it
+  if (!k && !P.act) return;
+  P.act = k;
+  P.aT = 0;
+  P.an = (P.an + 1) % 1000;
+  if (k && k !== 'chop') wave(true);
+}
+const actTick = dt => {
+  if (!P.act) return;
+  P.aT += dt;
+  if (P.aT > ACTS[P.act][0]) P.act = '';
+};
+
+/* ---------- carry, throw and kick ---------- */
+const nearB = (r, f) => {
+  let m = null,
+    q = r;
+  for (const b of bodies) {
+    if (b.held || !f(b)) continue;
+    const d = Math.hypot(b.p.x - P.p.x, b.p.z - P.p.z);
+    if (d < q && Math.abs(b.p.y - P.p.y - 0.4) < 1.3) ((q = d), (m = b));
+  }
+  // out of a pile, the one on top comes first
+  if (m && !m.K.round)
+    for (const b of bodies)
+      if (!b.held && f(b) && Math.hypot(b.p.x - m.p.x, b.p.z - m.p.z) < 0.5 && b.p.y > m.p.y && b.p.y < P.p.y + 2.1) m = b;
+  return m;
+};
+function grab(b) {
+  if (P.hold || G.ride) return;
+  P.dir = Math.atan2(b.p.x - P.p.x, b.p.z - P.p.z);
+  gesture('grab');
+  P.hold = b;
+  b.held = true;
+  b.sleep = true;
+  b.v.set(0, 0, 0);
+  bodyD = true;
+  wake(b.p.x, b.p.z, 1.4);
+  rustle(600, 0.06, 0.12);
+}
+function letGo(f = 0) {
+  const b = P.hold;
+  if (!b) return;
+  P.hold = null;
+  b.held = false;
+  b.sleep = false;
+  b.still = 0;
+  const s = Math.sin(P.dir),
+    c = Math.cos(P.dir);
+  b.p.set(P.p.x + s * 0.95, P.p.y + (f ? 1.75 : 0.9), P.p.z + c * 0.95);
+  b.q.setFromEuler(E.set(0, P.dir, 0));
+  b.v.set(P.v.x + s * f, f ? 3.6 + f * 0.16 : 0, P.v.z + c * f);
+  if (f) b.w.set(c * 5, rand(-1, 1), -s * 5);
+  b.mine = t;
+  bodyD = true;
+  if (!f) return;
+  gesture('toss');
+  sfx.dash();
+  P.tn2 = (P.tn2 || 0) + 1;
+  P.tw = [P.tn2, b.k, ...[b.p.x, b.p.y, b.p.z, b.v.x, b.v.y, b.v.z].map(v => +v.toFixed(2))];
+  wave(true);
+}
+function shoot(b) {
+  const a = Math.atan2(b.p.x - P.p.x, b.p.z - P.p.z);
+  P.dir += wrapA(a - P.dir) * 0.6;
+  gesture('boot');
+  const f = 13 + Math.hypot(P.v.x, P.v.z) * 0.6;
+  setTimeout(() => {
+    if (!bodies.includes(b) || Math.hypot(b.p.x - P.p.x, b.p.z - P.p.z) > 2.6) return;
+    kick(b, Math.sin(P.dir), 0.42, Math.cos(P.dir), f);
+    tone(150, 0.12, 'sine', 0.16, 0, 70);
+    rustle(400, 0.09, 0.08);
+    if (b.shared) {
+      BALL.n++;
+      BALL.by = 1;
+      wave(true);
+    }
+  }, 170);
+}
+/* what others throw flies through your world too, and is gone after a while */
+function thrown(a, d) {
+  if (a.tw === undefined) return void (a.tw = Array.isArray(d) ? num(d[0], 0, 1e6) : 0); // what flew before you came is over
+  if (!Array.isArray(d) || d.length !== 8 || !Object.hasOwn(KINDS, d[1]) || d[1] === 'chip') return;
+  const n = num(d[0], 0, 1e6);
+  if (a.tw === n) return;
+  a.tw = n;
+  const K1 = d[1];
+  if (bodies.filter(b => b.k === K1).length >= KINDS[K1].n) return;
+  const b = body(K1, num(d[2], -HALF, HALF), num(d[4], -HALF, HALF), num(d[3], -3, 40), { life: 9 });
+  b.sleep = false;
+  b.v.set(num(d[5], -25, 25), num(d[6], -25, 25), num(d[7], -25, 25));
+  b.w.set(rand(-4, 4), rand(-2, 2), rand(-4, 4));
+}
+/* something heavy hits you: you lose your balance for a moment, nothing else */
+function struck(b, v) {
+  if (v < 5.5 || P.stag > 0 || G.ride || t - (b.mine ?? -9) < 0.6 || P.roll >= 0) return;
+  P.stag = Math.min(0.7, 0.2 + v * 0.03 * b.K.m);
+  if (P.hold) letGo();
+  tone(140, 0.12, 'square', 0.06, 0, 60);
+}
+/* how you look right now */
+const HS = {};
+function drawHero(dt) {
+  const R = G.ride,
+    v = Math.hypot(P.v.x, P.v.z),
+    sw = swims(),
+    seat = seatOf(R);
+  HS.v = v;
+  HS.seat = seat && seat[2] ? 1 : SIT ? 2 : 0;
+  HS.turn = P.turn;
+  HS.air = !R && P.air > 0.03 && !sw ? P.vy : undefined;
+  HS.land = R ? 0 : P.land;
+  P.land = 0;
+  HS.swim = sw;
+  HS.lean = P.lean;
+  HS.acc = Math.max(-14, Math.min(14, P.acc || 0));
+  HS.roll = P.roll >= 0 && !R ? P.roll : undefined;
+  HS.hold = !!P.hold;
+  HS.stag = P.stag;
+  HS.act = SK?.fish ? 'fish' : P.act;
+  HS.T = SK?.fish ? 1 : P.aT;
+  HS.x = P.p.x;
+  HS.y = P.p.y;
+  HS.z = P.p.z;
+  HS.dir = P.dir;
+  HS.gr = P.air > 0 ? undefined : footG;
+  HS.look = undefined;
+  if (v < 1.5 && !R) {
+    // the eyes go to whoever or whatever is close
+    let q = null,
+      m = 6;
+    for (const a of AV.values()) {
+      const d = Math.hypot(a.p.x - P.p.x, a.p.z - P.p.z);
+      if (d < m) ((m = d), (q = a.p));
+    }
+    if (!q && bodies[0]?.K.round && Math.hypot(bodies[0].p.x - P.p.x, bodies[0].p.z - P.p.z) < 5) q = bodies[0].p;
+    if (q) {
+      const w = wrapA(Math.atan2(q.x - P.p.x, q.z - P.p.z) - P.dir);
+      if (Math.abs(w) < 1.7) HS.look = Math.max(-1.15, Math.min(1.15, w));
+    }
+  }
+  HS.step = meStep;
+  hand(hero, SK?.fish ? 'rod' : P.act === 'chop' && P.tn ? P.tn[1] : '');
+  carry(hero, P.hold ? P.hold.k : '');
+  rig(hero, HS, dt);
+}
+const footG = (x, z) => Math.max(ground(x, z), topAt(x, z, P.p.y)),
+  meStep = (i, f) => footfall(P.p.x, P.p.z, P.dir, i ? 0.09 : -0.09, f, HS.v, true);
+/* the others: what they do comes with their place, how they do it is worked out here */
+function peerRig(a, d, v, seat, rd, u, dt) {
+  const s = (a.s ??= {
+      step: (i, f) => Math.hypot(a.p.x - P.p.x, a.p.z - P.p.z) < 30 && footfall(a.p.x, a.p.z, a.dir, i ? 0.09 : -0.09, f, s.v, false),
+    }),
+    g = ground(a.p.x, a.p.z),
+    vy = (a.p.y - (a.y0 ?? a.p.y)) / Math.max(dt, 0.004);
+  a.y0 = a.p.y;
+  a.vy = (a.vy || 0) + (vy - (a.vy || 0)) * Math.min(1, dt * 14);
+  s.v = v;
+  s.seat = seat && seat[2] ? 1 : 0;
+  s.turn = Math.max(-1, Math.min(1, u * 3));
+  s.lean = u;
+  s.swim = !rd && a.p.y < SWIMY + 0.35 && height(a.p.x, a.p.z) < SWIMY + 0.2;
+  const up = !rd && !s.swim && a.p.y > g + 0.3 && Math.abs(a.vy) > 0.8;
+  s.land = !up && s.air !== undefined && s.air < -2 ? -s.air : 0;
+  s.air = up ? a.vy : undefined;
+  if (d.q && !a.rolls) a.roll = 0;
+  a.rolls = !!d.q;
+  if (a.roll !== undefined && (a.roll += dt / ROLL) >= 1) a.roll = undefined;
+  s.roll = rd ? undefined : a.roll;
+  const k = Array.isArray(d.a) && Object.hasOwn(ACTS, d.a[1]) && !rd ? d.a[1] : '';
+  if (k !== a.act || (k && k !== 'chop' && d.a[0] !== a.an)) {
+    a.act = k;
+    a.an = k && d.a[0];
+    a.aT = 0;
+  }
+  a.aT = (a.aT || 0) + dt;
+  if (k === 'chop') a.aT %= 0.32;
+  s.act = k && a.aT < ACTS[k][0] ? k : '';
+  s.T = a.aT;
+  s.hold = Object.hasOwn(KINDS, d.h) && !rd;
+  s.x = a.p.x;
+  s.y = a.p.y;
+  s.z = a.p.z;
+  s.dir = a.dir;
+  hand(a.g, k === 'chop' && (d.a[2] === 'axe' || d.a[2] === 'pick') ? d.a[2] : '');
+  carry(a.g, s.hold ? d.h : '');
+  rig(a.g, s, dt);
+  if (s.swim && Math.random() < dt * (0.8 + v * 0.4)) ripple(a.p.x, a.p.z, 1.6 + v * 0.2, 0.8);
+}

@@ -787,6 +787,9 @@ button:focus-visible {
   display: flex;
   gap: 6px;
 }
+#tools #gB {
+  display: none;
+}
 #emo button {
   min-height: 44px;
   padding: 6px 11px;
@@ -1068,6 +1071,9 @@ input {
   }
   #emo {
     display: none;
+  }
+  #tools #gB {
+    display: block;
   }
   #log {
     bottom: auto;

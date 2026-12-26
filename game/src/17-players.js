@@ -474,6 +474,10 @@ function wave(force) {
       lv: level(),
       w: wb.id ? { e: wb.id, d: wb.my } : null,
       o: ballNow(),
+      a: P.act && P.act !== 'chop' ? [P.an, P.act] : P.act ? [0, 'chop', P.tn ? P.tn[1] : ''] : 0,
+      h: P.hold ? P.hold.k : 0,
+      tw: P.tw || 0,
+      q: P.roll >= 0 ? 1 : 0,
     },
     s = JSON.stringify(d);
   if (s === wv && !force) return;
@@ -558,12 +562,12 @@ function drawPeers(dt) {
     const seat = seatOf(rd);
     a.g.position.set(
       a.p.x + (seat ? Math.sin(a.dir) * seat[1] : 0),
-      a.p.y + (seat ? seat[0] + (rd === 'hover' ? 0.25 : 0) : Math.abs(Math.cos(a.ph * 1.5)) * Math.min(0.07, sp * 0.01)),
+      a.p.y + (seat ? seat[0] + (rd === 'hover' ? 0.25 : 0) : 0),
       a.p.z + (seat ? Math.cos(a.dir) * seat[1] : 0),
     );
-    a.g.rotation.y = a.dir;
-    pose(a.g, a.ph * 1.5, Math.min(1, sp * 0.13), seat && seat[2]);
-    if (a.g.scarf) a.g.scarf.rotation.x = -1.15 + Math.min(1.25, sp * 0.11) + Math.sin(t * (3 + sp)) * 0.09;
+    a.g.rotation.set(0, a.dir, 0, 'YXZ');
+    thrown(a, d.tw);
+    if (a.g.visible) peerRig(a, d, sp, seat, rd, u, dt);
     if (a.v) {
       a.v[0].visible = same;
       a.v[0].position.set(a.p.x, a.p.y + (rd === 'hover' ? 0.3 : 0), a.p.z);

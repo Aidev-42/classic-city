@@ -1018,16 +1018,17 @@ function drawIn(dt) {
     lmT.needsUpdate = true;
   }
   hero.visible = true;
-  hero.position.set(q.p.x, Math.abs(Math.cos(q.ph * 2.2)) * Math.min(0.05, s * 0.012), q.p.z);
+  hero.position.set(q.p.x, 0, q.p.z);
   hero.rotation.set(0, q.dir, 0);
-  pose(hero, q.ph * 2.2, Math.min(1, s * 0.2), 0);
+  hand(hero, '');
+  carry(hero, '');
+  rig(hero, { v: s }, dt);
   for (const p of q.ppl) {
     const d = Math.hypot(q.p.x - p.x, q.p.z - p.z),
       want = d < 2.2 ? Math.atan2(q.p.x - p.x, q.p.z - p.z) : p.r,
       u = ((want - p.a.rotation.y + 9.4248 * 3) % 6.2832) - 3.1416;
     p.a.rotation.y += u * Math.min(1, dt * 4);
-    pose(p.a, t * 0.9 + p.i, 0.05, 0);
-    p.a.position.y = Math.sin(t * 1.7 + p.i) * 0.006;
+    rig(p.a, { v: 0, look: d < 4 ? Math.max(-1, Math.min(1, wrapA(Math.atan2(q.p.x - p.x, q.p.z - p.z) - p.a.rotation.y))) : undefined }, dt);
   }
   hud(dt);
 }

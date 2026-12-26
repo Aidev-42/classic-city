@@ -335,9 +335,22 @@ function avatar(look) {
           s * (1.5 - a),
         );
       }
-  b.into(hb, new T.Matrix4().makeScale(0.44, 0.44, 0.44).setPosition(0, HEADY - 1.72 * 0.44, 0.01)).into(bk, new T.Matrix4());
-  g.add(b.mesh('free'));
   limbs(g, tr, arm, sk, am);
+  const hang1 = (q, p, y, z = 0) => {
+    const m = q.mesh('free');
+    m.position.set(0, -y, -z);
+    p.add(m);
+    return m;
+  };
+  hang1(b, g.spine, SPN);
+  hang1(new Batch().into(hb, new T.Matrix4().makeScale(0.44, 0.44, 0.44).setPosition(0, HEADY - 1.72 * 0.44, 0.01)), g.head, NECK);
+  if (k) {
+    g.cape = new T.Group();
+    g.cape.position.set(0, 1.62 - SPN, -0.13);
+    g.cape.soft = k === 2 || k === 5;
+    hang1(bk, g.cape, 1.62, -0.13);
+    g.spine.add(g.cape);
+  }
   if (L[6] < 6) {
     const c = LK[6].c[L[6]],
       q = new Batch()
@@ -345,11 +358,11 @@ function avatar(look) {
         .add(new T.TorusGeometry(0.105, 0.05, 10, 22).scale(0.92, 0.86, 0.8), 0, 0, 0, c, 0, 0, Math.PI / 2)
         .add(new T.TorusGeometry(0.115, 0.04, 10, 22).scale(1, 0.94, 0.85), 0, -0.045, 0.008, c, 0, 0, Math.PI / 2 + 0.12)
         .mesh('free');
-    q.position.y = 1.695;
-    g.add(q);
+    q.position.y = 1.695 - SPN;
+    g.spine.add(q);
     const e = new Batch().of('cloth').rb(0, 0, -0.25, 0.12, 0.03, 0.52, 0.012, c).mesh('free');
-    e.position.set(0.05, 1.68, -0.07);
-    g.add(e);
+    e.position.set(0.05, 1.68 - SPN, -0.07);
+    g.spine.add(e);
     g.scarf = e;
   }
   pose(g, 0, 0, 0);

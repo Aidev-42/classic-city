@@ -32,14 +32,7 @@ const FOLK = touch ? 40 : 64,
           .add(new T.SphereGeometry(0.185, 18, 9, 0, 7, 0, 1.45).scale(0.9, 1.1, 1), 0, 2.01, -0.015, W1)
           .add(new T.SphereGeometry(0.178, 16, 8, 0, 7, 1.1, 0.9).scale(0.94, 1.05, 0.75), 0, 2.01, -0.045, W1),
       ),
-      mk(
-        new Batch()
-          .of('cloth')
-          .limb([0, 0, 0], [0, -0.46, 0.01], 0.105, 0.075, W1, 8)
-          .limb([0, -0.46, 0.01], [0, -0.88, 0], 0.074, 0.052, W1, 8)
-          .of('smooth')
-          .rb(0, -0.96, 0.055, 0.13, 0.13, 0.3, 0.05, '#2a2420'),
-      ),
+      mk(new Batch().of('cloth').limb([0, 0, 0], [0, -0.46, 0.01], 0.105, 0.075, W1, 8)),
       mk(
         new Batch()
           .of('cloth')
@@ -47,6 +40,13 @@ const FOLK = touch ? 40 : 64,
           .limb([0, -0.29, 0], [0, -0.5, 0.06], 0.054, 0.042, W1, 8)
           .of('skin')
           .ball(0, -0.57, 0.08, 0.055, '#c98f6b', 0, 0),
+      ),
+      mk(
+        new Batch()
+          .of('cloth')
+          .limb([0, 0, 0], [0, -0.42, 0], 0.074, 0.052, W1, 8)
+          .of('smooth')
+          .rb(0, -0.5, 0.055, 0.13, 0.13, 0.3, 0.05, '#2a2420'),
       ),
     ].map((g, i) => {
       const m = new T.InstancedMesh(g, folkM, FOLK * (i > 2 ? 2 : 1));
@@ -66,7 +66,8 @@ const folk = Array.from({ length: FOLK }, (_, i) => {
     folkP[k].setColorAt(i, col.set(c));
     if (!k) for (const q of [0, 1]) folkP[4].setColorAt(i * 2 + q, col);
   });
-  for (const q of [0, 1]) folkP[3].setColorAt(i * 2 + q, col.set(['#2f3a4a', '#3a352e', '#54595c', '#6b5c48', '#22272c'][i % 5]));
+  for (const q of [0, 1])
+    for (const k of [3, 5]) folkP[k].setColorAt(i * 2 + q, col.set(['#2f3a4a', '#3a352e', '#54595c', '#6b5c48', '#22272c'][i % 5]));
   return { p: V(rand(-6, 6), 0, rand(4, 8)), a: rand(0, 6), t: null, w: 0, sp: rand(1.25, 1.9), h: rand(0.93, 1.05) };
 });
 const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
@@ -94,6 +95,7 @@ const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
     scene.add(g);
     return g;
   });
+const greet = { i: -1, t: 0 };
 function draw(dt) {
   mix += (night - mix) * Math.min(1, dt * 2.5);
   U.uN.value = mix;
@@ -157,6 +159,14 @@ function draw(dt) {
     if (!calm) {
       cam.position.x += Math.sin(t * 91) * shake * 0.7;
       cam.position.y += Math.cos(t * 77) * shake * 0.7;
+    }
+  }
+  {
+    // speed opens the view a little
+    const w = 30 + (play && G.ride && !calm && !PHOTO.on ? 5 * ss(12, 28, Math.hypot(P.v.x, P.v.z)) + (boost > 0 ? 2.5 : 0) : 0);
+    if (Math.abs(w - cam.fov) > 0.02) {
+      cam.fov += (w - cam.fov) * Math.min(1, dt * 3);
+      cam.updateProjectionMatrix();
     }
   }
   overGround();
@@ -243,11 +253,7 @@ function draw(dt) {
     }
   }
   const seat = seatOf(G.ride);
-  hero.position.set(
-    P.p.x,
-    P.p.y + (seat ? seat[0] + (G.ride === 'hover' ? 0.25 : 0) : Math.abs(Math.cos(P.ph * 1.5)) * Math.min(0.07, mvg * 0.01)),
-    P.p.z,
-  );
+  hero.position.set(P.p.x, P.p.y + (seat ? seat[0] + (G.ride === 'hover' ? 0.25 : 0) : 0), P.p.z);
   if (seat) {
     hero.position.x += Math.sin(P.dir) * seat[1];
     hero.position.z += Math.cos(P.dir) * seat[1];
@@ -257,27 +263,26 @@ function draw(dt) {
     const m = veh[G.ride];
     hero.position.set(0, seat[0], seat[1]).applyQuaternion(m.quaternion).add(m.position);
     hero.quaternion.copy(m.quaternion);
-  } else
-    hero.rotation.set(
-      P.dash > 0 ? 0.5 : P.swing > 0 ? Math.sin(P.swing * 22) * 0.12 : Math.min(0.13, mvg * 0.012),
-      P.dir,
-      P.stun > 0 ? Math.sin(t * 40) * 0.3 : -(P.lean || 0) * Math.min(1, mvg / 9) * 0.12,
-      'YXZ',
-    );
-  if (P.inv > 0 && P.inv < 1.2 && P.dash <= 0 && P.stun <= 0 && !calm) hero.visible = play && G.ride !== 'truck' && Math.sin(t * 40) > -0.3;
-  pose(hero, P.ph * 1.5, Math.min(1, mvg * 0.13), seat && seat[2]);
+  } else hero.rotation.set(0, P.dir, P.stun > 0 ? Math.sin(t * 40) * 0.3 : 0, 'YXZ');
   if (SIT) {
     hero.position.set(SIT[0], height(SIT[0], SIT[1]) - 0.44, SIT[1]);
     hero.rotation.set(0, SIT[2], 0);
-    pose(hero, 0, 0, 1);
-    hero.arms.forEach(a => {
-      a.rotation.x = -0.5;
-      a.elbow.rotation.x = -0.7;
-    });
   }
-  if (P.swing > 0 && hero.arms) hero.arms[1].rotation.x = -1.6 + Math.sin(P.swing * 22) * 0.9;
-  if (hero.scarf) hero.scarf.rotation.x = -1.15 + Math.min(1.25, mvg * 0.11) + Math.sin(t * (3 + mvg)) * 0.09;
+  drawHero(dt);
   const crowd = (crowdN = play && cur.length ? Math.min(mix > 0.6 ? FOLK >> 1 : FOLK, 2 + Math.floor((home() ? city : vc).pop / 2.2)) : 0);
+  // whoever is closest to you stops for a moment and says hello with a hand
+  {
+    let q = -1,
+      m = 1.9;
+    if (!G.ride && Math.hypot(P.v.x, P.v.z) < 2)
+      for (let i = 0; i < crowd; i++) {
+        const d = Math.hypot(P.p.x - folk[i].p.x, P.p.z - folk[i].p.z);
+        if (d < m && !(folk[i].met > t)) ((m = d), (q = i));
+      }
+    if (q >= 0 && q !== greet.i) Object.assign(greet, { i: q, t: t + 7 });
+    if (q < 0) greet.i = -1;
+    else if (t > greet.t) folk[q].met = t + 40;
+  }
   for (let i = 0; i < crowd; i++) {
     const f = folk[i];
     f.w -= dt;
@@ -289,10 +294,15 @@ function draw(dt) {
           : V(rand(-6, 6), 0, rand(-6, 6));
       f.w = rand(8, 18);
     }
+    // now and then somebody stops to look around, or has a word with whoever comes by
+    if ((f.st = (f.st ?? rand(2, 20)) - dt) < 0) f.st = f.go ? ((f.go = 0), rand(9, 26)) : ((f.go = 1), rand(2, 6));
+    f.k = (f.k ?? 1) + ((f.go ? 0 : 1) - (f.k ?? 1)) * Math.min(1, dt * 5);
+    const near2 = i === greet.i;
+    if (near2) ((f.go = 1), (f.st = Math.max(f.st, 0.4)));
     const dx = f.t.x - f.p.x,
       dz = f.t.z - f.p.z,
       l = Math.hypot(dx, dz) || 1,
-      v = dt * f.sp;
+      v = dt * f.sp * f.k;
     let x = f.p.x + (dx / l) * v,
       z = f.p.z + (dz / l) * v;
     const h = boxHit(x, z, 0.35);
@@ -309,24 +319,39 @@ function draw(dt) {
       mz = z - f.p.z;
     f.p.x = x;
     f.p.z = z;
-    const w = Math.atan2(mx, mz);
+    const w = near2 && f.k < 0.4 ? Math.atan2(P.p.x - x, P.p.z - z) : f.k < 0.1 ? f.a : Math.atan2(mx, mz);
     f.a += (((w - f.a + 9.4248 * 3) % 6.2832) - 3.1416) * Math.min(1, dt * 7);
-    const ph1 = t * f.sp * 3.1 + i,
-      y = Math.max(0, height(x, z)) + Math.abs(Math.cos(ph1)) * 0.03,
-      h1 = f.h;
+    f.ph = (f.ph ?? i * 0.37) + v / stride(f.sp)[0];
+    const h1 = f.h,
+      mid = Math.cos((f.ph - 0.3) * 12.566) * 0.014 * f.k,
+      y = Math.max(0, height(x, z)) + mid,
+      br = Math.sin(t * 1.5 + i * 1.7),
+      c1 = Math.cos(f.ph * 6.2832) * f.k;
     SF1.set(h1, h1, h1);
-    Q.setFromEuler(E.set(0, f.a, 0, 'XYZ'));
+    Q.setFromEuler(E.set((0.02 + 0.012 * br) * (1 - f.k), f.a - c1 * 0.07, 0.02 * Math.sin(t * 0.5 + i) * (1 - f.k), 'YXZ'));
     M.compose(A.set(x, y, z), Q, SF1);
     for (let k = 0; k < 3; k++) folkP[k].setMatrixAt(i, M);
     const sa = Math.sin(f.a),
       ca = Math.cos(f.a);
     for (let q = 0; q < 2; q++) {
-      const w = ph1 + q * Math.PI,
-        o = (q ? 1 : -1) * h1;
-      Q.setFromEuler(E.set(-Math.sin(w) * 0.5, f.a, 0, 'YXZ'));
-      M.compose(A.set(x + ca * o * 0.082, y + HIP * h1, z - sa * o * 0.082), Q, SF1);
+      const [hp, kn] = legOf(f.ph + q * 0.5, f.sp),
+        o = (q ? 1 : -1) * h1,
+        a1 = hp * f.k - 0.12 * (1 - f.k),
+        a2 = a1 + kn * f.k + 0.24 * (1 - f.k),
+        X = x + ca * o * 0.082,
+        Z = z - sa * o * 0.082,
+        yh = y + HIP * h1;
+      Q.setFromEuler(E.set(a1, f.a, 0, 'YXZ'));
+      M.compose(A.set(X, yh, Z), Q, SF1);
       folkP[3].setMatrixAt(i * 2 + q, M);
-      Q.setFromEuler(E.set(Math.sin(w) * 0.42, f.a, o * 0.1, 'YXZ'));
+      // the shin starts where the thigh ends
+      const kf = -Math.sin(a1) * TH * h1;
+      Q.setFromEuler(E.set(a2, f.a, 0, 'YXZ'));
+      M.compose(A.set(X + sa * kf, yh - Math.cos(a1) * TH * h1, Z + ca * kf), Q, SF1);
+      folkP[5].setMatrixAt(i * 2 + q, M);
+      const tk = near2 && f.k < 0.5 && !q ? 1 : 0;
+      f.tk = q ? f.tk : (f.tk || 0) + (tk - (f.tk || 0)) * Math.min(1, dt * 6);
+      Q.setFromEuler(E.set((q ? -1 : 1) * c1 * 0.4 - (q ? 0 : f.tk * (0.75 + 0.2 * Math.sin(t * 5))), f.a, o * 0.1, 'YXZ'));
       M.compose(A.set(x + ca * o * 0.2, y + SHO * h1, z - sa * o * 0.2), Q, SF1);
       folkP[4].setMatrixAt(i * 2 + q, M);
     }
@@ -383,9 +408,13 @@ function draw(dt) {
   if (has('launch') && play && !dressing) {
     pet.visible = !G.ride;
     pet.position.lerp(
-      A.set(P.p.x - Math.sin(P.dir) * 2.2, P.p.y + 0.5 + Math.abs(Math.sin(t * 4)) * 0.35, P.p.z - Math.cos(P.dir) * 2.2),
+      A.set(P.p.x - Math.sin(P.dir) * 2.2, pet.position.y, P.p.z - Math.cos(P.dir) * 2.2),
       Math.min(1, dt * 5),
     );
+    // it slides over the ground, floats on water and hops a little when it has to hurry
+    const h = Math.max(-1.12, ground(pet.position.x, pet.position.z)) + Math.abs(Math.sin(t * 9)) * 0.22 * ss(2, 8, Math.hypot(P.v.x, P.v.z));
+    pet.position.y += (h - pet.position.y) * Math.min(1, dt * 14);
+    pet.scale.z = 1 + 0.07 * Math.sin(t * 3.4);
     pet.rotation.y = Math.atan2(P.p.x - pet.position.x, P.p.z - pet.position.z);
   }
   for (const [r, s, k] of spin) {
@@ -443,10 +472,12 @@ function draw(dt) {
     whale.rotation.set(0, -a2 - Math.PI / 2, Math.cos(k * 18.85) * 0.5);
   }
   drawBodies();
+  drawRings(dt);
   drawSky(dt);
   drawNet(dt);
   drawPlace();
   drawPeers(dt);
+  drawBlobs();
   drawRace();
   if (!play || dressing || PHOTO.on) {
     mark.visible = arrow.visible = false;

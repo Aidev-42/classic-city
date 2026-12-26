@@ -265,7 +265,8 @@ function poiMesh(p) {
     K.slab('z', 2.02, 0, 0.1, 1.1, 2.1, 0.12, '#5b4030');
   }
   if (p.k === 'tower') {
-    for (const x of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) b.of('boards').limb([x * 1.25, -1, z * 1.25], [x, 8, z], 0.17, 0.14, '#8b6f50', 8);
+    for (const x of [-1.5, 1.5])
+      for (const z of [-1.5, 1.5]) b.of('boards').limb([x * 1.25, -1, z * 1.25], [x, 8, z], 0.17, 0.14, '#8b6f50', 8);
     for (let y = 1; y < 7; y += 2.4)
       for (const [a, c] of [
         [
@@ -544,6 +545,7 @@ function generate(i) {
         h < -0.1 ||
         h > 5 ||
         Math.hypot(x, z) < 11.5 ||
+        (HERE.k === 0 && Math.abs(x - PITCH.x) < PITCH.a + 1.4 && Math.abs(z - PITCH.z) < PITCH.b + 0.8) || // the pitch is mown
         roadD(x, z) < 2.9 ||
         D2(x, z, F.QUARRY) < 25 ||
         D2(x, z, F.SCRAP) < 30 ||
@@ -639,7 +641,8 @@ function generate(i) {
       for (let k = 0; k < 4; k++) {
         const z = (k * Math.PI) / 2;
         s.of('boards').add(new T.BoxGeometry(0.12, 4, 0.1).translate(0, 2.1, 0), 0, 0, 0, '#6e5136', 0, 0, 0, z);
-        for (let q = 0; q < 7; q++) s.add(new T.BoxGeometry(0.95, 0.05, 0.05).translate(0.42, 0.8 + q * 0.5, 0), 0, 0, 0, '#8b6f50', 0, 0, 0, z);
+        for (let q = 0; q < 7; q++)
+          s.add(new T.BoxGeometry(0.95, 0.05, 0.05).translate(0.42, 0.8 + q * 0.5, 0), 0, 0, 0, '#8b6f50', 0, 0, 0, z);
         s.of('cloth').add(new T.BoxGeometry(0.85, 3.1, 0.02).translate(0.46, 2.35, -0.03), 0, 0, 0, '#d9d0bb', 0, 0, 0, z);
       }
       const f = s.mesh(0);
@@ -655,7 +658,8 @@ function generate(i) {
     for (const s of [-1, 1]) {
       if (s < 0 && !i) continue;
       const x = s * GATE;
-      for (const z of [-5.2, 5.2]) b.of('rock').box(x, -1, z, 2.2, 4.6, 2, '#cfc8ba').of('concrete').box(x, 3.6, z, 2.5, 0.3, 2.3, '#c6c1b5');
+      for (const z of [-5.2, 5.2])
+        b.of('rock').box(x, -1, z, 2.2, 4.6, 2, '#cfc8ba').of('concrete').box(x, 3.6, z, 2.5, 0.3, 2.3, '#c6c1b5');
       link(new T.TorusGeometry(5, 0.62, 18, 64).scale(1, 1.1, 1), x, 4.6, 0, Math.PI / 2);
       link(new T.TorusGeometry(1.7, 0.4, 16, 44).scale(1, 1.45, 1), x, 11.6, 0, 0);
       link(new T.TorusGeometry(1.7, 0.4, 16, 44).scale(1, 1.35, 1), x, 15.4, 0, Math.PI / 2);

@@ -81,10 +81,29 @@ $('ch').addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') $('ch').blur();
 });
+// on a phone the gestures have a sheet of their own
+$('gB').onclick = () =>
+  sheet('Moves', [
+    para('Wave, dance, or sit down for a while. Everybody here sees it.'),
+    el(
+      'div',
+      { class: 'two' },
+      ...Object.keys(GEST)
+        .map(x => btn(x, () => (shutAll(), chat(x), gesture(GEST[x]))))
+        .concat(MOVES1.map(([x, k]) => btn(x, () => (shutAll(), gesture(k))))),
+    ),
+  ]);
 $('emo').append(
   ...EMO.map(x =>
     btn(x, e => {
       chat(x);
+      gesture(GEST[x]);
+      e.currentTarget.blur();
+    }),
+  ),
+  ...MOVES1.map(([x, k]) =>
+    btn(x, e => {
+      gesture(k);
       e.currentTarget.blur();
     }),
   ),

@@ -84,12 +84,8 @@ const thigh = (k, s = 1) =>
       .of('cloth')
       .limb([0, 0, 0], [0, -0.2, 0], 0.092 * s, 0.088 * s, k, 12)
       .limb([0, -0.2, 0], [0, -0.46, 0.01], 0.088 * s, 0.066 * s, k, 12),
-  shin = (k, sh = '#2a2420', s = 1) =>
-    new Batch()
-      .of('cloth')
-      .limb([0, 0, 0], [0, -0.42, 0], 0.074 * s, 0.052 * s, k, 10)
-      .of('smooth')
-      .rb(0, -0.5, 0.055, 0.13, 0.13, 0.3, 0.05, sh);
+  shin = (k, s = 1) => new Batch().of('cloth').limb([0, 0, 0], [0, -0.42, 0], 0.074 * s, 0.052 * s, k, 10),
+  shoe = (sh = '#2a2420') => new Batch().of('smooth').rb(0, -0.08, 0.055, 0.13, 0.13, 0.3, 0.05, sh);
 const upperArm = (k, m = 'cloth') =>
     new Batch().of(m).limb([0, 0, 0], [0, -0.14, 0], 0.074, 0.066, k, 12).limb([0, -0.14, 0], [0, -0.29, 0], 0.066, 0.05, k, 12),
   foreArm = (k, sk, m = 'cloth') =>
@@ -98,7 +94,9 @@ const upperArm = (k, m = 'cloth') =>
       .limb([0, 0, 0], [0, -0.21, 0.01], 0.055, 0.043, k, 10)
       .of('skin')
       .add(new T.SphereGeometry(0.052, 10, 7).scale(0.8, 1.25, 1), 0, -0.29, 0.015, sk);
-/* hips, knees, shoulders and elbows as four small chains */
+const SPN = HIP + 0.08, // where the back bends
+  NECK = 1.7;
+/* hips, knees, ankles, shoulders and elbows: everything hangs from the pelvis */
 function limbs(g, t, arm, sk, m) {
   const part = (b, p, x, y, z) => {
     const q = b.mesh('free');
@@ -106,34 +104,27 @@ function limbs(g, t, arm, sk, m) {
     p.add(q);
     return q;
   };
+  g.pel = new T.Group();
+  g.pel.position.y = HIP;
+  g.spine = new T.Group();
+  g.spine.position.y = SPN - HIP;
+  g.head = new T.Group();
+  g.head.position.y = NECK - SPN;
+  g.spine.add(g.head);
+  g.pel.add(g.spine);
+  g.add(g.pel);
   g.legs = [-1, 1].map(s => {
-    const l = part(thigh(t), g, s * 0.082, HIP, 0);
+    const l = part(thigh(t), g.pel, s * 0.082, 0, 0);
     l.knee = part(shin(t), l, 0, -0.46, 0.01);
+    l.foot = part(shoe(), l.knee, 0, -0.42, 0);
     return l;
   });
   g.arms = [-1, 1].map(s => {
-    const a = part(upperArm(arm, m), g, s * 0.205, SHO, 0);
-    a.rotation.z = s * 0.13;
+    const a = part(upperArm(arm, m), g.spine, s * 0.205, SHO - SPN, 0);
     a.elbow = part(foreArm(arm, sk, m), a, 0, -0.29, 0);
-    a.s = s;
     return a;
   });
   return g;
-}
-/* one step of a walk; k is how wide the stride is, sit folds the legs */
-function pose(g, ph, k, sit) {
-  for (let i = 0; i < 2; i++) {
-    const w = ph + i * Math.PI,
-      l = g.legs[i],
-      a = g.arms?.[i];
-    if (!l) continue;
-    l.rotation.x = sit ? -1.35 : -Math.sin(w) * k * 0.62;
-    if (l.knee) l.knee.rotation.x = sit ? 0.42 : Math.max(0, Math.sin(w + 1.9)) * k * 1.05 + 0.03;
-    if (a) {
-      a.rotation.x = sit ? -0.85 : Math.sin(w) * k * 0.55;
-      a.elbow.rotation.x = sit ? -0.5 : -0.16 - k * 0.42;
-    }
-  }
 }
 const folkM = solidN,
   ONE = new T.Color(1, 1, 1);
@@ -166,13 +157,17 @@ const pet = (() => {
 })();
 /* coins and confetti */
 const cg = new T.CylinderGeometry(0.3, 0.3, 0.07, 28).rotateX(Math.PI / 2),
-  coinI = new T.InstancedMesh(cg, std({ color: 0xe8b13a, metalness: 1, roughness: 0.28, emissive: 0xff9a10, emissiveIntensity: 0.35 }), 260);
+  coinI = new T.InstancedMesh(
+    cg,
+    std({ color: 0xe8b13a, metalness: 1, roughness: 0.28, emissive: 0xff9a10, emissiveIntensity: 0.35 }),
+    260,
+  );
 coinI.frustumCulled = false;
 coinI.castShadow = true;
 scene.add(coinI);
 const coins = [],
   FX = 240,
-  fxI = new T.InstancedMesh(new T.BoxGeometry(0.15, 0.15, 0.15), std({ roughness: 0.8 }), FX),
+  fxI = new T.InstancedMesh(new T.BoxGeometry(0.15, 0.035, 0.08), std({ roughness: 0.8 }), FX),
   fx = [];
 fxI.frustumCulled = false;
 scene.add(fxI);
@@ -203,13 +198,16 @@ const mark = new T.Group();
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
       uniforms: { k: { value: new T.Color(0.25, 1.5, 0.15) } },
-      vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying float y;uniform vec3 k;void main(){gl_FragColor=vec4(k*pow(max(0.,1.-y),2.6)*.32,1.);}',
+      vertexShader: 'varying float y,n;void main(){y=uv.y;n=smoothstep(9.,26.,distance((modelMatrix*vec4(0.,0.,0.,1.)).xyz,cameraPosition));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying float y,n;uniform vec3 k;void main(){gl_FragColor=vec4(k*pow(max(0.,1.-y),2.6)*.32*n,1.);}',
     }),
   );
   c.position.y = 4.6;
   mark.add(c);
-  const r = new T.Mesh(new T.RingGeometry(1.7, 2, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(0.5, 2.4, 0.3) }));
+  const r = new T.Mesh(
+    new T.RingGeometry(1.7, 2, 40).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: new T.Color(0.5, 2.4, 0.3) }),
+  );
   r.position.y = 0.16;
   mark.add(r);
   mark.fill = new T.Mesh(

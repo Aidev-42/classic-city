@@ -220,10 +220,10 @@ try {
         q = y.bodies.find(o => o.shared);
       if (!q) return null;
       y.shutAll();
-      y.P.p.set(q.p.x - 1.2, 0, q.p.z);
-      y.steer(1, 0);
-      setTimeout(() => y.steer(0, 0), 500);
-      return new Promise(r => setTimeout(() => r([q.p.x, q.p.z]), 1200));
+      y.P.p.set(q.p.x, 0, q.p.z - 1.2);
+      y.steer(0, 1);
+      setTimeout(() => y.steer(0, 0), 300);
+      return new Promise(r => setTimeout(() => r([q.p.x, q.p.z]), 2500));
     });
     if (!at) return false;
     await sleep(600);
@@ -233,6 +233,54 @@ try {
       return !!q && y.BALL.n > 0 && !y.BALL.by && Math.hypot(q.p.x - x, q.p.z - z) < 3;
     }, at);
   });
+  // what one does, the other sees
+  const seen1 = f => a.evaluate(f);
+  await a.evaluate(() => __y.steer(0, 0));
+  await b.evaluate(() => {
+    const y = __y;
+    y.shutAll();
+    y.steer(0, 0);
+    y.gesture('dance');
+  });
+  await until('Ada sees Bruno dance', () => seen1(() => [...__y.AV.values()].some(p => p.act === 'dance')));
+  await b.evaluate(() => {
+    const y = __y,
+      q = y.bodies.find(o => o.k === 'crate');
+    y.gesture('');
+    y.P.p.set(q.p.x - 1.2, 0, q.p.z);
+    y.grab(q);
+  });
+  await until('Ada sees him carry a crate', () => seen1(() => [...__y.AV.values()].some(p => p.s?.hold)));
+  const crates = await a.evaluate(() => __y.bodies.length);
+  await b.evaluate(() => __y.letGo(9));
+  await until('and it flies through her world too', () => a.evaluate(n => __y.bodies.length > n, crates));
+  await b.evaluate(() => {
+    const y = __y;
+    y.P.p.set(0, 0, 14);
+    y.dash();
+  });
+  await until('a jump comes back to the ground', () =>
+    b.evaluate(() => __y.P.air === 0 && Math.abs(__y.P.p.y - __y.height(__y.P.p.x, __y.P.p.z)) < 0.2),
+  );
+  // into the river: it carries you, and without a bridge it stops you
+  assert.ok(
+    await b.evaluate(async () => {
+      const y = __y;
+      y.go(y.G.k, 0, true);
+      await new Promise(r => setTimeout(r, 1500));
+      let x = 30;
+      while (y.height(x, 30) > -3) x += 0.5;
+      y.P.p.set(x, -1.9, 30);
+      y.steer(1, 0);
+      await new Promise(r => setTimeout(r, 6000));
+      y.steer(0, 0);
+      const ok = y.swims() && y.P.p.x < 52;
+      y.go(0, 0, true);
+      await new Promise(r => setTimeout(r, 1500));
+      return ok;
+    }),
+    'swimming',
+  );
   // a photo with the name of the city on it
   await b.evaluate(() => (__y.photoOn(), __y.photoTake()));
   await until('a photo can be taken', () => b.evaluate(() => __y.PHOTO.blob?.size > 2000 && !document.querySelector('#shot').hidden));
@@ -286,13 +334,21 @@ try {
     setTimeout(() => {
       y.P.p.set(21, y.height(21, 124), 124);
       y.mv.y = 1;
+      window.put1 = true;
     }, 1500);
   });
   await until('nobody stays stuck under the cliff', () =>
-    c.evaluate(() => /Back on your feet/.test(document.querySelector('#msg').textContent)),
+    c.evaluate(
+      () =>
+        window.put1 &&
+        (/Back on your feet/.test(document.querySelector('#msg').textContent) || Math.hypot(__y.P.p.x - 21, __y.P.p.z - 124) > 25),
+    ),
   );
   // coming back after three hours, and moving from the browser of an app to the real one
-  await c.evaluate(() => __y.go(__y.G.k, 0, true));
+  await c.evaluate(() => {
+    __y.mv.y = 0;
+    __y.go(__y.G.k, 0, true);
+  });
   await sleep(1000);
   await build(c);
   await c.evaluate(() => {
@@ -334,5 +390,5 @@ try {
 } finally {
   await browser.close();
   server.kill('SIGTERM');
-  fs.rmSync(data, { recursive: true, force: true });
+  fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

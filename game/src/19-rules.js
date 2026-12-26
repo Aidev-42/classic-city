@@ -107,16 +107,11 @@ const gain1 = (k, n) => {
   bump(k);
 };
 function dash() {
-  if (!play || paused || P.cd > 0 || P.stun > 0 || IN) return;
-  SIT = null;
-  if (G.ride) {
-    boost = 0.55;
-    P.cd = 1.3;
-  } else {
-    P.dash = 0.2;
-    P.cd = 0.65;
-    P.inv = Math.max(P.inv, 0.3);
-  }
+  if (!play || paused || P.stun > 0 || IN) return;
+  if (!G.ride) return jump();
+  if (P.cd > 0) return;
+  boost = 0.55;
+  P.cd = 1.3;
   sfx.dash();
   burst(P.p.clone().add(V(0, 0.4, 0)), 6, ['#fff', GR], 3);
 }
@@ -126,6 +121,9 @@ function ride() {
   SIT = null;
   const o = ['', ...Object.keys(RIDE).filter(k => G.tools[k])];
   if (o.length < 2) return say('No vehicle yet.', 'Craft a kart in the workshop.');
+  if (P.hold) letGo();
+  P.roll = -1;
+  P.act = '';
   if (!inside(P.p.x, P.p.z) || (fly() && height(P.p.x, P.p.z) > 8)) return say('Not here.', 'Move to flat land first.', 2);
   G.ride = o[(o.indexOf(G.ride) + 1) % o.length];
   burst(P.p.clone().add(V(0, 1, 0)), 14, ['#fff', YE], 5);

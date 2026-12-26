@@ -191,7 +191,7 @@ const wipeTracks = () => {
 
 /* ---------- small things with a body ---------- */
 const KINDS = {
-    ball: { r: 0.36, m: 0.35, e: 0.66, f: 0.5, round: 1, n: 3 },
+    ball: { r: 0.36, m: 0.35, e: 0.66, f: 0.85, round: 1, n: 3 },
     crate: { r: 0.46, m: 1, e: 0.22, f: 3.2, n: 24 },
     barrel: { r: 0.42, m: 1.1, e: 0.25, f: 1.6, n: 8 },
     cone: { r: 0.3, m: 0.3, e: 0.35, f: 2.6, n: 34 },
@@ -221,7 +221,7 @@ const KINDS = {
     ]) {
       const c = new T.CircleGeometry(0.115, 5),
         d = V(x, y, z).normalize();
-      c.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 0, 1), d)).translate(d.x * 0.352, d.y * 0.352, d.z * 0.352);
+      c.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 0, 1), d)).translate(d.x * 0.3605, d.y * 0.3605, d.z * 0.3605);
       b.add(c, 0, 0, 0, '#1b1e20');
     }
     return b;
@@ -292,6 +292,7 @@ function propsHere() {
   bodies.length = 0;
   bodyD = true;
   wipeTracks();
+  wipePrints();
   score = [0, 0];
   const r = seed(RSEED(HERE.k) + 333);
   r();
@@ -449,8 +450,9 @@ function physics(dt) {
       bodyD = true;
       continue;
     }
+    if (b.held) continue;
     // you, on foot or at the wheel
-    if (hr) {
+    if (hr && (R || b.K.round || P.p.y < b.p.y + 0.2)) {
       const dx = b.p.x - P.p.x,
         dz = b.p.z - P.p.z,
         d = Math.hypot(dx, dz) || 0.01,
@@ -461,13 +463,14 @@ function physics(dt) {
           into = (P.v.x - b.v.x) * nx + (P.v.z - b.v.z) * nz;
         b.p.x += nx * o;
         b.p.z += nz * o;
+        if (into < -5.5) struck(b, -into);
         if (into > 0.4) {
-          const dash1 = P.dash > 0 || boost > 0 ? 1.35 : 1;
+          const dash1 = P.roll >= 0 || boost > 0 ? 1.35 : 1;
           kick(b, nx, K1.round ? 0.34 : 0.22 + (R ? 0.14 : 0), nz, into * (1 + K1.e) * (R ? 1 : 0.95 / (0.55 + K1.m * 0.45)) * dash1);
           if (R) {
             P.v.multiplyScalar(1 - 0.05 * K1.m);
             P.hv += 0.25 * K1.m;
-          }
+          } else P.v.multiplyScalar(1 - 0.16 * K1.m);
           if (into > 3) {
             tone(K1.round ? 210 : 130, 0.09, K1.round ? 'sine' : 'square', Math.min(0.1, into * 0.008), 0, K1.round ? 120 : 70);
             wake(b.p.x, b.p.z, 1.3);
@@ -486,9 +489,14 @@ function physics(dt) {
     const wet = b.p.y < -0.85 && height(b.p.x, b.p.z) < -1;
     b.v.y -= GRAV * dt;
     if (wet) {
+      if (!b.wet) {
+        b.wet = 1;
+        splash(b.p.x, b.p.z, Math.min(1.4, 0.4 + K1.m * 0.4 - b.v.y * 0.05));
+      } else if (Math.random() < dt * 2) ripple(b.p.x, b.p.z, 1.2, 0.5);
       b.v.y += (GRAV + (-0.95 + K1.r * 0.4 - b.p.y) * 30) * dt;
       b.v.multiplyScalar(Math.exp(-dt * 2.4));
     }
+    if (!wet) b.wet = 0;
     b.p.addScaledVector(b.v, dt);
     // the ground, with its slope
     const g = ground(b.p.x, b.p.z) + K1.r;
@@ -568,7 +576,7 @@ function physics(dt) {
     // each other
     for (let j = 0; j < bodies.length; j++) {
       const c = bodies[j];
-      if (c === b || (!c.sleep && j < i)) continue;
+      if (c === b || c.held || (!c.sleep && j < i)) continue;
       vA.subVectors(b.p, c.p);
       const rr2 = (K1.r + c.K.r) * 0.96,
         d = vA.length() || 0.01;
@@ -626,11 +634,15 @@ function goalCheck(b) {
   )
     return;
   goalT = Date.now() + 4000;
+  b.v.multiplyScalar(0.12); // the net holds it
   score[s > 0 ? 0 : 1]++;
   burst(b.p.clone().add(V(0, 1.5, 0)), 60, [GR, YE, CY, PK, '#fff'], 10);
   sfx.build();
   say('Goal!', `${score[0]} : ${score[1]}`, 3);
-  if (BALL.by) xp(5);
+  if (BALL.by) {
+    xp(5);
+    gesture('cheer');
+  }
   const mine = BALL.by;
   setTimeout(() => {
     if (HERE.k || !bodies.includes(b)) return;
@@ -652,7 +664,7 @@ function drawBodies() {
   for (const b of bodies) {
     const m = BI[b.k],
       s = b.life && b.life < 0.5 ? b.life * 2 : 1;
-    if (m.count >= KINDS[b.k].n) continue;
+    if (b.held || m.count >= KINDS[b.k].n) continue;
     if (b.life) bodyD = true;
     M.compose(b.p, b.q, A.set(s, s, s));
     m.setMatrixAt(m.count++, M);

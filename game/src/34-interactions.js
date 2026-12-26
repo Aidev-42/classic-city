@@ -58,7 +58,13 @@ function findAct() {
     add(Math.hypot(TW.x - p.x, TW.z - p.z), 6, 'Read the tower', towerSheet, 1);
     if (window.__server) add(Math.hypot(BOARD.x - p.x, BOARD.z - p.z), 4, 'Read the board', () => social('real'), 1);
   }
+  if (P.hold) return [0, P.hold.K.round ? 'Throw the ball' : `Throw the ${P.hold.k}`, () => letGo(9.5 + Math.hypot(P.v.x, P.v.z) * 0.3)];
+  if (swims()) return null;
   if (!G.ride) {
+    const kb = nearB(1.55, b => b.K.round),
+      cb = kb ? null : nearB(1.5, b => b.k === 'crate' || b.k === 'barrel' || b.k === 'cone');
+    if (kb) add(0, 1, 'Kick the ball', () => shoot(kb), 0.9);
+    if (cb) add(0.6, 1, `Pick up the ${cb.k}`, () => grab(cb), 0.4);
     for (let i = 0; i < crowdN; i++) {
       const f = folk[i];
       add(Math.hypot(f.p.x - p.x, f.p.z - p.z), 1.9, `Talk to ${FN[i % FN.length]}`, () => talkOut(i), 1);
@@ -374,6 +380,7 @@ function spotUse(q) {
 function fish(a) {
   if (used('fish') >= 6) return say('They stopped biting', 'Come back tomorrow.', 2.4);
   P.dir = a;
+  gesture('');
   skill('Wait for the bite', 2, ok => {
     once('fish', 6);
     if (!ok) return say('It got away', 'A big one, of course.', 2);
@@ -388,8 +395,10 @@ function fish(a) {
     refresh();
     xp(4 * ok);
     tick('fish', 1);
+    gesture('cheer');
     say(ok > 1 ? 'A fat perch' : 'A small roach', `It feeds ${3 * ok} people today.${m}`, 3);
   });
+  SK.fish = true;
 }
 
 /* ---- people ---- */

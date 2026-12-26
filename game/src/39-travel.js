@@ -59,6 +59,10 @@ function go(k, side = 0, quiet = false, stay = false) {
   if (k < 0 || going) return;
   if (IN) closeRoom();
   SIT = null;
+  P.hold = null;
+  P.act = '';
+  P.roll = -1;
+  P.air = P.vy = 0;
   going = true;
   const x = P.p.x,
     z = P.p.z,
