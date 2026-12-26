@@ -66,6 +66,7 @@ function clean(id, d) {
     vo: {},
     lp: {},
     fv: {},
+    tr: {},
     dn: typeof d.dn === 'string' && nameOk(d.dn) ? d.dn : '',
     ed: null,
     co: {},
@@ -86,6 +87,7 @@ function clean(id, d) {
     const a = d.lp?.[k];
     if (Array.isArray(a)) o.lp[k] = [num(a[0], 0, 2e4), num(a[1], 0, 2e4)];
     o.fv[k] = num(d.fv?.[k], 0, 1e6);
+    if (Array.isArray(d.tr?.[k])) o.tr[k] = [0, 1, 2, 3].map(i => num(d.tr[k][i], 0, 1e9));
   }
   if (isO(d.ed) && /^[0-5]{64}$/.test(d.ed.im))
     o.ed = { t: num(d.ed.t, 0, 9e15), n: noLinks(str(d.ed.n, 20)) || 'Untitled', p: num(d.ed.p, 1, 200) | 0, im: d.ed.im };
@@ -176,6 +178,11 @@ function worldRoot() {
   return l[0];
 }
 const memo = () => `classiccity:v1:${heads().length}:${worldRoot()}`;
+/* all goods that are yours: at hand, on the way over the bridge, and lent to the market. Only the server gets to see this */
+const purse = () =>
+  Object.fromEntries(
+    Object.keys(MB).map(k => [k, +(G.res[k] + (G.lp[k]?.[1] || 0) + G.br.reduce((a, q) => a + (q.k === k ? q.n : 0), 0)).toFixed(2)]),
+  );
 const doc = () => ({
   n: G.name,
   k: G.k,
@@ -193,6 +200,9 @@ const doc = () => ({
   post: G.post,
   len: G.len,
   mk: G.mk,
+  tr: G.tr,
+  r: purse(),
+  w: G.b.filter(b => !done(b)).map(b => [b.id, b.i, b.j, b.lv]),
   rate: +rawRate().toFixed(1),
   pn: G.poh.n,
   tail: tail1(),
@@ -243,6 +253,7 @@ function rejoin() {
   // gifts and fees that others already count stay given
   for (const k in RES) {
     G.give[k] = Math.max(G.give[k] || 0, o.give[k] || 0);
+    if (o.tr[k]) G.tr[k] = o.tr[k].map((v, i) => Math.max(v, G.tr[k]?.[i] || 0));
     if (o.fv[k]) G.fv[k] = Math.max(G.fv[k] || 0, o.fv[k]);
   }
   for (const [id, g] of Object.entries(o.gift)) {
@@ -264,6 +275,7 @@ async function publish() {
       head: '',
       hs: 0,
       tail: 0,
+      r: 0,
       x: d.hs.length && G.ledger.at(-1).w === 'clock' ? 0 : d.head,
     }),
     big = Math.abs(d.hold - (publish.h || 0)) > Math.max(25, (publish.h || 0) * 0.15);

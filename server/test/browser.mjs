@@ -12,7 +12,7 @@ const PORT = 8300 + Math.floor(Math.random() * 500),
   data = fs.mkdtempSync(path.join(os.tmpdir(), 'classic-'));
 const start = () =>
   spawn(process.execPath, ['server/server.js'], {
-    env: { ...process.env, PORT, DATA_DIR: data, FOLLOW_CHAIN: '0', RAILWAY_VOLUME_MOUNT_PATH: '' },
+    env: { ...process.env, PORT, DATA_DIR: data, FOLLOW_CHAIN: '0', ANTI_CHEAT: 'off', RAILWAY_VOLUME_MOUNT_PATH: '' },
     stdio: 'inherit',
   });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -62,7 +62,8 @@ export function likesOf(world, now = Date.now()) {
   world.likes = { w, by: {}, last: first ? { w: l.w, id: first[0], n: first[1] } : null };
   return world.likes;
 }
-export function like(world, from, to, there, now = Date.now()) {
+/* net is a fingerprint of the connection. A family can vote from one, but nobody makes ten cities to vote for the eleventh */
+export function like(world, from, to, there, now = Date.now(), net = '') {
   const l = likesOf(world, now);
   if (from === to) return { err: 'This is your own city.' };
   if (!world.players[to]) return { err: 'This city is gone.' };
@@ -70,6 +71,13 @@ export function like(world, from, to, there, now = Date.now()) {
   if (!there) return { err: 'Visit the city first.' };
   const v = (l.by[to] ??= {});
   if (v[from]) return { err: 'You already voted for this city this week.' };
+  if (net) {
+    if (now - (world.players[from].born || 0) < 600_000) return { err: 'Your city is too young. You can vote after ten minutes.' };
+    if (world.books?.[to]?.net === net) return { err: 'You are on the same connection as the owner of this city.' };
+    const n = ((l.net ??= {})[to] ??= {});
+    if ((n[net] || 0) >= 3) return { err: 'Three votes for this city came from your connection already.' };
+    n[net] = (n[net] || 0) + 1;
+  }
   v[from] = 1;
   return { n: Object.keys(v).length };
 }

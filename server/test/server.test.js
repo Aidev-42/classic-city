@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { checkPlayer, checkBlocks, link, mostIncome, mostPeople } from '../rules.js';
+import { audit, openBook, received, costOf, income } from '../ledger.js';
+import { COST } from '../costs.js';
+import { costs } from '../../tools/costs.mjs';
 import { race, grid, TRACK, WAIT, week } from '../race.js';
 import { credit, like, likes, orderMsg, orderOf, visited, whileAway, DAY } from '../together.js';
 import { watch, page, badge } from '../watch.js';
@@ -476,4 +479,136 @@ test('people, buildings and the supply have to add up', () => {
   assert.match(checkPlayer('a', { ...p(3), b, hold: 1500 }, all, NOW + 5000), /not that much SOLC/);
   const many = Array.from({ length: 60 }, (_, i) => ['tower', i % 20, (i / 20) | 0, 4]);
   assert.match(checkPlayer('a', { ...p(3), b: many }, all, NOW + 5000), /buildings do not fit/);
+});
+
+/* ---------- the server's own books ---------- */
+const MIN = 60_000,
+  T0 = 1_800_000_000_000,
+  city = (o = {}) => ({
+    b: [['house', 1, 2, 1]],
+    hold: 50,
+    give: {},
+    gift: {},
+    lp: {},
+    tt: {},
+    mk: {},
+    tr: {},
+    r: {},
+    w: [],
+    at: T0,
+    born: 1,
+    ...o,
+  });
+function books(o, res) {
+  const all = { a: city(o) },
+    book = {};
+  openBook(book, all.a, res);
+  book.at = T0;
+  for (const k in book.x) book.x[k] = 0; // no room for small things, so the sums are exact
+  return { all, book };
+}
+const step = (q, d, min = 1, act = 0) => {
+  q.book.act = act * 60;
+  const n = { ...q.all.a, ...d },
+    r = audit('a', n, q.all, T0 + min * MIN, q.book, T0, mostPeople);
+  if (!r.err) q.all.a = { ...n, hold: r.hold, at: T0 + min * MIN };
+  return r;
+};
+test('the server knows the prices of the game', () => {
+  assert.equal(fs.readFileSync(new URL('../costs.js', import.meta.url), 'utf8'), costs(), 'run: node tools/costs.mjs');
+  assert.deepEqual(costOf('house', 0, 2, false), { wood: 25, stone: 10, solc: 20 });
+});
+test('nobody builds with goods that were never gathered', () => {
+  const d = {
+    b: [
+      ['house', 1, 2, 1],
+      ['house', 2, 2, 1],
+    ],
+  };
+  assert.equal(step(books({}, { wood: 3, stone: 9 }), d).err, 'that wood was never gathered');
+  assert.equal(step(books({}, { wood: 10, stone: 4 }), d).err, '');
+  assert.equal(step(books({}, {}), d, 1, 1).err, '', 'a minute of gathering is enough');
+  assert.equal(step(books({}, {}), { w: [['house', 2, 2, 1]] }).err, 'that wood was never gathered', 'a building site costs the same');
+});
+test('a building is paid once: as a site, not again when it stands', () => {
+  const q = books({}, { wood: 10, stone: 4 }),
+    w = [['house', 2, 2, 1]];
+  assert.equal(step(q, { w }).err, '');
+  q.book.w = w;
+  assert.equal(
+    step(
+      q,
+      {
+        w: [],
+        b: [
+          ['house', 1, 2, 1],
+          ['house', 2, 2, 1],
+        ],
+      },
+      2,
+    ).err,
+    '',
+  );
+});
+test('standing still gathers nothing', () => {
+  const q = books({}, {}),
+    r = step(q, { r: { wood: 500 } }, 60);
+  assert.ok(r.short.wood > 480 && q.book.a.wood < 20, 'only what neighbours may have given');
+});
+test('money that nobody can explain does not count', () => {
+  const q = books(),
+    r = step(q, { hold: 100_000 });
+  assert.ok(r.hold < 80 && r.short.solc > 99_000, String(r.hold));
+  assert.equal(step(books(), { hold: 0, give: { solc: 5000 } }).err, 'that SOLC was never earned');
+});
+test('an old save does not bring spent goods back', () => {
+  const q = books({}, { wood: 200, stone: 200 });
+  assert.equal(step(q, { r: { wood: 200, stone: 200 }, give: { wood: 150 } }).short.wood > 149, true);
+});
+test('a gift can be picked up later, and only once', () => {
+  const q = books();
+  received(q.book, { solc: 40, wood: 30 }, { wood: 10 });
+  assert.equal(step(q, { r: { wood: 0 } }).err, '');
+  assert.deepEqual(step(q, { hold: 90, r: { wood: 20 } }, 2).short, {});
+  assert.ok(step(q, { hold: 200, r: { wood: 40 } }, 3).short.wood > 19);
+});
+test('trades pay what the pool says, and leave the right mark', () => {
+  const sell = { r: { wood: 0 }, tr: { wood: [100, 5000, 0, 0] }, mk: { wood: [-5000, 100, T0 + MIN] }, hold: 5050 },
+    q = books({}, { wood: 100 }),
+    r = step(q, sell);
+  assert.ok(r.hold < 160, `100 wood for ${r.hold - 50}`);
+  const m = q.all.a.mk.wood;
+  assert.ok(m[0] <= 0, 'mark ' + m);
+  const f = step(books({}, {}), { r: { wood: 0 }, mk: { wood: [15000, -100, T0 + MIN] } });
+  assert.equal(f.err, '');
+  const c = books({}, {});
+  const d = { ...c.all.a, r: {}, mk: { wood: [15000, -100, T0 + MIN] } };
+  audit('a', d, c.all, T0 + MIN, c.book, T0, mostPeople);
+  assert.ok(Math.abs(d.mk.wood[0]) < 1 && Math.abs(d.mk.wood[1]) < 1, 'no trade, no mark');
+  assert.equal(step(books({}, {}), { r: {}, tr: { wood: [50, 40, 0, 0] } }).err, 'that wood was never gathered');
+  assert.match(step(books({ tr: { wood: [50, 40, 0, 0] } }, {}), { tr: {} }).err, /taken back/);
+});
+test('coins of players give back what they are worth', () => {
+  const q = books({ tt: { c: [50, -3e8] } });
+  assert.match(step(q, { tt: { c: [-5000, -2e8] } }).err, /not worth/);
+  assert.match(step(books(), { tt: { c: [0, 5e8] } }).err, /without having/);
+  assert.match(step(books(), { hold: 0, tt: { c: [1, -9e8] } }).err, /never earned/);
+});
+test('a rich city gets less support, and time away counts a quarter', () => {
+  const all = { a: city() };
+  assert.ok(income(city({ hold: 25_000 }), all, 100) < income(city(), all, 100) / 8);
+  const q = books({ b: Array.from({ length: 20 }, (_, i) => ['tower', i, 0, 4]) });
+  q.book.at = T0 - 1440 * MIN;
+  assert.ok(step(q, { hold: 9000 }, 0.01).hold < 3000);
+});
+test('ten cities from one connection cannot vote for the eleventh', () => {
+  const home = { b: [['house', 1, 1, 1]], pop: 4, n: 'A', born: 1 },
+    w = { players: Object.fromEntries('abcdefg'.split('').map(k => [k, home])), likes: { w: 0, by: {} }, books: { g: { net: 'own' } } },
+    v = (a, net) => like(w, a, 'g', true, T0, net);
+  assert.match(v('a', 'own').err, /same connection/);
+  for (const k of 'abc') assert.equal(v(k, 'x').err, undefined);
+  assert.match(v('d', 'x').err, /Three votes/);
+  assert.equal(v('d', 'y').n, 4);
+  w.players.f = { ...home, born: T0 - 1000 };
+  assert.match(v('f', 'z').err, /too young/);
 });

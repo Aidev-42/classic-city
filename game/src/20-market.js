@@ -39,6 +39,7 @@ function trade(k, n) {
     G.res[k] -= n;
     gain1('solc', o, `for ${n} ${k} in Trade`);
     logged(k, -n, 'sold in Trade');
+    dealt(k, n, o, 0, 0);
     G.mk[k] = [e[0] - o, e[1] + n, now];
     tick('trade', n);
     entry(`sell ${n} ${k} for ${o.toFixed(2)}`);
@@ -49,6 +50,7 @@ function trade(k, n) {
     G.res.solc -= c;
     logged('solc', -c, `for ${-n} ${k} in Trade`);
     gain1(k, -n, 'bought in Trade');
+    dealt(k, 0, 0, -n, c);
     G.mk[k] = [e[0] + c, e[1] + n, now];
     tick('trade', -n);
     entry(`buy ${-n} ${k} for ${c.toFixed(2)}`);
@@ -56,6 +58,11 @@ function trade(k, n) {
   pubT = Math.min(pubT, 1);
   save();
   tradeUI();
+}
+/* everything ever traded: sold, SOLC for it, bought, SOLC paid. The server checks its books with it */
+function dealt(k, ...n) {
+  const a = (G.tr[k] ??= [0, 0, 0, 0]);
+  n.forEach((v, i) => (a[i] = +(a[i] + v).toFixed(4)));
 }
 const pool = { c: [], o: 1, k: 0 };
 for (let i = 0; i < 13; i++) {

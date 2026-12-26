@@ -13,3 +13,13 @@ There are 10,000,000 SOLC of play money and none is ever made up. Every coin is 
 A simulation with the same formulas ran for 300 cities over 180 days and 1,500 cities over 60 days. The reserve settled at about 66% and 4.4% of the supply. At 1,500 cities, support was still at 55%. Everybody finished all goals in it. It assumes that a third of the players are online at any time. Real players may behave differently, so watch **Together, Economy** after the launch.
 
 Run it yourself with `npm run simulate`. The formulas are in `game/src/18-economy-model.js`, and the limits that the server enforces are in `server/rules.js`.
+
+## The server's own books
+
+The economy runs in each player's browser, so the server does not believe what it is told. `server/ledger.js` works out what every city can have at most:
+
+- **In:** a minute of support for the people who fit into the homes, what the workshops make, 300 wood or stone for a minute of walking around, gifts, and what the market pays at its own price. Time away counts a quarter, for eight hours.
+- **Out:** every building and upgrade at its price, gifts, trades, and what goes to Genesis.
+- **Small things** such as goals, discoveries and neighbours who trade share one allowance: 900 SOLC at most, and about 650 more a day.
+
+If a building or a gift costs more than there can be, the whole change is refused. If a purse holds more than there can be, only the explained part counts for the others. An old save does not bring spent goods back.

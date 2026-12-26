@@ -29,7 +29,7 @@ export function race(r, m, at, now = Date.now()) {
   if (m.s === 'gate') return { race: { ...r, way, n: r.n + 1 } };
   const took = now - r.t;
   if (took > 125_000) return { err: 'It took more than two minutes.' };
-  if (took < 13_000 || !Number.isFinite(m.ms)) return { err: 'That was faster than a kart can drive.' };
+  if (took < 14_500 || !Number.isFinite(m.ms)) return { err: 'That was faster than a kart can drive.' };
   if (Math.abs(m.ms - took) > 3000) return { err: 'Your connection was too slow to time this lap.' };
   // the browser is more exact, but it may only be a quarter of a second better than the server's own clock
   return { ms: Math.round(Math.max(m.ms, took - 250)) };

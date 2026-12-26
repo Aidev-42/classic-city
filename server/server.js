@@ -8,7 +8,8 @@ import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import { worldMemo, heads, memoOf, merklePath, noteLine } from './proof.js';
 import { follow, publishProof, readProof, status, PRACTICE } from './chain.js';
-import { checkPlayer, checkBlocks, HEX, isObj } from './rules.js';
+import { checkPlayer, checkBlocks, mostPeople, HEX, isObj } from './rules.js';
+import { audit, openBook, received, GOODS } from './ledger.js';
 import { race, week, grid } from './race.js';
 import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } from './together.js';
 import { watch, page as statusPage, badge } from './watch.js';
@@ -36,6 +37,8 @@ const ADMINS = new Set(
 );
 const MODE = env.ANCHOR_MODE === 'send' ? 'send' : 'dry-run';
 const EVERY = Math.max(1, +(env.ANCHOR_MINUTES || 60)) * 60_000;
+/* on: the server's own books decide. watch: they only write down what they would refuse. off: for trying things out */
+const BOOKS = ['off', 'watch'].includes(env.ANTI_CHEAT) ? env.ANTI_CHEAT : 'on';
 const MAX_PLAYERS = +(env.MAX_PLAYERS || 5000),
   MAX_PER_IP = +(env.MAX_PER_IP || 24);
 
@@ -64,6 +67,23 @@ const world = {
   books: {}, // how much each player may still earn, give and send right now, see rules.js
 };
 if (fs.existsSync(FILE)) Object.assign(world, JSON.parse(fs.readFileSync(FILE, 'utf8')));
+/* Cities from before the books begin with what their last save says. That save was written before anybody knew about this. */
+if (BOOKS !== 'off')
+  for (const [id, p] of Object.entries(world.players)) {
+    const book = (world.books[id] ??= {});
+    if (book.a) continue;
+    let s = {};
+    try {
+      s = JSON.parse(world.saves[id].s);
+    } catch {}
+    const r = {};
+    for (const k of GOODS)
+      r[k] =
+        (+s.res?.[k] || 0) +
+        (+s.lp?.[k]?.[1] || 0) +
+        (Array.isArray(s.br) ? s.br : []).reduce((a, q) => a + (q?.k === k ? +q.n || 0 : 0), 0);
+    openBook(book, p, r);
+  }
 /* Proofs stay on disk. Memory holds only where each one starts, or a year of proofs would fill it. */
 const anchors = [],
   inProof = new Map(); // document -> number of the proof that holds it
@@ -253,6 +273,10 @@ setInterval(() => {
       dirty = true;
     }
 }, 20_000).unref();
+/* a connection, without its address: only this server can make the fingerprint, and it cannot be turned back */
+world.salt ??= crypto.randomBytes(24).toString('hex');
+const LOCAL = /^(::1|127\.|::ffff:127\.)/,
+  netOf = ip => (LOCAL.test(ip) ? '' : crypto.createHmac('sha256', world.salt).update(String(ip)).digest('hex').slice(0, 16));
 const passes = new Map(),
   whereOnGenesis = w => rooms.get('block-0')?.get(w),
   heats = grid((w, m) => tell(w, m), whereOnGenesis);
@@ -302,7 +326,7 @@ async function ask(w, m) {
   }
   if (m.q === 'like') {
     const to = world.players[m.id];
-    const r = like(world, w.id, String(m.id), !!to && w.in.has('block-' + to.k));
+    const r = like(world, w.id, String(m.id), !!to && w.in.has('block-' + to.k), Date.now(), netOf(w.ip));
     if (!r.err) stamp(m.id);
     return r;
   }
@@ -618,6 +642,8 @@ function connect(w, ip) {
     tokens: 120,
     last: Date.now(),
     wrote: 0,
+    since: Date.now(),
+    spot: null, // where this player was last seen, and when
   });
   tell(w, { t: 'hello', nonce: w.nonce, peer: w.peer });
   const late = setTimeout(() => w.id || w.close(4001, 'sign in'), 15_000);
@@ -695,10 +721,37 @@ function connect(w, ip) {
     if (m.t === 'here' && w.in.has(m.r) && isObj(m.p) && JSON.stringify(m.p).length < 4096) {
       const r = rooms.get(m.r);
       r.set(w, m.p);
+      if (m.r.startsWith('block-')) moved(w, m.p);
       const s = JSON.stringify({ t: 'peer', r: m.r, peer: w.peer, by: w.id, p: m.p });
       for (const o of r.keys()) if (o !== w && o.readyState === 1 && o.bufferedAmount < 5e5) o.send(s);
     }
   });
+}
+/* one line in the log for each player, kind of trouble and ten minutes */
+const NEWER = 'there is a new version, reload the page',
+  told = new Map();
+function suspect(id, q) {
+  const what = q.err || 'more than the books allow: ' + Object.keys(q.short).join(', '),
+    k = id + what;
+  if (Date.now() - (told.get(k) || 0) < 600_000) return;
+  if (told.size > 5000) told.clear();
+  told.set(k, Date.now());
+  console.warn(
+    `books (${BOOKS})`,
+    id.slice(0, 8),
+    what,
+    JSON.stringify(q.short, (_, v) => (typeof v === 'number' ? Math.round(v) : v)),
+  );
+}
+/* minutes of play: only those in which somebody moves through the world */
+function moved(w, p) {
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || p.i) return;
+  const now = Date.now(),
+    d = w.spot ? Math.hypot(p.x - w.spot[0], p.z - w.spot[1]) : 9;
+  if (d < 0.6) return;
+  const book = world.books[w.id];
+  if (book && w.spot) book.act = (book.act || 0) + Math.min(4, (now - w.spot[2]) / 1000);
+  w.spot = [p.x, p.z, now];
 }
 // one odd message must never take the world down
 function safeWrite(w, path, data) {
@@ -715,16 +768,36 @@ function write(w, p, d) {
     if (!world.players[w.id] && Object.keys(world.players).length >= MAX_PLAYERS) return 'the chain is full';
     if (JSON.stringify(d)?.length > 48_000) return 'too large';
     const book = { ...world.books[w.id] },
-      e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, world.players, Date.now(), book);
+      e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, world.players, Date.now(), book, BOOKS === 'on');
     if (e) {
       console.warn('refused', w.id.slice(0, 8), e);
       return e;
     }
     const old = world.players[w.id];
+    if (BOOKS !== 'off') {
+      const q = d.r ? audit(w.id, d, world.players, Date.now(), book, w.since, mostPeople) : { err: old ? NEWER : '', short: {} };
+      if (q.err || Object.keys(q.short).length) suspect(w.id, q);
+      if (BOOKS === 'on') {
+        if (q.err) return q.err;
+        if (q.hold !== undefined) d.hold = q.hold;
+        if (d.sk > d.hold) d.sk = d.hold;
+      } else if (q.err || !d.r)
+        delete book.a; // only watching: begin again from what the browser says
+      else {
+        book.a.solc = d.hold;
+        for (const k of GOODS) book.a[k] = Math.max(0, Math.min(5000, +d.r[k] || 0));
+      }
+    }
+    // what is in somebody's purse and what is still being built is between that player and the server
+    delete d.r;
+    book.w = d.w || [];
+    book.net = netOf(w.ip);
+    delete d.w;
     w.wrote = Date.now();
     world.books[w.id] = book;
     // what somebody sends you is yours to receive, on top of what you earn
     for (const k in d.gift || {}) {
+      if (world.players[k]) received((world.books[k] ??= {}), d.gift[k], old?.gift?.[k]);
       const n = (d.gift[k].solc || 0) - (old?.gift?.[k]?.solc || 0);
       if (n > 0 && world.books[k]) world.books[k].hold = Math.min(6000, (world.books[k].hold ?? 2500) + n);
     }

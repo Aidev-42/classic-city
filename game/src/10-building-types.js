@@ -349,6 +349,7 @@ const fresh = () => ({
   staked: 0,
   ep: wDay(),
   mk: {},
+  tr: {},
   sold: 0,
   hh: 0,
   met: 0,

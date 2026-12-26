@@ -57,7 +57,8 @@ The game loads nothing from other websites, so it also works on a network withou
 
 ## Good to know
 
-- **Do not give the game's SOLC real value.** The server refuses impossible moves, but the economy runs in each player's browser. The server knows for every city how much it could have earned, built and given away since the last time, and refuses more. A cheater can still stay just under that limit and earn faster than an honest player.
+- **Do not give the game's SOLC real value.** The server keeps its own books: what a city had, what it could gather, make, earn or receive, and what it spent. Buildings, gifts and trades from goods that were never earned are refused, and money that nobody can explain does not count. What it cannot see is who is playing. A program that plays well, or somebody with many accounts, earns like a very busy player.
+- For the votes the server keeps a fingerprint of your connection, not your address: at most three votes for a city can come from one connection.
 - Your city belongs to a key in your browser. Make a recovery code under **Your city**: it brings the city back on another device, or after you clear the browser.
 - When Solana Classic does not answer, the game counts slots by itself and catches up later.
 - Seals and the notary were tested on a local chain with Agave 3.0.14, not yet on Solana Classic itself. By default the server writes nothing to any chain.

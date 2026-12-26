@@ -62,7 +62,7 @@ function restore(s) {
   ph = h2w(/^[0-9a-f]{64}$/.test(G.poh?.h) ? G.poh.h : GEN);
   G.staked = Math.max(0, +G.staked || 0);
   G.hh = num(G.hh, 0, 1e6);
-  for (const k of ['vo', 'lp', 'lf', 'fv', 'co', 'dd']) if (!isO(G[k])) G[k] = {};
+  for (const k of ['tr', 'vo', 'lp', 'lf', 'fv', 'co', 'dd']) if (!isO(G[k])) G[k] = {};
   if (!Array.isArray(G.rq)) G.rq = [];
   if (!Array.isArray(G.nt)) G.nt = [];
   G.br = (Array.isArray(G.br) ? G.br : [])

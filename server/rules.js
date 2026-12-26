@@ -1,5 +1,6 @@
 // What the server accepts from a player. Everything else is refused.
 import { createHash } from 'node:crypto';
+import { COST } from './costs.js';
 /* ---------- rules for a player's public page ---------- */
 export const HEX = /^[0-9a-f]{64}$/,
   RES = ['wood', 'stone', 'crystal', 'chips', 'solc'];
@@ -33,7 +34,7 @@ export function roomFor(book, old, now) {
 }
 
 /* book is what the server remembers about the pace of this player. It changes only when everything is fine */
-export function checkPlayer(id, d, all, now = Date.now(), book = {}) {
+export function checkPlayer(id, d, all, now = Date.now(), book = {}, books = false) {
   if (!isObj(d)) return 'not an object';
   const old = all[id];
   if (typeof d.n !== 'string' || d.n.length > 16) return 'bad name';
@@ -53,6 +54,38 @@ export function checkPlayer(id, d, all, now = Date.now(), book = {}) {
     )
   )
     return 'bad city';
+  if (d.b.some(q => !Object.hasOwn(COST, q[0]) || q[3] > COST[q[0]].max) || new Set(d.b.map(q => q[1] * 1000 + q[2])).size < d.b.length)
+    return 'bad city';
+  // goods in the purse, buildings that are still going up, and all trades so far
+  if (d.r != null && !okRes(d.r)) return 'bad goods';
+  if (
+    d.w != null &&
+    !(
+      Array.isArray(d.w) &&
+      d.w.length <= 60 &&
+      d.w.every(
+        q =>
+          Array.isArray(q) &&
+          Object.hasOwn(COST, q[0]) &&
+          Number.isInteger(q[1]) &&
+          Number.isInteger(q[2]) &&
+          Number.isInteger(q[3]) &&
+          q[3] >= 1 &&
+          q[3] <= COST[q[0]].max,
+      )
+    )
+  )
+    return 'bad city';
+  if (
+    d.tr != null &&
+    !(
+      isObj(d.tr) &&
+      Object.entries(d.tr).every(
+        ([k, v]) => RES.includes(k) && Array.isArray(v) && v.length === 4 && v.every(x => Number.isFinite(x) && x >= 0 && x <= 1e9),
+      )
+    )
+  )
+    return 'bad trades';
   if (!Number.isInteger(d.len) || d.len < 0 || !Array.isArray(d.hs) || d.hs.length !== Math.min(40, d.len) || !d.hs.every(h => HEX.test(h)))
     return 'bad history';
   if (d.len && d.hs.at(-1) !== d.head) return 'bad head';
@@ -162,6 +195,7 @@ export function checkPlayer(id, d, all, now = Date.now(), book = {}) {
     }
     if (use.gift > room.gift) return 'too many gifts at once';
     use.hold = Math.max(0, d.hold - old.hold + away);
+    if (books) use.hold = 0; // ledger.js knows better
     if (use.hold > room.hold) return 'balance grew too fast';
     use.built = Math.max(0, levels(d.b) - levels(old.b));
     if (use.built > room.built) return 'that many buildings do not fit in that time';
