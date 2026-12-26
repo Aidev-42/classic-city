@@ -226,7 +226,7 @@ let lastDoc = '',
   cloudT = 20,
   lastSave = '';
 async function publish() {
-  if (!N.db || !N.uid || !N.ready || !N.write || busy) return;
+  if (!play || !N.db || !N.uid || !N.ready || !N.write || busy) return; // who only looks at the first page takes no block
   const d = doc(),
     s = JSON.stringify({
       ...d,
@@ -349,7 +349,7 @@ function settle() {
   }
   if (!G.born) G.born = Date.now();
   const used = p => p.k === G.k && (p.born < G.born || (p.born === G.born && p.id < N.uid));
-  if (others().some(used) || (first && !N.all.has(N.uid) && others().some(p => p.k === G.k))) {
+  if (others().some(used) || (!N.all.has(N.uid) && others().some(p => p.k === G.k))) {
     const t = new Set(others().map(p => p.k)),
       was = HERE.k === G.k;
     let k = 1;

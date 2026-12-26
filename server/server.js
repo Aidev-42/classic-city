@@ -193,6 +193,16 @@ function forget(id) {
   for (const h in world.codes) if (world.codes[h] === id) delete world.codes[h];
   all({ t: 'doc', id, d: null });
 }
+/* somebody who came, built nothing and left gives the block back after an hour */
+const EMPTY = Math.max(1, +(env.EMPTY_MINUTES || 60)) * 60_000;
+setInterval(() => {
+  const here = new Set([...socks].map(w => w.id));
+  for (const [id, p] of Object.entries(world.players))
+    if (!p.b.length && p.len <= 20 && !here.has(id) && !world.race[id] && !world.wallets[id] && Date.now() - p.at > EMPTY) {
+      forget(id);
+      dirty = true;
+    }
+}, 20_000).unref();
 async function ask(w, m) {
   const mine = world.wallets[w.id],
     city = world.players[w.id];

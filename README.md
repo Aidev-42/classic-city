@@ -4,6 +4,8 @@
 
 [![Tests](https://github.com/Aidev-42/classic-city/actions/workflows/ci.yml/badge.svg)](https://github.com/Aidev-42/classic-city/actions/workflows/ci.yml) ![Three.js](https://img.shields.io/badge/3D-Three.js-06120e) ![Node.js 22](https://img.shields.io/badge/Node.js-22-06120e) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-4AE220)](LICENSE)
 
+### [Play now](https://classic-city-production.up.railway.app)
+
 ![A city by day](docs/images/day.jpg)
 
 - **Multiplayer in the browser.** Every player has one island on a chain of islands. Visit, trade, give, found crews.

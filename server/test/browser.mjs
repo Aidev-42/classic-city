@@ -106,6 +106,12 @@ try {
   assert.equal(page.headers.get('content-encoding'), 'gzip');
   assert.equal((await fetch(URL0, { headers: { 'if-none-match': page.headers.get('etag') } })).status, 304);
   for (const p of ['/../package.json', '/%2e%2e/server/server.js', '/.env']) assert.equal((await fetch(URL0 + p)).status, 404);
+  const look = await (await browser.newContext()).newPage();
+  await look.goto(URL0);
+  await look.waitForFunction(() => window.__y?.N.ready, null, { timeout: 90_000 });
+  await sleep(1500);
+  assert.equal((await (await fetch(URL0 + '/health')).json()).players, 0, 'looking takes no block');
+  await look.close();
   const a = await player('Ada'),
     b = await player('Bruno');
   await until('both are in the same world', () => a.evaluate(() => __y.N.lobby.length === 2));
