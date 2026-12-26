@@ -168,6 +168,25 @@ $('backB').onclick = () => {
 $('backY').onclick = bringBack;
 $('backI').onkeydown = e => e.key === 'Enter' && bringBack();
 $('nick').onkeydown = e => e.key === 'Enter' && !$('play').disabled && $('play').click();
+/* the same city was opened in another tab or on another device */
+addEventListener('classic-moved', () => {
+  wiped = true;
+  N.write = false;
+  if (!play) {
+    put($('play'), 'Play here');
+    $('play').onclick = () => location.reload();
+    return;
+  }
+  const show = () => {
+    if (!$('ins').hidden && $('insH').textContent === 'Your city is open somewhere else') return;
+    sheet('Your city is open somewhere else', [
+      para('One city can only be open once. This page has stopped saving, so nothing gets mixed up.'),
+      btn('Play here instead', () => location.reload(), false, 'go'),
+    ]);
+  };
+  show();
+  setInterval(show, 1500);
+});
 /* the first screen asks for a name once, and offers the way back */
 function startForm() {
   const first = !G.b.length && !G.step;

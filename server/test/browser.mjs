@@ -135,6 +135,48 @@ try {
     });
     return a.evaluate(() => __y.NEWS.some(q => /Bruno built a School/.test(q.x)));
   });
+  // the page closed before it saved: this browser remembers an older history than the server
+  await b.evaluate(() => {
+    const y = __y;
+    for (let i = 0; i < 3; i++) y.entry('test ' + i);
+    y.save();
+    window.__old = localStorage.getItem('classic-city-v1');
+    for (let i = 3; i < 8; i++) y.entry('test ' + i);
+    return y.publish();
+  });
+  await until('Bruno wrote more history', () =>
+    a.evaluate(() => [...__y.N.all.values()].some(p => p.n === 'Bruno' && p.tail?.l.at(-1).w === 'test 7')),
+  );
+  const seen = await a.evaluate(() => [...__y.N.all.values()].find(p => p.n === 'Bruno').len);
+  await b.evaluate(() => {
+    const s = window.__old;
+    __y.N.write = false;
+    Storage.prototype.setItem = () => {};
+    localStorage['classic-city-v1'] = s;
+  });
+  await b.reload();
+  await b.waitForSelector('#play:not([disabled])', { timeout: 90_000 });
+  await b.evaluate(() => {
+    __y.ren.render = () => {};
+    document.querySelector('#play').click();
+  });
+  await until('after a lost save the history goes on instead of being refused', () =>
+    a.evaluate(n => {
+      const p = [...__y.N.all.values()].find(q => q.n === 'Bruno');
+      return p.len > n && p.tail.l.some(e => e.w === 'rejoin');
+    }, seen),
+  );
+  const twin = await b.context().newPage();
+  await twin.goto(URL0);
+  await until('a second tab stops the first one', async () => /open somewhere else/.test(await b.textContent('body')));
+  await twin.close();
+  await b.reload();
+  await b.waitForSelector('#play:not([disabled])', { timeout: 90_000 });
+  await b.evaluate(() => {
+    __y.ren.render = () => {};
+    document.querySelector('#play').click();
+  });
+  await until('Bruno is back', () => a.evaluate(() => __y.N.lobby.length >= 2));
   const ms = await drive(b);
   assert.ok(ms > 13_000 && ms < 60_000, 'lap: ' + ms);
   console.log('ok    Bruno drove a lap in', ms / 1000, 'seconds');

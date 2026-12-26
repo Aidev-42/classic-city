@@ -84,7 +84,12 @@ const myRace = () => (G.rc && G.rc[0] === weekNow() ? G.rc[1] : 0),
       .map(p => [p.id, p.n, p.rc[1]])
       .concat(myRace() ? [[me1(), G.name, myRace()]] : [])
       .sort((a, b) => a[2] - b[2]);
-const askRace = (s, more = {}) => (window.__server && N.uid ? window.__ask('race', { s, ...more }) : Promise.resolve({}));
+// a moment later, so that the server knows first where the kart is
+const askRace = async (s, more = {}) => {
+  if (!window.__server || !N.uid) return {};
+  await new Promise(r => setTimeout(r, 70));
+  return window.__ask('race', { s, ...more });
+};
 async function raceStart() {
   if (RC.on || RC.busy || HERE.k !== 0 || !play) return;
   RC.busy = true;

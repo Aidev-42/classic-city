@@ -295,6 +295,7 @@ const fresh = () => ({
   bridge: 0,
   mural: null,
   ledger: [],
+  hp: [], // fingerprints from before the ledger starts, after a rejoin
   len: 0,
   poh: { h: GEN, n: 0, s: 0, t: 0 },
   seen: {},

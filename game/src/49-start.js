@@ -56,6 +56,7 @@ function restore(s) {
   G.b = b;
   for (const k in RES) G.res[k] = Math.max(0, +G.res[k] || 0);
   if (!Array.isArray(G.ledger)) G.ledger = [];
+  if (!Array.isArray(G.hp)) G.hp = [];
   ph = h2w(/^[0-9a-f]{64}$/.test(G.poh?.h) ? G.poh.h : GEN);
   G.staked = Math.max(0, +G.staked || 0);
   G.hh = num(G.hh, 0, 1e6);
@@ -243,6 +244,8 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
   worldRoot,
   memo,
   publish,
+  save,
+  entry,
   wb,
   PYL,
   AV,

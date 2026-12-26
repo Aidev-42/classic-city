@@ -541,6 +541,8 @@ function connect(w, ip) {
         return w.close(4001, 'bad signature');
       w.key = m.key;
       w.id = world.keys[m.key] || m.key; // a browser that came back with a recovery code
+      // one city, one open game: the newest wins, and the older one stops saving
+      for (const o of socks) if (o.id === w.id) tell(o, { t: 'moved' });
       socks.add(w);
       return tell(w, {
         t: 'world',

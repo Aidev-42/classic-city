@@ -283,6 +283,20 @@ test('an honest lap counts', () => {
   const q = lap(22);
   assert.ok(Math.abs(q.ms - q.took) < 2, JSON.stringify(q));
 });
+test('a slow connection does not spoil an honest lap', () => {
+  const at = i => ({ x: TRACK[i][0], z: TRACK[i][1] });
+  let t = 0,
+    held = 0,
+    q = race({ s: 'ready', t: -3000 }, { s: 'off' }, at(0), 0);
+  for (let i = 1; i <= TRACK.length; i++) {
+    const j = i % TRACK.length;
+    t += (Math.hypot(TRACK[j][0] - TRACK[i - 1][0], TRACK[j][1] - TRACK[i - 1][1]) / 22) * 1000;
+    if (i === 4) held = t + 2500; // nothing arrives for two and a half seconds, then everything at once
+    q = race(q.race, j ? { s: 'gate', i } : { s: 'end', ms: t }, at(j), Math.max(t, held));
+    assert.equal(q.err, undefined);
+  }
+  assert.equal(q.ms, Math.round(t));
+});
 test('a lap cannot be invented', () => {
   assert.match(lap(80).err, /faster than a kart/);
   assert.match(lap(22, { still: true }).err, /faster than a kart/);
@@ -291,7 +305,7 @@ test('a lap cannot be invented', () => {
   assert.match(lap(22, { lie: 0.5 }).err, /too slow to time/);
   const q = lap(22, { lie: 0.93 });
   assert.ok(q.ms >= q.took - 251, 'at most a quarter of a second better than the clock of the server');
-  assert.match(race({ s: 'on', t: 0, last: 0, n: 3 }, { s: 'end', ms: 20000 }, { x: -10, z: -34 }, 20000).err, /missed a gate/);
+  assert.match(race({ s: 'on', t: 0, way: 0, n: 3 }, { s: 'end', ms: 20000 }, { x: -10, z: -34 }, 20000).err, /missed a gate/);
   assert.match(race(null, { s: 'end', ms: 20000 }, { x: -10, z: -34 }).err, /Start again/);
   assert.equal(week(604_800_000 * 3 + 5), 3);
 });

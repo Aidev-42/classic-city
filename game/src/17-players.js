@@ -196,7 +196,7 @@ const doc = () => ({
   pn: G.poh.n,
   tail: tail1(),
   head: G.ledger.at(-1)?.h || '',
-  hs: G.ledger.slice(-40).map(b => b.h),
+  hs: [...G.hp, ...G.ledger.slice(-40).map(b => b.h)].slice(-40),
   lv: level(),
   bridge: !!G.bridge,
   tk: G.tk,
@@ -225,6 +225,32 @@ let lastDoc = '',
   busy = false,
   cloudT = 20,
   lastSave = '';
+/* A page can close before it saved the last seconds, or play for long without a connection. Then this browser and the
+   server remember different last entries. What others have seen can never change, so the city goes on from there. */
+function rejoin() {
+  const o = N.all.get(N.uid);
+  if (!o?.head || !o.tail?.l.length) return;
+  const more = G.len - o.len,
+    at = G.ledger.length - 1 - more;
+  if (more >= 0 && more < 39 && (at < 0 || G.ledger[at].h === o.head)) return;
+  G.ledger = o.tail.l.map(e => ({ ...e }));
+  G.hp = o.hs.slice(0, -G.ledger.length);
+  G.len = o.len;
+  G.poh.s = 0;
+  G.poh.n = Math.max(G.poh.n, o.n0);
+  ph = h2w(o.head);
+  // gifts and fees that others already count stay given
+  for (const k in RES) {
+    G.give[k] = Math.max(G.give[k] || 0, o.give[k] || 0);
+    if (o.fv[k]) G.fv[k] = Math.max(G.fv[k] || 0, o.fv[k]);
+  }
+  for (const [id, g] of Object.entries(o.gift)) {
+    const m = (G.gift[id] ??= {});
+    for (const k in g) m[k] = Math.max(m[k] || 0, g[k]);
+  }
+  entry('rejoin');
+  save();
+}
 async function publish() {
   if (!play || !N.db || !N.uid || !N.ready || !N.write || busy) return; // who only looks at the first page takes no block
   const d = doc(),
@@ -241,6 +267,7 @@ async function publish() {
     }),
     big = Math.abs(d.hold - (publish.h || 0)) > Math.max(25, (publish.h || 0) * 0.15);
   if (s === lastDoc && !big) return;
+  save(); // first on this device, then for everybody
   busy = true;
   try {
     await N.db.doc('players/' + N.uid).set(d);
@@ -348,6 +375,7 @@ function settle() {
     delete G.tt.me;
   }
   if (!G.born) G.born = Date.now();
+  rejoin();
   const used = p => p.k === G.k && (p.born < G.born || (p.born === G.born && p.id < N.uid));
   if (others().some(used) || (!N.all.has(N.uid) && others().some(p => p.k === G.k))) {
     const t = new Set(others().map(p => p.k)),

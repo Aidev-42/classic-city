@@ -353,6 +353,7 @@ $('reset').onclick = () => {
       tk: o.tk,
       tt: o.tt,
       ledger: o.ledger,
+      hp: o.hp,
       len: o.len,
       poh: o.poh,
       xp: o.xp,

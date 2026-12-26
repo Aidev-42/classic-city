@@ -49,6 +49,7 @@ const pack = () => ({
     at: HERE.k,
   }),
   save = () => {
+    if (wiped) return;
     G.t = Date.now();
     try {
       localStorage.setItem(KEY, JSON.stringify(pack()));

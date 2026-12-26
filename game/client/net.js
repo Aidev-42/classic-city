@@ -111,6 +111,10 @@
           fire('mod');
           if (m.chain) chain(m.chain);
           done();
+        } else if (m.t === 'moved') {
+          S.moved = true;
+          ws.close();
+          window.dispatchEvent(new Event('classic-moved'));
         } else if (m.t === 'chain') chain(m);
         else if (m.t === 'doc') {
           m.d ? S.docs.players.set(m.id, m.d) : S.docs.players.delete(m.id);
@@ -144,6 +148,7 @@
           tell(r);
         }
         fail(new Error('offline'));
+        if (S.moved) return;
         setTimeout(() => open().catch(() => {}), Math.min(20000, 800 * 2 ** tries++) + Math.random() * 600);
       };
     });
