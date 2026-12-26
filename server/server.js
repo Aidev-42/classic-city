@@ -112,6 +112,24 @@ function backup(kind = 'world', keep = 7) {
   }
 }
 backup('start', 10);
+/* RESTORE=start-2026-12-26T15 brings back everybody who is in that copy and no longer in the world. Nobody else changes. */
+if (env.RESTORE && fs.existsSync(BACKUPS)) {
+  const f = fs.readdirSync(BACKUPS).find(n => n.startsWith(env.RESTORE) && n.endsWith('.json')),
+    old = f ? JSON.parse(fs.readFileSync(path.join(BACKUPS, f), 'utf8')) : { players: {} },
+    taken = new Set(Object.values(world.players).map(p => p.k));
+  let n = 0;
+  for (const [id, p] of Object.entries(old.players)) {
+    if (world.players[id]) continue;
+    for (const k of ['saves', 'wallets', 'seals', 'late', 'race']) if (old[k]?.[id] && !world[k][id]) world[k][id] = old[k][id];
+    if (taken.has(p.k)) continue; // somebody else lives there now: the city comes back from its save, on a free block
+    world.players[id] = p;
+    taken.add(p.k);
+    n++;
+  }
+  for (const [h, id] of Object.entries(old.codes || {})) if (!Object.values(world.codes).includes(id)) world.codes[h] = id;
+  dirty = true;
+  console.log(f ? `${n} cities came back from ${f}` : 'No such copy: ' + env.RESTORE);
+}
 backup();
 setInterval(backup, 3_600_000).unref();
 console.log(`${Object.keys(world.players).length} cities on the chain`);
@@ -196,8 +214,8 @@ function forget(id) {
   for (const h in world.codes) if (world.codes[h] === id) delete world.codes[h];
   all({ t: 'doc', id, d: null });
 }
-/* somebody who came, built nothing and left gives the block back after an hour */
-const EMPTY = Math.max(1, +(env.EMPTY_MINUTES || 60)) * 60_000;
+/* somebody who came, built nothing and never returned gives the block back after thirty days */
+const EMPTY = Math.max(1, +(env.EMPTY_DAYS || 30)) * 86_400_000;
 setInterval(() => {
   const here = new Set([...socks].map(w => w.id));
   for (const [id, p] of Object.entries(world.players))

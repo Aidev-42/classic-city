@@ -1,5 +1,5 @@
 // Opens a running game with two real browsers and plays the first minute: npm run test:live -- https://your-domain.example
-// Both testers build nothing, so the server gives their blocks back by itself.
+// The two testers stay on the chain for a while, so use it on a test server and not on a busy game.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
