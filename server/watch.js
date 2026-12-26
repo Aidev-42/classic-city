@@ -16,15 +16,16 @@ export function watch(file, changed = () => {}) {
     note(ok, { slot = 0, hash = '', ms = 0, why = '' } = {}, now = Date.now()) {
       S.from ||= now;
       S.last = now;
+      fails = ok ? 0 : fails + 1;
       const h = (S.hours[Math.floor(now / HOUR)] ??= [0, 0, 0]);
-      h[1]++;
+      // one or two misses are a hiccup and not counted. From the third on they are, together with the two before
+      h[1] += ok ? 1 : fails === 3 ? 3 : fails > 3 ? 1 : 0;
       if (ok) {
         h[0]++;
         h[2] += ms;
         S.slot = slot;
         S.hash = hash;
       }
-      fails = ok ? 0 : fails + 1;
       const up = ok ? true : fails > 2 || S.up === null ? false : S.up;
       if (up !== S.up) {
         S.up = up;
@@ -39,6 +40,7 @@ export function watch(file, changed = () => {}) {
     },
     /* the part of the time that it answered, in per cent */
     share(hours = 24 * 30, now = Date.now()) {
+      if (hours > 24 && now - S.from < (hours / 2) * HOUR) return null; // too early to speak of a week or a month
       let a = 0,
         n = 0;
       for (const [k, v] of Object.entries(S.hours))
@@ -49,7 +51,7 @@ export function watch(file, changed = () => {}) {
       return n ? (a / n) * 100 : null;
     },
     msg() {
-      return { t: 'status', up: S.up, since: S.since, pct: this.share(), why: S.why };
+      return { t: 'status', up: S.up, since: S.since, pct: this.share() ?? this.share(168) ?? this.share(24), why: S.why };
     },
     json(now = Date.now()) {
       const v = Object.entries(S.hours).filter(([k]) => +k > Math.floor(now / HOUR) - 24),
@@ -83,7 +85,7 @@ export function watch(file, changed = () => {}) {
   };
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
-  pc = v => (v === null ? 'no data' : (v > 99.99 ? '100' : v.toFixed(2)) + '%'),
+  pc = v => (v === null ? 'too early' : (v > 99.99 ? '100' : v.toFixed(2)) + '%'),
   day = t => new Date(t).toISOString().slice(0, 10),
   time = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 const long = ms => {
@@ -97,7 +99,7 @@ const long = ms => {
         : `${Math.round(m / 1440)} days`;
 };
 export function badge(s) {
-  const t = s.up === null ? 'no data' : s.up ? `online · ${pc(s.up_percent.month)}` : 'no answer',
+  const t = s.up === null ? 'no data' : s.up ? 'online' + (s.up_percent.month === null ? '' : ` · ${pc(s.up_percent.month)}`) : 'no answer',
     w = 22 + t.length * 7,
     k = s.up === null ? '#6b7570' : s.up ? '#2f8f16' : '#a5342a';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${104 + w}" height="22" role="img" aria-label="Solana Classic: ${t}"><rect width="${104 + w}" height="22" rx="4" fill="#06120e"/><path d="M104 0h${w - 4}a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H104z" fill="${k}"/><g fill="#fff" font-family="Verdana,Geneva,sans-serif" font-size="11"><text x="9" y="15">Solana Classic</text><text x="${104 + w / 2}" y="15" text-anchor="middle">${t}</text></g></svg>`;

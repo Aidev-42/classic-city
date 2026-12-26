@@ -405,22 +405,25 @@ test('the record of the chain: one failure is bad luck, three in a row are down'
   let said = 0;
   const w = watch('', () => said++),
     H = 3_600_000,
-    t = Math.floor(NOW / H) * H;
-  assert.equal(w.share(720, t), null);
+    t = Math.floor(NOW / H) * H,
+    bad = { why: '<b>402</b>' };
+  assert.equal(w.share(24, t), null);
   assert.match(page(w.json(t), t), /No data yet/);
   w.note(true, { slot: 77, hash: 'abc', ms: 40 }, t);
-  assert.equal(w.S.up, true);
-  w.note(false, { why: 'HTTP 402' }, t + 1000);
-  w.note(false, { why: 'HTTP 402' }, t + 2000);
+  w.note(false, bad, t + 1000);
+  w.note(false, bad, t + 2000);
   assert.equal(w.S.up, true, 'two failures are not enough');
-  w.note(false, { why: '<b>402</b>' }, t + 3000);
+  assert.equal(w.share(24, t + 2000), 100, 'and a hiccup is not counted');
+  w.note(false, bad, t + 3000);
   assert.equal(w.S.up, false);
   assert.equal(w.S.since, t + 3000);
   assert.equal(said, 2);
-  assert.equal(w.share(24, t + H), 25);
+  assert.equal(w.share(24, t + H), 25, 'now all three count');
   w.note(true, { slot: 90, hash: 'def', ms: 60 }, t + H);
   assert.equal(w.S.up, true, 'one answer is enough to be back');
   assert.equal(w.share(24, t + H), 62.5, 'every hour counts the same');
+  assert.equal(w.share(720, t + H), null, 'nobody can speak of a month after an hour');
+  assert.equal(w.share(168, t + 90 * H), 62.5);
   const j = w.json(t + H),
     html = page(j, t + H);
   assert.equal(j.answer_ms, 50);
@@ -428,6 +431,7 @@ test('the record of the chain: one failure is bad luck, three in a row are down'
   assert.match(html, /Solana Classic is online/);
   assert.doesNotMatch(html, /<b>402/, 'nothing from the chain becomes HTML');
   assert.match(badge(j), /online/);
+  assert.doesNotMatch(badge(j), /early/);
   w.note(true, { slot: 91, hash: 'x', ms: 1 }, t + 31 * 24 * H);
   assert.equal(Object.keys(w.S.hours).length, 1, 'older than 30 days is forgotten');
 });
