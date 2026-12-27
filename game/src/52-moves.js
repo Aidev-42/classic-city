@@ -500,6 +500,7 @@ function drawHero(dt) {
   HS.v = v;
   HS.seat = seat && seat[2] ? 1 : SIT ? 2 : 0;
   HS.turn = P.turn;
+  HS.bike = R === 'hover';
   HS.air = !R && P.air > 0.03 && !sw ? P.vy : undefined;
   HS.land = R ? 0 : P.land;
   P.land = 0;
@@ -511,7 +512,7 @@ function drawHero(dt) {
   HS.stag = P.stag;
   HS.act = SK?.fish ? 'fish' : P.act;
   HS.T = SK?.fish ? 1 : P.aT;
-  HS.x = P.p.x;
+  HS.x = R ? undefined : P.p.x; // in the basket of the balloon the feet do not look for the ground
   HS.y = P.p.y;
   HS.z = P.p.z;
   HS.dir = P.dir;
@@ -549,6 +550,7 @@ function peerRig(a, d, v, seat, rd, u, dt) {
   a.vy = (a.vy || 0) + (vy - (a.vy || 0)) * Math.min(1, dt * 14);
   s.v = v;
   s.seat = seat && seat[2] ? 1 : 0;
+  s.bike = rd === 'hover';
   s.turn = Math.max(-1, Math.min(1, u * 3));
   s.lean = u;
   s.swim = !rd && a.p.y < SWIMY + 0.35 && height(a.p.x, a.p.z) < SWIMY + 0.2;
@@ -570,7 +572,7 @@ function peerRig(a, d, v, seat, rd, u, dt) {
   s.act = k && a.aT < ACTS[k][0] ? k : '';
   s.T = a.aT;
   s.hold = Object.hasOwn(KINDS, d.h) && !rd;
-  s.x = a.p.x;
+  s.x = rd ? undefined : a.p.x;
   s.y = a.p.y;
   s.z = a.p.z;
   s.dir = a.dir;

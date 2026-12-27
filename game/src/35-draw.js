@@ -301,7 +301,7 @@ function draw(dt) {
     hero.position.x += Math.sin(P.dir) * seat[1];
     hero.position.z += Math.cos(P.dir) * seat[1];
   }
-  if (seat && G.ride !== 'ship') {
+  if (seat) {
     // whoever sits in it moves with it
     const m = veh[G.ride];
     hero.position.set(0, seat[0], seat[1]).applyQuaternion(m.quaternion).add(m.position);

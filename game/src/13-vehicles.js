@@ -512,7 +512,14 @@ const KARTF = (x, y, z) => {
           }
         // the basket is woven, with a leather edge
         for (let i = 0; i < 7; i++)
-          b.of('boards').rb(0, 0.12 + i * 0.13, 0, 1.4 + (i % 2) * 0.03, 0.125, 1.4 + (i % 2) * 0.03, 0.05, i % 2 ? '#a9804f' : '#94703f');
+          for (const s of [-1, 1]) {
+            const k = i % 2 ? '#a9804f' : '#94703f',
+              w = 1.4 + (i % 2) * 0.03;
+            b.of('boards')
+              .rb(0, 0.12 + i * 0.13, s * (w / 2 - 0.05), w, 0.125, 0.1, 0.045, k)
+              .rb(s * (w / 2 - 0.05), 0.12 + i * 0.13, 0, 0.1, 0.125, w, 0.045, k);
+          }
+        b.rb(0, 0.085, 0, 1.32, 0.05, 1.32, 0.01, '#7d5c36');
         for (let i = 0; i < 6; i++)
           for (const s of [-1, 1])
             b.rb(-0.6 + i * 0.24, 0.52, s * 0.715, 0.055, 0.94, 0.03, 0.012, '#7d5c36').rb(
@@ -545,19 +552,19 @@ const KARTF = (x, y, z) => {
             .add(new T.SphereGeometry(0.14, 16, 12).scale(0.85, 1.35, 0.85), x, 0.6, z, '#b59c6e')
             .cyl(x, 0.76, z, 0.03, 0.05, 0.14, '#8d7447', 0, 10);
         b.of('chrome')
-          .cyl(0, 2.35, 0, 0.17, 0.21, 0.3, '#aeb5b8', 0, 20)
-          .add(new T.TorusGeometry(0.2, 0.02, 8, 26).rotateX(Math.PI / 2), 0, 2.66, 0, '#c9cfd1')
+          .cyl(0, 2.72, 0, 0.17, 0.21, 0.26, '#aeb5b8', 0, 20)
+          .add(new T.TorusGeometry(0.2, 0.02, 8, 26).rotateX(Math.PI / 2), 0, 2.98, 0, '#c9cfd1')
           .of('light')
-          .cyl(0, 2.68, 0, 0.015, 0.12, 0.62, '#ffb050', 3.5, 12);
+          .cyl(0, 3.0, 0, 0.015, 0.12, 0.55, '#ffb050', 3.5, 12);
         for (const x of [-0.66, 0.66])
           for (const z of [-0.66, 0.66]) {
-            b.of('metal').limb([x, 1.02, z], [x * 0.42, 2.42, z * 0.42], 0.022, 0.018, '#5b6266', 7);
+            b.of('metal').limb([x, 1.02, z], [x * 0.34, 2.78, z * 0.34], 0.022, 0.018, '#5b6266', 7);
             b.of('cotton').limb([x, 1.02, z], [x * 0.58, 3.5, z * 0.58], 0.013, 0.013, '#4a3f30', 5);
           }
         for (let i = 0; i < 8; i++) {
           const a = i * 0.7854;
           b.of('cotton').limb(
-            [Math.sin(a) * 0.24, 2.6, Math.cos(a) * 0.24],
+            [Math.sin(a) * 0.2, 2.95, Math.cos(a) * 0.2],
             [Math.sin(a) * 0.42, 3.42, Math.cos(a) * 0.42],
             0.01,
             0.01,

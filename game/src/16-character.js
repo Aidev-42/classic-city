@@ -264,7 +264,8 @@ function avatar(look, lod = 1) {
       for (let i = 0; i < q.count; i++) {
         const f1 = 0.5 - q.getY(i) / hh;
         q.setX(i, q.getX(i) * (0.62 + f1 * 0.45));
-        q.setZ(i, q.getZ(i) - f1 * f1 * 0.16 + Math.cos((q.getX(i) / w) * 20) * 0.026 * f1 - q.getX(i) * q.getX(i) * -0.35 * (1 - f1));
+        q.setZ(i, q.getZ(i) - f1 * f1 * 0.16 + Math.cos((q.getX(i) / w) * 20) * 0.026 * f1 - q.getX(i) * q.getX(i) * -1.5 * (1 - f1));
+        q.setY(i, q.getY(i) - q.getX(i) * q.getX(i) * 1.5 * Math.max(0, 1 - f1 * 2)); // it lies over the shoulders
       }
       p.computeVertexNormals();
       return bk.of(gl > 0.6 ? 'light' : 'cotton').add(p, x, y, z, c, gl, 0, e);
@@ -287,7 +288,7 @@ function avatar(look, lod = 1) {
     }
   }
   if (k === 2 || k === 5) {
-    cl(0, 1.17, -0.2, 0.62, 1.05, k === 5 ? '#16201d' : L[6] === 6 ? '#7a2434' : LK[6].c[L[6]], 0, 0.05);
+    cl(0, 1.15, -0.2, 0.62, 1.05, k === 5 ? '#16201d' : L[6] === 6 ? '#7a2434' : LK[6].c[L[6]], 0, 0.05);
     if (k === 5)
       for (let i = 0; i < 3; i++) bk.of('light').box(0, 1.42 - i * 0.2, -0.24 - i * 0.045, 0.3, 0.05, 0.02, [GR, CY, PK][i], 1.6);
   }

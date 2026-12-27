@@ -177,7 +177,7 @@ const peel = (m, f) => {
 /* what is not needed in the first second is made afterwards, one piece at a time */
 const LATER = [],
   whenIdle = f => LATER.push(f);
-const tuck = (m, f, tight) => {
+const tuck = (m, f, tight, reach = 0.045) => {
   const n = m.p.length / 3,
     p = m.p.slice(),
     gone = new Uint8Array(n),
@@ -186,7 +186,7 @@ const tuck = (m, f, tight) => {
     const o = i * 3,
       d = f(p[o], p[o + 1], p[o + 2]);
     if (d < -0.022) gone[i] = 1;
-    const k = Math.max(0, d + tight) * ss(0.045, 0.02, d);
+    const k = Math.max(0, d + tight) * ss(reach, reach * 0.45, d);
     for (let j = 0; j < 3; j++) p[o + j] -= m.n[o + j] * k;
   }
   for (let i = 0; i < m.ix.length; i += 3)
@@ -224,8 +224,8 @@ class Flesh {
   /* m: a sculpted shape. surf: name of the surface. c: one colour, or a function (x, y, z, colour) that changes it.
      b: one bone, or a function (x, y, z) that gives [bone, share, bone, share, ...]. at: a matrix to move it.
      under: the formula of what is worn over it. What would stick out is pressed in, what nobody can see is left away */
-  add(m0, surf, c, b = 0, { at, dark = 0.55, gl = 0, flip, under, tight = 0.007 } = {}) {
-    const m = under ? tuck(m0, under, tight) : m0;
+  add(m0, surf, c, b = 0, { at, dark = 0.55, gl = 0, flip, under, tight = 0.007, reach } = {}) {
+    const m = under ? tuck(m0, under, tight, reach) : m0;
     const o = this.k,
       n = m.p.length / 3,
       s = SF[surf],

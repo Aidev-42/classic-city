@@ -560,14 +560,20 @@ function face(f, sk, hc, eye, lod = 1) {
 }
 function hairOn(f, h, c, lod = 1, under) {
   if (under && !h)
-    return f.add(mold('hair-flat', FLATH, ...HBOX, 0.0095), 'hair', c, BN.head, { at: headAt, dark: 0.75, under, tight: 0.004 });
+    return f.add(mold('hair-flat', FLATH, ...HBOX, 0.0095), 'hair', c, BN.head, {
+      at: headAt,
+      dark: 0.75,
+      under,
+      tight: 0.004,
+      reach: 0.016,
+    });
   if (!HAIRS[h]) return f;
   return f.add(
     mold('hair' + h + lod, HAIRS[h], ...HBOX, (h === 5 ? 0.0125 : 0.0102) * lod, lod > 1.55 ? CWD : undefined),
     'hair',
     c,
     BN.head,
-    { at: headAt, dark: 0.75, under, tight: 0.004 },
+    { at: headAt, dark: 0.75, under, tight: 0.004, reach: 0.016 },
   );
 }
 const TOPBOX = [

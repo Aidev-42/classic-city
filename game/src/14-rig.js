@@ -444,6 +444,29 @@ function rig(g, s, dt) {
       },
       1,
     );
+    // on the hover bike: one leg on each side, both hands on the bar
+    if (s.bike)
+      blend(
+        {
+          sx: 0.22,
+          hx: -0.16,
+          ax: -1.12 - wh * 0.5,
+          ae: -0.22,
+          az: 0.1,
+          bx: -1.12 + wh * 0.5,
+          be: -0.22,
+          bz: 0.1,
+          fx: 0.2,
+          gx: 0.2,
+          fz: 0.2,
+          gz: 0.2,
+          fy: 0.42,
+          gy: 0.42,
+          fp: 0.25,
+          gp: 0.25,
+        },
+        1,
+      );
   }
   if (A1.hold > 0.01)
     blend({ ax: -1.12, ae: -0.55, az: -0.06, bx: -1.12, be: -0.55, bz: -0.06, sx: J.sx * 0.5 - 0.08, sy: J.sy * 0.2 }, A1.hold);
