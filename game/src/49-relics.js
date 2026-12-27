@@ -36,11 +36,15 @@ const RELICS = [
 ];
 let RELIC = null;
 const relicOf = k => RELICS[(k * 5 + 3) % RELICS.length];
-function relicMesh(k) {
-  const b = new Batch(),
-    w = '#e8e3d6';
-  b.of('rock').cyl(0, -0.2, 0, 0.62, 0.75, 0.55, '#b9b3a6', 0, 22);
-  const y = 0.35;
+const relicMesh = k => {
+  const b = new Batch();
+  relicOn(b, k, 0.35);
+  return b.mesh(0);
+};
+/* a relic on its stone, or on a stand in the museum. y is where it stands */
+function relicOn(b, k, y) {
+  const w = '#e8e3d6';
+  if (y < 0.5) b.of('rock').cyl(0, -0.2, 0, 0.62, 0.75, 0.55, '#b9b3a6', 0, 22);
   if (k === 'surf')
     b.of('smooth')
       .add(new T.SphereGeometry(1, 20, 14).scale(0.3, 1.05, 0.07), 0, y + 1, 0, '#35b7d6', 0, 0.5)
@@ -118,7 +122,6 @@ function relicMesh(k) {
       .limb([0.5, y + 0.15, 0], [0.58, y + 0.5, 0], 0.09, 0.07, '#c9b08a', 10)
       .ball(0.62, y + 0.62, 0.07, 0.04, '#111', 0, 0)
       .ball(0.62, y + 0.62, -0.07, 0.04, '#111', 0, 0);
-  return b.mesh(0);
 }
 /* behind one of the old houses, on the side that the camera does not see */
 function relicPlace() {
@@ -167,10 +170,22 @@ function relicTick() {
     btn('Keep it', shutAll, false, 'go'),
   ]);
 }
-const relicList = () =>
-  G.rl.length
+const relicList = () => [
+  ...(G.pg
+    ? [
+        el('h3', {}, `The lost paper: ${G.pg} of ${PAGES.length} pages`),
+        el(
+          'ul',
+          { class: 'notes' },
+          ...PAGES.slice(0, G.pg).map(([n, x], i) => el('li', {}, el('b', {}, n + ' '), i === G.pg - 1 && PAGES[i][2] ? PAGES[i][2] : x)),
+        ),
+        ...(paperDone() ? [btn('Read the whole paper', paperSheet)] : []),
+      ]
+    : []),
+  ...(G.rl.length
     ? [
         el('h3', {}, `Relics: ${G.rl.length} of ${RELICS.length}`),
         el('ul', { class: 'notes' }, ...RELICS.filter(r => G.rl.includes(r[0])).map(r => el('li', {}, el('b', {}, r[1] + ' '), r[2]))),
       ]
-    : [];
+    : []),
+];

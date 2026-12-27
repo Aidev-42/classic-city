@@ -41,7 +41,9 @@ function make(l) {
           .box(1.55, 0.1, 2.4, 0.1, 2.2, 0.1, WHT);
         const sh = ['#4a5d52', '#4d5a68', '#6b4438'][k % 3];
         K.win('z', 1.65, -0.55, 1, 0.85, 1.1, { sh }).win('z', 1.65, -1.75, 1, 0.6, 1.1);
-        K.win('x', 2.25, 0.6, 1, 0.9, 1.1, { sh }).win('x', 2.25, -1.4, 1, 0.9, 1.1, { sh }).win('x', 2.25, -0.4, 3.15, 0.6, 0.7, { sill: 0 });
+        K.win('x', 2.25, 0.6, 1, 0.9, 1.1, { sh })
+          .win('x', 2.25, -1.4, 1, 0.9, 1.1, { sh })
+          .win('x', 2.25, -0.4, 3.15, 0.6, 0.7, { sill: 0 });
         b.of('boards');
         for (let i = 0; i < 9; i++) if (Math.abs(-3 + i * 0.75 - 0.95) > 0.7) b.box(-3 + i * 0.75, 0.08, 3.2, 0.09, 0.72, 0.05, '#d8d3c6');
         b.box(-1.55, 0.55, 3.2, 3, 0.07, 0.05, '#d8d3c6').box(2.4, 0.55, 3.2, 1.5, 0.07, 0.05, '#d8d3c6');
@@ -281,31 +283,19 @@ function make(l) {
       b.of('concrete').cyl(0, 0.05, 0, 1.5, 1.6, 0.22, '#a39d91', 0, 28).cyl(0, 0.25, 0, 1, 1.1, 0.22, '#b5afa2', 0, 28);
       b.of('metal').cyl(0, 0.45, 0, 0.055, 0.09, 7.6, '#c9cdce', 0, 12);
       b.of('gold').ball(0, 8.12, 0, 0.13, '#b8924a');
-      const c = NE[(home() ? crewOf(G.in)?.c : crewOf(guest?.in)?.c) ?? 0],
-        p = new T.PlaneGeometry(2.7, 1.65, 14, 3),
-        a = p.attributes.position;
-      for (let i = 0; i < a.count; i++) {
-        const x = a.getX(i) + 1.35;
-        a.setZ(i, (Math.sin(x * 2.4) * 0.16 * x) / 2.7);
-        a.setX(i, x);
-      }
-      p.computeVertexNormals();
-      b.of('cloth').add(p, 0.06, 7.1, 0, c, 0, 0.5);
-      const bk = new T.PlaneGeometry(2.7, 1.65, 14, 3),
-        d = bk.attributes.position;
-      for (let i = 0; i < d.count; i++) {
-        const x = d.getX(i) + 1.35;
-        d.setZ(i, (Math.sin(x * 2.4) * 0.16 * x) / 2.7 - 0.01);
-        d.setX(i, x);
-      }
-      const ix = bk.index.array;
-      for (let i = 0; i < ix.length; i += 3) {
-        const t1 = ix[i];
-        ix[i] = ix[i + 1];
-        ix[i + 1] = t1;
-      }
-      bk.computeVertexNormals();
-      b.add(bk, 0.06, 7.1, 0, c, 0, 0.5);
+      flagOn(g, 2.7, 1.65, 7.1, NE[(home() ? crewOf(G.in)?.c : crewOf(guest?.in)?.c) ?? 0]);
+      for (const [x, z] of [
+        [-2.5, -2.5],
+        [2.5, -2.5],
+        [-2.5, 2.5],
+        [2.5, 2.5],
+      ])
+        b.of('concrete').cyl(x, 0.05, z, 0.32, 0.36, 0.42, '#a39d91', 0, 20);
+      flowers(
+        g,
+        Array.from({ length: 28 }, (_, i) => [Math.sin(i * 0.2244) * 2.05, Math.cos(i * 0.2244) * 2.05, 0.6, 0.3]),
+      );
+      K.bench(0, 2.75).bench(0, -2.75, Math.PI);
     },
     workshop() {
       K.pad('concrete', '#a19c92');
@@ -323,7 +313,7 @@ function make(l) {
       b.of('metal').rb(-0.6, 1, 2.2, 0.35, 0.25, 0.25, 0.03, '#a33a2c');
       K.win('z', 1.75, 1.7, 1.35, 1.1, 1).win('x', 2.65, 0.6, 1.35, 1.2, 1).win('x', 2.65, -1.4, 1.35, 1.2, 1);
       b.of('metal').cyl(1.7, 3.2, -1.2, 0.16, 0.16, 1.5, '#7b8285', 0, 14).cyl(1.7, 4.7, -1.2, 0.05, 0.24, 0.18, '#6b7276', 0, 14);
-      S('WORKSHOP', 2.9, 0.55, '#fff', -0.7, 2.95, 1.92, '#6b2f28');
+      S('WORKSHOP', 2.3, 0.42, '#fff', -0.7, 2.72, 2.42, '#6b2f28');
       K.crate(2.5, 0.08, 2.5, 0.75).crate(2.6, 0.83, 2.45, 0.55, '#b08a5c', 0.3);
       b.of('metal').cyl(1.7, 0.08, 2.65, 0.28, 0.28, 0.85, '#3f5f73', 0, 18);
       glow(-0.9, 2.4, 2.8);
@@ -409,7 +399,7 @@ function make(l) {
       }
       b.of('boards');
       for (let i = 0; i < 5; i++) b.box(-1.9, 0.1 + i * 0.17, 2.2, 2, 0.13, 1.1, i % 2 ? '#c09a68' : '#ad8656');
-      S('SAWMILL', 2.2, 0.5, '#fff', -1, h + 0.02, 0.78, '#4c5a4c');
+      S('SAWMILL', 2.0, 0.42, '#fff', -0.9, h - 0.02, 1.32, '#4c5a4c');
       glow(-0.9, 2, 1.4);
     },
     cutter() {
@@ -577,12 +567,14 @@ function make(l) {
           ((i % 3) - 1) * 0.08,
         );
       b.of('metal').rb(2.4, 0.6, 3, 0.7, 0.8, 1, 0.06, '#c79a2f').box(2.4, 0.1, 3.55, 0.6, 0.06, 0.7, '#565e62');
-      S('STORE', 2.2, 0.6, '#fff', 1.2, h + 0.35, 1.98, '#2f4a50');
+      S('STORE', 2.0, 0.42, '#fff', 0, h + 0.08, 2.42, '#2f4a50');
       glow(0, 2.6, 2.9);
     },
     shop() {
       const c =
-          l.id === 'shop' ? ['#c9a58c', '#7a2f28', 'SHOP', 'brick', BRICKS[(k + 1) % 4]] : ['#d3c3a4', '#2f5f58', 'CAFE', 'plaster', '#cbb999'],
+          l.id === 'shop'
+            ? ['#c9a58c', '#7a2f28', 'SHOP', 'brick', BRICKS[(k + 1) % 4]]
+            : ['#d3c3a4', '#2f5f58', 'CAFE', 'plaster', '#cbb999'],
         n = v - 1,
         h = 2.9 + n * 1.95;
       K.pad('paving', '#aea699');
@@ -728,8 +720,38 @@ function make(l) {
         b.of(m).add(q, 0, y0, 0, c);
       };
       ring(2.95, 3.25, 0.05, h, 'concrete', '#b5b0a5');
-      for (let i = 0; i < 4 + v; i++) ring(1.75 + i * 0.24, 3, 0.05, 0.5 + (i * (h - 0.6)) / (4 + v), 'concrete', i % 2 ? '#8d5f4a' : '#a39d91');
+      for (let i = 0; i < 4 + v; i++)
+        ring(1.75 + i * 0.24, 3, 0.05, 0.5 + (i * (h - 0.6)) / (4 + v), 'concrete', i % 2 ? '#8d5f4a' : '#a39d91');
       b.of('grass').cyl(0, 0.05, 0, 1.76, 1.76, 0.12, '#c9e0a0', 0, 36);
+      // banners between the pillars, a canopy over the gate, and people's flags on the wall
+      for (let i = 0; i < seg; i += 2) {
+        const a = ((i + 0.5) / seg) * 6.283;
+        b.of('cloth').box(
+          Math.cos(a) * 3.27,
+          h * 0.52,
+          Math.sin(a) * 3.27,
+          0.03,
+          h * 0.42,
+          0.42,
+          ['#1f7a38', '#f1ead8', '#a5371f'][(i / 2) % 3],
+          0,
+          -a,
+        );
+      }
+      b.of('metal').box(0, 2.05, 3.45, 2.1, 0.1, 0.9, '#2f3a36').of('smooth').box(0, 0.1, 3.27, 1.5, 1.95, 0.12, '#15191b');
+      S('ARENA', 1.7, 0.36, '#fff', 0, 2.42, 3.72, '#14251c');
+      for (const s of [-1, 1])
+        flagOn(
+          g,
+          0.95,
+          0.55,
+          h + 1.25,
+          s > 0 ? '#1f9a3a' : '#e4573d',
+          s * 2.2,
+          2.42,
+          (x, y, c) => y > 0.36 && y < 0.64 && c.set('#f1ead8'),
+        );
+      for (const s of [-1, 1]) b.of('metal').cyl(s * 2.2, h - 0.1, 2.42, 0.03, 0.035, 1.75, '#c9cdce', 0, 8);
       b.of('smooth').box(0, 0.14, 0, 0.05, 0.05, 3.1, WHT);
       for (let i = 0; i < seg; i++) {
         const a = (i / seg) * 6.283,
@@ -830,7 +852,8 @@ function make(l) {
       const z = '#7a6a45';
       b.of('gold').add(new T.SphereGeometry(1, 22, 12).scale(1.75, 0.42, 0.62), 0.1, 1.9, 0, z);
       b.add(new T.SphereGeometry(1.2, 28, 18).scale(1, 1, 0.72), -0.35, 2.95, 0, z);
-      for (let i = 0; i < 4; i++) b.add(new T.TorusGeometry(1.05 - i * 0.26, 0.11, 10, 34), -0.35 + i * 0.05, 2.95, 0.62 + i * 0.1, '#8a784e');
+      for (let i = 0; i < 4; i++)
+        b.add(new T.TorusGeometry(1.05 - i * 0.26, 0.11, 10, 34), -0.35 + i * 0.05, 2.95, 0.62 + i * 0.1, '#8a784e');
       b.limb([1.35, 2, 0], [1.75, 3, 0], 0.32, 0.26, z, 14)
         .ball(1.8, 3.15, 0, 0.32, z, 0, 1)
         .limb([1.85, 3.35, 0.12], [2, 3.9, 0.25], 0.045, 0.035, z, 8)
@@ -856,7 +879,8 @@ function make(l) {
         [-1, 1],
         [1, -1],
       ])
-        for (let y = 0.85; y < H1 + 0.6; y += 0.62) b.of('concrete').box(x * (w / 2 - 0.08), y, z * (w / 2 - 0.08), 0.44, 0.3, 0.44, '#cbc5b7');
+        for (let y = 0.85; y < H1 + 0.6; y += 0.62)
+          b.of('concrete').box(x * (w / 2 - 0.08), y, z * (w / 2 - 0.08), 0.44, 0.3, 0.44, '#cbc5b7');
       b.of('concrete')
         .box(0, H1 * 0.62, 0, w + 0.25, 0.16, w + 0.25, '#cbc5b7')
         .box(0, H1 + 0.75, 0, w + 0.4, 0.22, w + 0.4, '#cbc5b7');
@@ -992,7 +1016,7 @@ function make(l) {
       K.rows('x', 2.7, -0.4, 4.4, 3.35, v - 1, 2, 4, { w: 0.62, h: 1.2 });
       b.of('concrete').box(0, h - 0.02, -0.4, w + 0.35, 0.22, 5.05, '#cbc5b7');
       K.flat(0, -0.4, w + 0.1, 4.8, h + 0.2, { ac: 1 });
-      S('WALLET', 2.3, 0.42, '#fff', 0, 2.85, 2.08, '#2c4a42');
+      S('WALLET', 2.1, 0.4, '#fff', 0, 2.98, 2.36, '#2c4a42');
       K.led('z', 2.02, 0, 2.56, 2.5, 0.05);
       bushes(g, [
         [-2.3, 2.7, 0.55],
@@ -1090,7 +1114,8 @@ function make(l) {
       b.of('metal');
       for (const x of [-2.7, 2.7])
         for (const z of [-2.2, 2.4]) b.box(x, 0.05, z, 0.3, h, 0.3, '#b5502e').box(x, 0.05, z, 0.6, 0.3, 0.7, '#3a4044');
-      for (const x of [-2.7, 2.7]) b.box(x, h, 0.1, 0.36, 0.36, 5.2, '#b5502e').limb([x, h * 0.35, -2.2], [x, h, 2.4], 0.05, 0.05, '#b5502e', 6);
+      for (const x of [-2.7, 2.7])
+        b.box(x, h, 0.1, 0.36, 0.36, 5.2, '#b5502e').limb([x, h * 0.35, -2.2], [x, h, 2.4], 0.05, 0.05, '#b5502e', 6);
       b.box(0, h + 0.3, -0.5, 6.1, 0.4, 0.34, '#b5502e')
         .box(0, h + 0.3, 0.6, 6.1, 0.4, 0.34, '#b5502e')
         .rb(0.4, h + 0.6, 0.05, 1.3, 0.6, 1.4, 0.05, '#4a5053');
@@ -1176,7 +1201,9 @@ function make(l) {
         [...Array(9)].map((_, i) => new T.Vector2(0.62 * Math.max(0, Math.cos((i / 8) * 1.5708)) ** 0.75, (i / 8) * 1.5)),
         30,
       );
-      r.add(nose, 0, 4.15, 0, '#e6e6e2').cyl(0, 2.6, 0, 0.63, 0.63, 0.16, '#22272a', 0, 30).cyl(0, 1.1, 0, 0.63, 0.63, 0.1, '#22272a', 0, 30);
+      r.add(nose, 0, 4.15, 0, '#e6e6e2')
+        .cyl(0, 2.6, 0, 0.63, 0.63, 0.16, '#22272a', 0, 30)
+        .cyl(0, 1.1, 0, 0.63, 0.63, 0.1, '#22272a', 0, 30);
       r.of('metal').cyl(0, 0.2, 0, 0.28, 0.5, 0.6, '#4a5053', 0, 26);
       r.of('smooth');
       for (let i = 0; i < 4; i++) {
@@ -1249,7 +1276,7 @@ function make(l) {
         g.add(chart);
         K.led('z', -1.41, 0, y + 0.3, 5, 0.025, '#4a5a5f', 0.8).led('z', -1.41, 0, y + sh * 0.5, 5, 0.02, '#34424a', 0.8);
       }
-      S('MARKET', 2, 0.42, '#fff', 0, 2.5, 1.2, '#23343a');
+      S('MARKET', 2.6, 0.5, '#fff', 0, 3.36, 1.5, '#23343a');
       for (let i = 0; i < 4; i++) b.of('cloth').box(-2.25 + i * 1.5, 2.55, 1.35, 1.5, 0.06, 0.7, i % 2 ? '#e6e1d5' : '#2f5f58');
       K.bench(-1.6, 2.8).lampPost(2.8, 2.8, 2.7);
       glow(0, 2.2, 1.9, 7.5, '#ffcf94', 1.2);
@@ -1349,7 +1376,8 @@ function make(l) {
       glow(2.9, 2.4, 2.9, 7);
     },
   };
-  R[l.id]?.();
+  if (MORE[l.id]) MORE[l.id]({ b, g, K, S, glow, v, k });
+  else R[l.id]?.();
   if (b.p.length) g.add(b.mesh(0));
   g.position.set(l.x, l.y || 0, l.z);
   if (l.id === 'gallery' && v > 1) hang();

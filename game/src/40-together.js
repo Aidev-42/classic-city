@@ -317,7 +317,7 @@ function drawSoc() {
       ),
       reserveCard(),
       fairCard(),
-      ...budget(),
+      ...[booksCard()].filter(Boolean),
       ...worldMoney(),
       el('h3', {}, 'Your last activity'),
       activity(12),

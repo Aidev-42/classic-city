@@ -2177,6 +2177,67 @@ select {
 }
 
 /* ---------- goals, activity, visits, the chain, settings ---------- */
+/* the accounts of your city */
+.bk {
+  display: grid;
+  grid-template-columns: 84px 1fr 54px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+.bk u {
+  height: 12px;
+  border-radius: 6px;
+  background: #0a1712;
+  overflow: hidden;
+  text-decoration: none;
+}
+.bk i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+}
+.cd .bk b {
+  font-size: 15px;
+  text-align: right;
+}
+.bkT > b {
+  font-size: 30px !important;
+}
+.bkT.up > b,
+.bkL .up span {
+  color: var(--ok);
+}
+.bkT.dn > b,
+.bkL .dn span {
+  color: #ff8f5a;
+}
+.bkL {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 14px;
+}
+.bkL li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-top: 1px solid #29463a;
+}
+.bkL em {
+  grid-column: 1;
+  font-style: normal;
+  font-size: 14px;
+  color: #a9c0b0;
+}
+.bkL span {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-weight: 800;
+  font-size: 17px;
+}
 .flt {
   display: flex;
   gap: 8px;

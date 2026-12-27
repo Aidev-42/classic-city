@@ -109,7 +109,8 @@ function weather(dt) {
   to('wind', k === 'rain' ? 1.7 : k === 'cloudy' ? 1.3 : 1);
   U.uCl.value = WX.cloud;
   U.uWt.value += ((F?.b.n === 'Snowfield' ? 0 : WX.rain) - U.uWt.value) * Math.min(1, dt * (WX.rain > U.uWt.value ? 0.25 : 0.05));
-  U.uWi.value = WX.wind;
+  blow(dt);
+  U.uWi.value = 0.45 + WIND.v * 0.26;
 }
 /* what the weather does to the light, after day and night have been mixed */
 function skyLight() {
@@ -147,14 +148,15 @@ const AIRN = touch ? 220 : 900,
           c: { value: V() },
           box: { value: V(56, 26, 56) },
           v: { value: V() }, // how it falls and drifts
+          o: { value: V() }, // how far it has come
           s: { value: new T.Vector2(0.1, 0.1) },
           k: { value: new T.Color() },
           a: { value: 0 },
           y: { value: 0 }, // 0 streak, 1 flake, 2 leaf, 3 firefly
         },
-        vertexShader: `attribute vec4 seed;uniform float t,y;uniform vec3 c,box,v;uniform vec2 s;varying vec2 q;varying float f;
-void main(){q=position.xy;f=1.;float sp=.75+.5*seed.w;vec3 p=seed.xyz*box+v*t*sp;if(y>.5){float w=t*(.6+seed.w)+seed.x*40.;p.x+=sin(w)*(y>2.5?1.8:.7);p.z+=cos(w*.8)*(y>2.5?1.8:.6);if(y>2.5)p.y=seed.y*3.6+.4+sin(w*.7)*.5;}
- vec3 o=c-box*.5;p=mod(p-o,box)+o;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+        vertexShader: `attribute vec4 seed;uniform float t,y;uniform vec3 c,box,v,o;uniform vec2 s;varying vec2 q;varying float f;
+void main(){q=position.xy;f=1.;float sp=.75+.5*seed.w;vec3 p=seed.xyz*box+o*sp;if(y>.5){float w=t*(.6+seed.w)+seed.x*40.;p.x+=sin(w)*(y>2.5?1.8:.7);p.z+=cos(w*.8)*(y>2.5?1.8:.6);if(y>2.5)p.y=seed.y*3.6+.4+sin(w*.7)*.5;}
+ vec3 e=c-box*.5;p=mod(p-e,box)+e;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
  if(y<.5){u=normalize(v);r=normalize(cross(u,cameraPosition-p));}else if(y>1.5&&y<2.5){float a=t*(1.5+seed.w*2.)+seed.x*30.,b=t*1.3+seed.y*20.;vec3 r2=r*cos(a)+u*sin(a);u=(u*cos(a)-r*sin(a))*(.35+.65*abs(sin(b)));r=r2;}
  if(y>2.5)f=pow(.5+.5*sin(t*2.4+seed.x*60.),3.);p+=(r*position.x*s.x+u*position.y*s.y)*(.7+.6*seed.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
@@ -174,7 +176,8 @@ const AIRS = {
   Blossom: ['#ffc4dc', 0.15],
   Ashland: ['#6f6a66', 0.09],
 };
-let airF = 1;
+let airF = 1,
+  airDt = 0;
 function drawAir() {
   const u = air.material.uniforms,
     n = F?.b.n;
@@ -187,13 +190,15 @@ function drawAir() {
     u.s.value.set(sx, sy);
     u.k.value.set(k).multiplyScalar(m);
   };
-  if (n === 'Snowfield') set(1, [-0.9 * WX.wind, -1.7 - WX.rain * 1.6, 0.5], 0.13, 0.13, '#f4f8ff', 0.35 + 0.6 * WX.rain, 1.1 - 0.7 * mix);
-  else if (WX.rain > 0.08) set(0, [-3.2, -25, 1.6], 0.022, 1.25, '#c3d4e4', 0.34 * WX.rain, 0.95 - 0.5 * mix);
-  else if (AIRS[n]) set(2, [-0.8 * WX.wind, -0.9, 0.45], AIRS[n][1], AIRS[n][1] * 1.5, AIRS[n][0], 0.95, 1 - 0.75 * mix);
+  if (n === 'Snowfield')
+    set(1, [WIND.x * 0.45, -1.7 - WX.rain * 1.6, WIND.z * 0.45], 0.13, 0.13, '#f4f8ff', 0.35 + 0.6 * WX.rain, 1.1 - 0.7 * mix);
+  else if (WX.rain > 0.08) set(0, [WIND.x * 0.9, -25, WIND.z * 0.9], 0.022, 1.25, '#c3d4e4', 0.34 * WX.rain, 0.95 - 0.5 * mix);
+  else if (AIRS[n]) set(2, [WIND.x * 0.4, -0.9, WIND.z * 0.4], AIRS[n][1], AIRS[n][1] * 1.5, AIRS[n][0], 0.95, 1 - 0.75 * mix);
   else if (mix > 0.6 && n === 'Meadow') set(3, [0, 0, 0], 0.3, 0.3, '#c8ff5a', (mix - 0.6) * 2.2, 2.6);
   air.visible = y >= 0 && a > 0.01;
   if (!air.visible) return;
   u.t.value = t;
+  u.o.value.addScaledVector(u.v.value, airDt);
   u.y.value = y;
   u.a.value = a;
   const near = Math.min(1, camD / 60);
@@ -271,8 +276,14 @@ function drawSky(dt) {
   birds.material.uniforms.t.value = t;
   birds.material.uniforms.c.value.set(Math.sin(t * 0.03) * 30, 0, Math.cos(t * 0.024) * 30);
   if (play) chimneys(dt);
+  airDt = dt;
   drawAir();
-  if (play && dt) millFx(dt);
+  if (play && dt) {
+    millFx(dt);
+    bottle(dt);
+    surfer(dt);
+    drawMoving(dt);
+  }
   drawParticles(dt);
   rainSound();
 }

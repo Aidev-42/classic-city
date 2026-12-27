@@ -1,0 +1,193 @@
+/* ================= The books: what your city earns, what it pays, and why =================
+   All numbers are SOLC a minute, right now. The same numbers move the money in 26-city.js. */
+function books() {
+  const c = city,
+    slow = easy(),
+    rows = [],
+    sum = { homes: 0, food: 0, shop: 0, fun: 0, net: 0, tap: 0, wages: 0, fix: 0 },
+    pay = new Map((EL?.w || []).map(([b, w]) => [b, w * c.eff * EC.wage * 60 * slow]));
+  // validators are paid by the slot, so their share is worked out from the fees
+  const val = NW.vals?.length ? ((FW?.fee || 0) * 30) / NW.vals.length : 0;
+  let wait1 = 0,
+    full = 0;
+  for (const b of G.b) {
+    const q = TYPE[b.id];
+    if (q.g === 'deco') continue;
+    const r = (b.rate || 0) * 60 + (b.id === 'val' && up1(b) ? val : 0),
+      w = pay.get(b) || 0,
+      f = up1(b) ? EC.keep * lvl(b) * 60 * slow : 0;
+    wait1 += b.st;
+    if (b.st >= stCap(b) - 0.5 && r > 0.05) full++;
+    sum[q.pop ? 'homes' : b.id === 'val' ? 'net' : b.id === 'faucet' ? 'tap' : b.id === 'farm' ? 'food' : SELLS[b.id] ? 'shop' : 'fun'] +=
+      r;
+    sum.wages += w;
+    sum.fix += f;
+    rows.push({ b, r, w, f, n: r - w - f });
+  }
+  const take = sum.homes + sum.food + sum.shop + sum.fun + sum.net + sum.tap;
+  return { rows, sum, take, cost: sum.wages + sum.fix, net: take - sum.wages - sum.fix, wait: wait1, full, slow };
+}
+const signed = n => (n > 0.04 ? '+' : n < -0.04 ? '−' : '') + Math.abs(n).toFixed(1);
+/* one bar with what comes in, one with what goes out, on the same scale */
+const booksBars = o => {
+  const m = Math.max(o.take, o.cost, 0.1),
+    bar = (n, v, k) =>
+      el(
+        'div',
+        { class: 'bk' },
+        el('span', {}, n),
+        el('u', {}, el('i', { style: `width:${Math.max(1, (v / m) * 100)}%;background:${k}` })),
+        el('b', {}, v.toFixed(1)),
+      );
+  return [bar('Comes in', o.take, 'var(--ok)'), bar('Goes out', o.cost, '#ff8f5a')];
+};
+/* what to do about it, the most important thing first */
+function booksHelp(o) {
+  const L = [],
+    miss = FW
+      ? Object.entries(FW.miss)
+          .filter(q => q[0] !== 'rent' && q[1] * 60 > 0.4)
+          .sort((a, b) => b[1] - a[1])[0]
+      : null,
+    h = holdings();
+  if (o.slow < 1)
+    L.push([
+      'Your city takes it slow',
+      longDay()
+        ? 'After six hours of play in one day it works at a quarter until midnight UTC. It earns less, and it also pays less.'
+        : 'You have not moved for a while. Take a step and it goes on.',
+    ]);
+  if (o.full)
+    L.push([
+      `${o.full} ${o.full === 1 ? 'till is' : 'tills are'} full`,
+      `A full till takes no more, so that money is lost for you. Walk past to collect it, or build a Wallet: it collects from everything within 3 tiles.`,
+    ]);
+  if (o.net < -0.5) {
+    const w = o.rows
+      .filter(r => r.n < -0.3 && r.w > 0)
+      .sort((a, b) => a.n - b.n)
+      .slice(0, 3)
+      .map(r => nameOf(r.b));
+    L.push([
+      'It pays more than it earns',
+      w.length
+        ? `The most expensive ones: ${w.join(', ')}. They pay off when people use them, or when you sell what they make.`
+        : 'Build more homes: people who live here pay rent.',
+    ]);
+  }
+  if (city.pop > 6 && miss)
+    L.push([
+      `${(miss[1] * 60).toFixed(1)} a minute leaves town`,
+      `People spend it elsewhere on ${{ food: 'food. Build a Farm or a Greenhouse', shop: 'shopping. Build a Shop or a Cafe', fun: 'going out. Build a Museum, a Surf club or a Gallery', fee: 'network fees. Build a Validator' }[miss[0]]}.`,
+    ]);
+  if (city.jobs > city.crew * 1.15 && city.crew)
+    L.push([
+      'More jobs than workers',
+      `${city.jobs} jobs for ${city.crew} workers. New workshops cost repairs, but nobody is there to run them. Build homes first.`,
+    ]);
+  if (h > 2500)
+    L.push([
+      'You are rich',
+      `You hold ${Math.round(h).toLocaleString('en')} SOLC. The reserve supports thin purses first, so your people get ${Math.round(aid(h) * 100)}% of the support. The rest your city has to earn.`,
+    ]);
+  if (city.mood < 45) L.push(['People are unhappy', 'They spend less when the mood is low. Parks, Shops and a Town hall help.']);
+  if (!L.length) L.push(['All is well', 'Your city pays for itself. More people and more to do for them means more income.']);
+  return L.slice(0, 4);
+}
+function booksSheet(sort = 'n') {
+  if (!FW || !G.b.length) return sheet('City accounts', [para('Build your first House. Then people move in and pay rent.')]);
+  const o = books(),
+    good = o.net >= -0.05,
+    line = (n, v, x) => v > 0.04 && el('li', {}, el('b', {}, n), el('em', {}, x), el('span', {}, v.toFixed(1))),
+    rows = o.rows
+      .filter(r => r.r + r.w + r.f > 0.05)
+      .sort((a, b) => (sort === 'n' ? a.n - b.n : sort === 'r' ? b.r - a.r : b.w + b.f - a.w - a.f));
+  sheet('City accounts', [
+    el('p', { class: 'fine' }, 'SOLC a minute, right now.'),
+    el(
+      'div',
+      { class: 'cd bkT ' + (good ? 'up' : 'dn') },
+      el('b', {}, signed(o.net)),
+      el('em', {}, good ? 'left for you every minute' : 'missing every minute'),
+      ...booksBars(o),
+    ),
+    el(
+      'div',
+      { class: 'cd' },
+      el('b', {}, `${Math.floor(o.wait).toLocaleString('en')} SOLC wait in your buildings`),
+      el('em', {}, 'It is yours when you walk past. Wages and repairs are paid out of these tills first, and only then out of your purse.'),
+    ),
+    ...booksHelp(o).map(([a, b]) => el('div', { class: 'cd want' }, el('b', {}, a), el('em', {}, b))),
+    el('h3', {}, 'What comes in'),
+    el(
+      'ul',
+      { class: 'bkL' },
+      line('Rent', o.sum.homes, `${city.pop} people. Better neighbours bring more of them.`),
+      line('Food', o.sum.food, 'What people buy from your farms.'),
+      line('Shops', o.sum.shop, 'Shops and cafes.'),
+      line('Going out', o.sum.fun, 'Museum, gallery, arena and the like.'),
+      line('Network fees', o.sum.net, 'Your validators get half of them.'),
+      line('Faucet', o.sum.tap, 'From the reserve.'),
+    ),
+    el('h3', {}, 'What goes out'),
+    el(
+      'ul',
+      { class: 'bkL' },
+      line(
+        'Wages',
+        o.sum.wages,
+        `${Math.min(city.jobs, city.crew)} people at work, ${(EC.wage * 60 * o.slow).toFixed(2)} each. They spend it again in your city.`,
+      ),
+      line('Repairs', o.sum.fix, `${(EC.keep * 60 * o.slow).toFixed(2)} for each building and level.`),
+    ),
+    el('h3', {}, 'Building by building'),
+    el(
+      'div',
+      { class: 'flt' },
+      ...[
+        ['n', 'Costs most'],
+        ['r', 'Earns most'],
+        ['c', 'Biggest wages'],
+      ].map(([k, n]) => btn(n, () => booksSheet(k), false, k === sort ? 'on' : '')),
+    ),
+    el(
+      'ul',
+      { class: 'bkL bkB' },
+      ...rows.slice(0, 40).map(r => {
+        const q = TYPE[r.b.id],
+          also = [
+            q.out && Object.entries(q.out).map(([k, n]) => `${n * r.b.lv} ${RES[k].n}`),
+            q.gen && `${q.gen * r.b.lv} power`,
+            q.mood && `${q.mood} mood`,
+            q.food && `food for ${q.food * r.b.lv}`,
+          ]
+            .filter(Boolean)
+            .join(', ');
+        return el(
+          'li',
+          { class: r.n < -0.05 ? 'dn' : 'up' },
+          el('b', {}, `${nameOf(r.b)}${r.b.lv > 1 ? ' ' + LVN[r.b.lv] : ''}`),
+          el('em', {}, `Earns ${r.r.toFixed(1)}, pays ${(r.w + r.f).toFixed(1)}${also ? `. Also gives ${also}` : ''}`),
+          el('span', {}, signed(r.n)),
+        );
+      }),
+    ),
+    fineP(
+      `People have saved ${Math.round(G.hh).toLocaleString('en')} SOLC. They get ${((FW.basic || 0) * 60).toFixed(1)} a minute from the reserve and spend it here if you have something to offer.`,
+    ),
+    btn('Where every SOLC went', () => activitySheet()),
+  ]);
+}
+/* the short version, for the page of your city */
+const booksCard = () => {
+  if (!FW || !G.b.length || !home()) return null;
+  const o = books();
+  return el(
+    'div',
+    { class: 'cd bkT ' + (o.net >= -0.05 ? 'up' : 'dn') },
+    el('b', {}, `${signed(o.net)} a minute`),
+    el('em', {}, booksHelp(o)[0][0] + '.'),
+    ...booksBars(o),
+    btn('City accounts', () => booksSheet(), false, 'go'),
+  );
+};

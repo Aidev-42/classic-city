@@ -147,18 +147,11 @@ function step(dt) {
     wz = steerZ(ix, iy),
     R = RIDE[G.ride],
     rd = at(Math.round(P.p.x / TS), Math.round(P.p.z / TS))?.id === 'road',
-    sp = (R ? R.sp : 9.6) * (rd ? 1.3 : 1) * (boost > 0 ? 1.7 : 1) * (coffee > 0 && !R ? 1.3 : 1),
-    ac2 = R ? 4.2 : 13;
+    sp = (R ? R.sp : 9.6) * (rd && !fly() ? 1.3 : 1) * (boost > 0 ? 1.7 : 1) * (coffee > 0 && !R ? 1.3 : 1);
   if (R && !fly() && P.stun <= 0) drive(dt, wx, wz, m, sp);
   else if (!R && P.stun <= 0) walk(dt, wx, wz, m, sp);
-  else if (P.stun <= 0) {
-    P.v.x += (wx * sp - P.v.x) * Math.min(1, dt * ac2);
-    P.v.z += (wz * sp - P.v.z) * Math.min(1, dt * ac2);
-    if (m > 0.1) {
-      P.lean = wrapA(Math.atan2(wx, wz) - P.dir);
-      P.dir += P.lean * Math.min(1, dt * 7);
-    } else P.lean = 0;
-  } else P.v.multiplyScalar(1 - dt * 4);
+  else if (P.stun <= 0) balloon(dt, wx, wz, m, sp);
+  else P.v.multiplyScalar(1 - dt * 4);
   const okGo = (...q) => canGo(...q) || canSwim(...q);
   let nx = P.p.x + P.v.x * dt,
     nz = P.p.z + P.v.z * dt;
@@ -208,13 +201,13 @@ function step(dt) {
   }
   P.p.x = nx;
   P.p.z = nz;
-  const gy = fly() ? Math.max(0, height(nx, nz)) + RIDE.ship.fly : Math.max(hover() ? -0.7 : -9, ground(nx, nz));
+  const gy = fly() ? Math.max(0, height(nx, nz)) + RIDE.ship.fly + BAL.up : Math.max(hover() ? -0.7 : -9, ground(nx, nz));
   actTick(dt);
   if (R && !fly() && !hover()) heave(dt, gy);
   else if (!R) climb(dt, gy);
   else {
     P.vy = P.air = 0;
-    P.p.y += (gy - P.p.y) * Math.min(1, dt * (fly() ? 3 : 14));
+    P.p.y += (gy - P.p.y) * Math.min(1, dt * (fly() ? 2.2 : 14));
   }
   if (R && !fly()) springs(dt);
   physics(dt);
@@ -370,6 +363,8 @@ function step(dt) {
       say(p.n, `Discovered. ${pg} SOLC. ${POI.filter(q => !G.poi.includes(q.id)).length} places left on this block.`, 4);
     }
   relicTick();
+  pageTick(dt);
+  FOUR.t -= dt;
   clusterRestart(dt);
   arrived -= dt;
   if (arrived <= 0 && !going && Math.abs(P.p.z) < 5 && Math.abs(Math.abs(P.p.x) - GATE) < 2.4 && !(P.p.x < 0 && HERE.k === 0))

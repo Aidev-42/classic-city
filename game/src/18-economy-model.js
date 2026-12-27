@@ -16,7 +16,7 @@ const EC = {
   stake: 7e-6,
 };
 const SELLS = { shop: 16, cafe: 10 },
-  FUNS = { arena: 44, gallery: 16, cafe: 6, school: 10, clinic: 12, docs: 8, launch: 20 };
+  FUNS = { arena: 44, gallery: 16, cafe: 6, school: 10, clinic: 12, docs: 8, launch: 20, museum: 14, surf: 10, hall: 4 };
 /* small cities get support for everybody, large ones for about the first sixty. The more you hold, the less you need it */
 const aided = pop => EC.aidPop * (1 - Math.exp(-pop / EC.aidPop)),
   aid = hold => 1 / (1 + Math.max(0, hold) / EC.aidHold);

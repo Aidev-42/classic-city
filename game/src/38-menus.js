@@ -338,7 +338,7 @@ function panel(end) {
       .reverse(),
   );
   $('actv').replaceChildren(activity(6));
-  $('resv').replaceChildren(reserveCard());
+  $('resv').replaceChildren(...[booksCard(), reserveCard()].filter(Boolean));
   askProof();
   $('chn').replaceChildren(...chainRows());
   $('stuck').onclick = toSquare;

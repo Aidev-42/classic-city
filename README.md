@@ -12,7 +12,9 @@
 - **The slot race.** One lap on Genesis, alone or side by side with others who are online. Everybody has the same kart, the server times every lap, and every week starts a new board.
 - **The Tower of Days.** Every day Genesis needs one thing. When the players bring enough, the shared tower grows by a floor.
 - **Votes for cities.** Visit a city and vote for it. The best one becomes the city of the week.
-- **Hidden relics.** Twelve small pieces of the history of Solana, one on every block.
+- **Hidden relics and a lost paper.** Twelve small pieces of the history of Solana, one on every block. And four pages of the Proof of History paper, which you can try out once you have them all.
+- **One wind for everybody.** It carries the balloon, turns the turbines, bends the flight of a ball and flies the flags.
+- **City accounts.** What comes in, what goes out, building by building, and what to do about it.
 - **A world you can touch.** Run, jump, roll, swim and climb. Carry crates and throw them. Karts slide and jump, crates tumble, trees fall, one football for everybody, rain, mist and snow.
 - **Sounds with a place.** You hear a tree fall on your left, a kart come closer and the windmill turn. Every sound is made by the game, there is no sound file.
 - **Is Solana Classic up?** Your server keeps the record: a page at `/status`, the data at `/status.json`, a badge at `/badge.svg`.
@@ -27,9 +29,9 @@ This is an unofficial fan project. SOLC inside the game is play money.
 
 Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a phone, use the stick and the green button. Six short lessons explain the start, and **How to play** under **Your city** shows them again. A green arrow always points at your next goal. A red one points at a node that went dark: stand next to it and it starts again.
 
-**Space** jumps. Press it again in the air to roll. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **More, Chat**, together with quick messages. You can swim, but without a bridge the river is too strong to cross.
+**Space** jumps. Press it again in the air to roll. In the water it dives, in a kart it boosts, in the balloon it is the burner. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **More, Chat**, together with quick messages. You can swim, but without a bridge the river is too strong to cross.
 
-Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city, **J** opens your goals and **O** the settings for sound and picture. **N** turns all sound off and on. On a phone these are under **More**.
+Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city, **J** opens your goals, **I** the accounts of your city and **O** the settings for sound and picture. **N** turns all sound off and on. On a phone these are under **More**.
 
 | | |
 | --- | --- |
@@ -68,7 +70,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 | Folder | What is in it |
 | --- | --- |
-| `game/src` | The game, in 78 files that are joined in order |
+| `game/src` | The game, in 82 files that are joined in order |
 | `game/client` | Connection to the server and to wallets |
 | `game/build.mjs` | Makes the playable version |
 | `server` | Web server, rules, saving, Solana Classic |

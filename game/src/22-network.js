@@ -206,7 +206,7 @@ function netTick(dt) {
         for (const a of AV.values()) if (Math.hypot(b.x - a.p.x, b.z - a.p.z) < 8) near++;
       }
       b.off -= dt;
-      b.fx = Math.max(0, (b.fx || 0) + (near ? dt * near : -dt * 0.5));
+      b.fx = Math.max(0, (b.fx || 0) + (near ? dt * near * (has('snap') ? 2 : 1) : -dt * 0.5));
       if (b.fx >= 2.4 || b.off <= 0) restart(b, b.fx >= 2.4);
     }
   if (home() && play && G.step >= 17 && !NW.vals.some(b => b.off > 0) && (NW.next -= dt * (1 + night * 0.6)) <= 0) {

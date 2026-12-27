@@ -1,6 +1,43 @@
 /* ================= Rooms: furniture first, then what stands in which building ================= */
 const FT = {
   // every piece looks towards +z and stands on the floor
+  // a stand in the museum: with a relic on it, or with a cloth over the empty place
+  stand: (b, i) => {
+    const r = RELICS[i],
+      on = G.rl.includes(r[0]) && home();
+    b.of('concrete')
+      .box(0, 0, 0, 0.8, 0.12, 0.8, '#b9b2a4')
+      .box(0, 0.12, 0, 0.62, 0.62, 0.62, '#d9d2c1')
+      .box(0, 0.74, 0, 0.74, 0.07, 0.74, '#c6bfae');
+    b.of('gold').box(0, 0.42, 0.315, 0.36, 0.12, 0.02, '#c9a24a');
+    if (on) {
+      const q = new Batch();
+      relicOn(q, r[0], 1.4);
+      b.into(q, new T.Matrix4().makeScale(0.58, 0.58, 0.58));
+    } else
+      b.of('cloth')
+        .add(new T.SphereGeometry(0.26, 16, 10).scale(1, 0.9, 1), 0, 0.98, 0, '#8d8a80')
+        .add(new T.CylinderGeometry(0.26, 0.36, 0.26, 16), 0, 0.92, 0, '#8d8a80');
+    return [0.8, 0.8];
+  },
+  // the four pages behind glass
+  pages: b => {
+    b.of('boards').box(0, 0.95, 0, 3.1, 1.25, 0.07, '#4a2f1e');
+    for (let i = 0; i < 4; i++) {
+      const on = home() && (G.pg || 0) > i;
+      b.of('cotton').box(-1.12 + i * 0.75, 1.1, 0.045, 0.62, 0.92, 0.01, on ? '#f3ead0' : '#6b5a48');
+      if (on)
+        for (let n = 0; n < 9; n++)
+          b.of('leather').box(-1.14 + i * 0.75 - (n % 3) * 0.02, 1.84 - n * 0.08, 0.052, 0.44 - (n % 4) * 0.05, 0.018, 0.004, '#4a4436');
+    }
+    return [0, 0];
+  },
+  surfb: (b, c = '#e4573d', s = '#f1ead8') => {
+    b.of('paint')
+      .add(new T.SphereGeometry(1, 26, 18).scale(0.26, 1.15, 0.05), 0, 1.2, 0, c)
+      .add(new T.SphereGeometry(1, 22, 14).scale(0.055, 1.13, 0.054), 0, 1.2, 0, s);
+    return [0.5, 0.2];
+  },
   table: (b, w = 1.6, d = 0.9) => {
     b.of('boards').box(0, 0.72, 0, w, 0.07, d, '#9c7448');
     for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(x * (w / 2 - 0.08), 0, z * (d / 2 - 0.08), 0.08, 0.72, 0.08, '#7d5a38');
@@ -358,6 +395,87 @@ const ROOMS = {
     use: [
       [-0.6, -2.3, 'Take a lesson'],
       [3.3, 1.6, 'Work a shift'],
+    ],
+  }),
+  hall: () => ({
+    w: 9,
+    d: 7,
+    f: WOODF,
+    wall: ['plaster', '#d8cfb8'],
+    it: [
+      ['board', -0.8, -3.42, 0, '#2a3a30'],
+      ['desk', -0.8, -2.2, 0],
+      ['shelf', -3.2, -3.2, 0, 2.1, 12],
+      ['shelf', 2.2, -3.2, 0, 2.1, 13],
+      ['table', 2.6, -0.4, 0, 1.6, 0.9],
+      ['chair', 2.6, 0.5, 2],
+      ['bench', -4.0, 0.6, 1],
+      ['bench', -2.0, 1.6, 2],
+      ['plant', 4, -3, 0],
+      ['lamp', -4.1, -3.1, 0],
+    ],
+    who: [
+      [-0.8, -2.9, 0, 4],
+      [3.4, -0.4, 4.6, 1],
+    ],
+    use: [
+      [-0.8, -0.9, 'City accounts'],
+      [1.4, 1.2, 'Money in town'],
+      [-3.4, 2.2, 'Work a shift'],
+    ],
+  }),
+  museum: () => ({
+    w: 10,
+    d: 7.4,
+    f: WOODF,
+    wall: ['plaster', '#c9bfa6'],
+    it: [
+      ['pages', -0.9, -3.62, 0],
+      ...[
+        [-4.1, -2.6],
+        [-4.1, -1.1],
+        [-4.1, 0.4],
+        [-4.1, 1.9],
+        [-2.2, -0.9],
+        [-2.2, 0.8],
+        [-0.4, -0.9],
+        [-0.4, 0.8],
+        [1.4, -0.9],
+        [1.4, 0.8],
+        [2.4, -2.9],
+        [3.7, -2.9],
+      ].map(([x, z], i) => ['stand', x, z, 0, i]),
+      ['bench', 4.3, -0.4, 3],
+      ['plant', 4.4, -2, 0],
+    ],
+    who: [[2.9, 1.7, 5.4, 4]],
+    use: [
+      [-0.9, -2.4, 'Read the paper'],
+      [-3.1, 2.4, 'Look at the relics'],
+      [3.4, 0.4, 'Work a shift'],
+    ],
+  }),
+  surf: () => ({
+    w: 8.4,
+    d: 6.6,
+    f: WOODF,
+    wall: ['siding', '#dfeceb'],
+    it: [
+      ['counter', -2, -2, 0, 2.8, '#2a9aa8'],
+      ['shelf', -2.9, -3.0, 0, 2.1, 21, 1],
+      ['surfb', 0.4, -3.05, 0, '#e4573d', '#f1ead8'],
+      ['surfb', 1.0, -3.05, 0, '#f1ead8', '#1f9a3a'],
+      ['surfb', 1.6, -3.05, 0, '#2fae7c', '#f1ead8'],
+      ['surfb', 2.2, -3.05, 0, '#f2b632', '#a5371f'],
+      ['sofa', 2.9, 0.4, 3, '#3f8f98'],
+      ['table', 1.5, 0.4, 0, 0.9, 0.9],
+      ['plant', 3.7, -2.7, 0],
+      ['lamp', -3.8, -2.9, 0],
+    ],
+    who: [[-1.8, -2.7, 0, 3]],
+    use: [
+      [-1.2, -1, 'Ask about the waves'],
+      [-3.4, 0.6, 'Work a shift'],
     ],
   }),
   clinic: () => ({
@@ -1028,7 +1146,11 @@ function drawIn(dt) {
       want = d < 2.2 ? Math.atan2(q.p.x - p.x, q.p.z - p.z) : p.r,
       u = ((want - p.a.rotation.y + 9.4248 * 3) % 6.2832) - 3.1416;
     p.a.rotation.y += u * Math.min(1, dt * 4);
-    rig(p.a, { v: 0, look: d < 4 ? Math.max(-1, Math.min(1, wrapA(Math.atan2(q.p.x - p.x, q.p.z - p.z) - p.a.rotation.y))) : undefined }, dt);
+    rig(
+      p.a,
+      { v: 0, look: d < 4 ? Math.max(-1, Math.min(1, wrapA(Math.atan2(q.p.x - p.x, q.p.z - p.z) - p.a.rotation.y))) : undefined },
+      dt,
+    );
   }
   hud(dt);
 }

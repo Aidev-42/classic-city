@@ -623,3 +623,27 @@ function hang() {
   muralM.material.emissiveIntensity = 0.12;
   muralM.material.needsUpdate = true;
 }
+/* ---------- a colour of your own for everything you drive. Only the main paint changes ---------- */
+const PAINT0 = { kart: '#a81d16', truck: '#b98a1f', hover: '#2fae1c', ship: '#a52a20' },
+  PAINTED = {};
+function paintJob(m, id, n) {
+  const key = id + n;
+  if (m.painted === key) return;
+  m.painted = key;
+  m.plain ??= m.geometry;
+  if (!n) return void (m.geometry = m.plain);
+  if (!PAINTED[key]) {
+    const g = m.plain.clone(),
+      a = g.attributes.color,
+      f = new T.Color(PAINT0[id]),
+      to = new T.Color(LK[11].c[n]);
+    for (let i = 0; i < a.count; i++) {
+      const k = a.getX(i) / f.r || 0;
+      // the same colour, only darker in the corners
+      if (k > 0.05 && Math.abs(a.getY(i) - f.g * k) < 0.02 * k + 0.002 && Math.abs(a.getZ(i) - f.b * k) < 0.02 * k + 0.002)
+        a.setXYZ(i, to.r * k, to.g * k, to.b * k);
+    }
+    PAINTED[key] = g;
+  }
+  m.geometry = PAINTED[key];
+}

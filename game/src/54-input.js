@@ -23,6 +23,7 @@ addEventListener('keydown', e => {
     if (k === 'g') return social();
     if (k === 'l') return dress();
     if (k === 'j') return goalsSheet();
+    if (k === 'i' && home()) return booksSheet();
     if (k === 'o') return settingsSheet();
     if (k === 'n') {
       mute();
@@ -46,6 +47,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
   } else if (e.code === 'Space') {
     e.preventDefault();
+    if (fly() && !place1) keys.burn = 1;
     if (!e.repeat) place1 ? doPlace() : dash();
   } else if (!e.repeat) {
     if (k === 'r') ride();
@@ -56,6 +58,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   const k = MAP[e.code];
   if (k) keys[k] = 0;
+  if (e.code === 'Space') keys.burn = 0;
 });
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = 0;
@@ -203,8 +206,13 @@ $('skB').onclick = e => {
 };
 $('dash').onpointerdown = e => {
   e.preventDefault();
+  if (fly()) keys.burn = 1;
   dash();
 };
+for (const n of ['pointerup', 'pointercancel', 'pointerleave'])
+  $('dash').addEventListener(n, () => {
+    keys.burn = 0;
+  });
 $('dash').onclick = e => {
   if (e.detail === 0) dash();
 };

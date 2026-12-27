@@ -282,55 +282,6 @@ function noteTab(B) {
   );
 }
 /* where the money of your city goes, minute by minute */
-function budget() {
-  if (!FW) return [];
-  const m = x => `${(x * 60).toFixed(1)}`,
-    miss = Object.entries(FW.miss)
-      .filter(q => q[1] * 60 > 0.3 && q[0] !== 'rent')
-      .sort((a, b) => b[1] - a[1])[0],
-    fix = {
-      food: 'Build a Farm or raise its level',
-      shop: 'Build a Shop or a Cafe',
-      fun: 'Build a Gallery, a Clinic, a School or an Arena',
-      fee: 'Build a Validator',
-    }[miss?.[0]],
-    wg = EL ? EL.w.reduce((a, q) => a + q[1], 0) * city.eff * EC.wage : 0,
-    up = G.b.reduce((a, b) => a + (TYPE[b.id].g !== 'deco' && up1(b) ? EC.keep * lvl(b) : 0), 0),
-    till = FW.rent + FW.food + FW.shop + FW.fun + FW.fee * 0.5,
-    net = till - wg - up;
-  return [
-    el('h3', {}, 'Your city, SOLC a minute'),
-    el(
-      'div',
-      { class: 'cd' },
-      el('b', {}, `${Math.round(FW.local * 100)}% of what people spend stays in town`),
-      el('div', { class: 'barr' }, el('i', { style: `width:${FW.local * 100}%` })),
-      el(
-        'em',
-        {},
-        miss
-          ? `${m(miss[1])} a minute leaves town for ${{ food: 'food', shop: 'shopping', fun: 'going out', fee: 'network fees' }[miss[0]]}. ${fix}.`
-          : 'Your city can offer everything people need.',
-      ),
-    ),
-    el(
-      'div',
-      { class: 'cols n' },
-      ...[
-        ['People have saved', G.hh.toFixed(0)],
-        ['Support from the reserve', m(FW.basic)],
-        ['Wages you pay', m(wg)],
-        ['Rent', m(FW.rent)],
-        ['Food', m(FW.food)],
-        ['Shops', m(FW.shop)],
-        ['Going out', m(FW.fun)],
-        ['Network fees', m(FW.fee)],
-        ['Repairs', m(up)],
-        ['Left for you', m(net)],
-      ].map(([a, b]) => el('div', { class: 'cd' }, el('b', {}, b), el('em', {}, a))),
-    ),
-  ];
-}
 function worldMoney() {
   const o = others(),
     hold = holdings() + o.reduce((a, p) => a + p.hold, 0),

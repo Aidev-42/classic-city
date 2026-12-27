@@ -126,36 +126,52 @@ function economy(dt) {
   NW.pot += FW.fee * r;
   X.fees += FW.fee * r;
   X.leak += FW.leak * r;
-  // wages and repairs: out of the till first, then out of your purse
+  // Wages and repairs: each building pays out of its own till. What is missing comes out of the tills of the others,
+  // and only when all of them are empty out of your purse. While the city takes it slow, everybody works less and costs less.
   const ef = city.eff;
+  let open1 = 0; // what the own till could not pay
   for (const [b, w] of EL.w) {
-    let due = w * ef * EC.wage * dt;
-    const full = due,
-      a = Math.min(due, b.st);
+    const full = w * ef * EC.wage * dt * slow,
+      a = Math.min(full, b.st);
     b.st -= a;
-    due -= a;
-    const c = Math.min(due, Math.max(0, G.res.solc));
-    G.res.solc -= c;
-    RUN.pay += c;
-    due -= c;
-    G.hh += full - due;
-    X.wages += full - due;
-    b.ok = (b.ok ?? 1) + ((full > 0 ? 1 - due / full : 1) - (b.ok ?? 1)) * Math.min(1, dt);
+    open1 += b.due = full - a;
+    b.full = full;
+    X.wages += full;
+    G.hh += full;
   }
+  let fix1 = 0;
   for (const b of G.b) {
     if (TYPE[b.id].g === 'deco' || !up1(b)) continue;
-    const due = EC.keep * lvl(b) * dt,
-      a = Math.min(due, b.st),
-      c = Math.min(due - a, Math.max(0, G.res.solc - 5));
+    const full = EC.keep * lvl(b) * dt * slow,
+      a = Math.min(full, b.st);
     b.st -= a;
-    if (c > 0) {
-      G.res.solc -= c;
-      RUN.pay += c;
+    fix1 += full - a;
+    X.upkeep += full;
+    X.back += full * 0.5;
+    G.hh += full * 0.5;
+  }
+  {
+    const all = open1 + fix1,
+      tills = all > 0 ? G.b.reduce((a, b) => a + b.st, 0) : 0,
+      a = Math.min(all, tills);
+    if (a > 0) for (const b of G.b) b.st *= 1 - a / tills;
+    // repairs leave you the last five coins, wages do not
+    const rest = all - a,
+      w = rest * (all ? open1 / all : 0),
+      c = Math.min(w, Math.max(0, G.res.solc)),
+      e = Math.min(rest - w, Math.max(0, G.res.solc - c - 5)),
+      short = w - c,
+      left = rest - w - e;
+    G.res.solc -= c + e;
+    RUN.pay += c + e;
+    G.hh -= short + left * 0.5;
+    X.wages -= short;
+    X.upkeep -= left;
+    X.back -= left * 0.5;
+    for (const [b] of EL.w) {
+      const k = b.full > 0 && open1 > 0 ? 1 - (b.due * (short / open1)) / b.full : 1;
+      b.ok = (b.ok ?? 1) + (k - (b.ok ?? 1)) * Math.min(1, dt);
     }
-    const x = a + Math.max(0, c);
-    G.hh += x * 0.5;
-    X.upkeep += x;
-    X.back += x * 0.5;
   }
   if (has('faucet'))
     for (const b of G.b)

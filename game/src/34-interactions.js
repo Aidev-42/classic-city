@@ -70,7 +70,8 @@ function findAct() {
       });
   }
   if (P.hold) return [0, P.hold.K.round ? 'Throw the ball' : `Throw the ${P.hold.k}`, () => letGo(9.5 + Math.hypot(P.v.x, P.v.z) * 0.3)];
-  if (swims()) return null;
+  if (bottleNear()) add(0, 1, 'Open the bottle', openBottle, 2, { x: BOT.x, z: BOT.z, r: 0.8, h: 0.4 });
+  if (swims()) return o[0] || null;
   if (!G.ride) {
     const kb = nearB(1.55, b => b.K.round),
       cb = kb ? null : nearB(1.5, b => b.k === 'crate' || b.k === 'barrel' || b.k === 'cone');
@@ -261,6 +262,36 @@ const OUT = {
       xp(5);
       const g = grant(2, 'for clean panels');
       say('Spotless', `${g} SOLC for the work.`, 2);
+    },
+  ],
+  play: [
+    'Go down the slide',
+    () => {
+      once('slide') ? (xp(3), say('Wheee', 'Nobody is too old for this.', 2)) : say('Again', 'The children are waiting in line.', 1.8);
+    },
+  ],
+  gate: [
+    'Read the arch',
+    () => say('Solana Classic', `You are on block ${HERE.k}. Slot ${wSlot().toLocaleString('en', { maximumFractionDigits: 0 })}.`, 3),
+  ],
+  turbine: [
+    'Look at the wind',
+    () =>
+      say(
+        `Wind: ${WIND.v.toFixed(1)} metres a second`,
+        WIND.v > 4 ? 'A good day for the turbine. Hold on to your hat.' : 'A breeze. It is enough.',
+        2.6,
+      ),
+  ],
+  green: [
+    'Pick some tomatoes',
+    () => {
+      if (!once('tomato')) return say('Still green', 'Come back tomorrow.', 2);
+      const e = wDay();
+      G.pan = { n: Math.min(40, (G.pan?.e === e ? G.pan.n : 0) + 8), e };
+      refresh();
+      xp(4);
+      say('8 more meals', `Your pantry feeds ${G.pan.n} extra people today.`, 2.6);
     },
   ],
   faucet: [
@@ -588,7 +619,19 @@ let BUB = null;
 /* ---- inside: what each place does ---- */
 function useIn(n, b) {
   const mine = home();
-  if (!mine && !['Order a coffee', 'Trade', 'Look at the blocks', 'The real chain', 'Take a lesson'].includes(n))
+  if (
+    !mine &&
+    ![
+      'Order a coffee',
+      'Trade',
+      'Look at the blocks',
+      'The real chain',
+      'Take a lesson',
+      'Read the paper',
+      'Look at the relics',
+      'Ask about the waves',
+    ].includes(n)
+  )
     return say('Not your building', 'Only the owner can do this. Talk to the people.', 2.4);
   if (n === 'Workbench') return menu('craft');
   if (n === 'Work a shift' || n === 'Tune the machine') {
@@ -609,6 +652,27 @@ function useIn(n, b) {
   if (n === 'Validator desk' || n === 'Send goods' || n === 'Your coin' || n === 'Output' || n === 'Stock') return inspect(b);
   if (n === 'Lock and unlock') return inspect(b);
   if (n === 'Money in town') return social('eco');
+  if (n === 'City accounts') return booksSheet();
+  if (n === 'Read the paper') {
+    if (paperDone()) return paperSheet();
+    const i = G.pg || 0;
+    return sheet('The lost paper', [
+      para(
+        `In 2017 Anatoly Yakovenko wrote down how to make a clock out of hashes. The wind took it. ${i ? `You have ${i} of 4 pages.` : 'All four pages are still out there.'}`,
+      ),
+      el('div', { class: 'cd want' }, el('b', {}, i ? PAGES[i - 1][2] : 'The first page lies at the bank of the river.')),
+      ...PAGES.slice(0, i).map(([a, b]) => el('div', { class: 'cd les' }, el('b', {}, a), el('em', {}, b))),
+    ]);
+  }
+  if (n === 'Look at the relics') {
+    const L = relicList();
+    return sheet('Relics', L.length ? L : [para('The stands are still empty. Every block hides one relic behind an old house.')]);
+  }
+  if (n === 'Ask about the waves')
+    return sheet('The waves', [
+      para(RELICS[0][2]),
+      para('“Go down to the west coast. Somebody is out there every day. Wave, and he waves back.”'),
+    ]);
   if (n === 'Take a lesson') return lesson();
   if (n === 'Paint your wall') return openArt();
   if (n === 'Mint and collect') return social('art');
@@ -625,6 +689,8 @@ function useIn(n, b) {
       g.solc = (g.solc || 0) + 3;
     }
     coffee = 90;
+    once('cup', 99);
+    if (used('cup') === 2) return secondCup();
     tone(520, 0.1, 'sine', 0.08);
     tone(620, 0.1, 'sine', 0.08, 0.1);
     return say('A strong one', `You walk faster for a while.${mine ? '' : ` ${guest?.n || 'The owner'} gets the 3 SOLC.`}`, 2.8);

@@ -286,9 +286,16 @@ function draw(dt) {
     const m = veh1[id];
     m.visible = play && G.ride === id;
     if (m.visible) {
+      paintJob(m, id, G.look[11] || 0);
       m.position.set(P.p.x, P.p.y + (id === 'hover' ? 0.25 + Math.sin(t * 4) * 0.1 : id === 'ship' ? Math.sin(t * 1.5) * 0.3 : 0), P.p.z);
-      if (id === 'ship') m.rotation.set(0, P.dir, -(P.lean || 0) * 0.28, 'YXZ');
-      else {
+      if (id === 'ship') {
+        // it swings around its middle, so the basket goes out and the top stays
+        m.rotation.set(BAL.sx, P.dir, BAL.sz - (P.lean || 0) * 0.1, 'YXZ');
+        A.set(0, 5.4, 0).applyQuaternion(m.quaternion);
+        m.position.x -= A.x;
+        m.position.y += 5.4 - A.y;
+        m.position.z -= A.z;
+      } else {
         m.position.y += P.hy;
         m.rotation.set(P.pt, P.dir, P.rl - (id === 'hover' ? P.turn * 0.22 : 0), 'YXZ');
         rolling(m, id === 'truck' ? P.spin * 0.73 : P.spin, P.turn, dt);
@@ -454,7 +461,7 @@ function draw(dt) {
     pet.rotation.y = Math.atan2(P.p.x - pet.position.x, P.p.z - pet.position.z);
   }
   for (const [r, s, k] of spin) {
-    r.rotation.z += dt * s * (r.mill ? 0.55 + 0.65 * WX.wind : 1);
+    r.rotation.z += dt * s * (r.mill ? 0.3 + 0.4 * WIND.v : 1);
     if (r.mill) MILL.a = r.rotation.z;
     if (!k) r.position.y = 8 + Math.sin(t * 0.8 + r.id) * 3;
   }

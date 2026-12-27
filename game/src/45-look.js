@@ -26,7 +26,7 @@ function drawLook() {
           { class: 'sw' },
           ...(q.c || q.o).map((c, j) => {
             const need = q.l?.[j] || 0,
-              lock = need < 0 ? !G.cape : lv < need,
+              lock = !openLook(need),
               b = el(
                 'button',
                 {
@@ -38,7 +38,7 @@ function drawLook() {
                     drawLook();
                   },
                 },
-                q.c ? (c === 'none' ? 'None' : '') : lock ? `${c}, ${need < 0 ? 'cluster restart' : 'level ' + need}` : c,
+                q.c ? (c === 'none' ? 'None' : '') : lock ? `${c}, ${needLook(need)}` : c,
               );
             if (q.c && c !== 'none') b.style.background = c;
             b.ariaLabel = `${q.k} ${q.c ? j + 1 : c}`;
@@ -66,7 +66,7 @@ $('lkR').onclick = () => {
     for (;;) {
       const j = (Math.random() * n) | 0,
         k = q.l?.[j] || 0;
-      if (k <= level() && k >= 0) return j;
+      if (openLook(k)) return j;
     }
   });
   wear();

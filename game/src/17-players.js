@@ -525,6 +525,7 @@ function chat(x) {
   if (!x || Date.now() - SAY.t < 1200) return;
   SAY.t = Date.now();
   SAY.x = x;
+  spell(x);
   wave(true);
   logLine(G.name, x);
 }
@@ -584,6 +585,8 @@ function drawPeers(dt) {
       for (const v of a.v || []) scene.remove(v);
       a.v = rd ? [veh[rd].clone()] : null;
       if (a.v) {
+        a.v[0].plain = veh[rd].plain || veh[rd].geometry;
+        paintJob(a.v[0], rd, fixLook(d.l)[11] || 0);
         a.v[0].visible = true;
         scene.add(a.v[0]);
       }

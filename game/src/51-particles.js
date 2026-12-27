@@ -174,11 +174,11 @@ function drawParticles(dt) {
       f = 1 - l / PT.all[i],
       up = PT.up[i],
       air = Math.max(0, 1 - PTD[d] * dt),
-      wind = d === 0 ? (up ? 0.45 : 0) : d === 2 ? 1.5 : 0;
-    v[j] = v[j] * air - wind * WX.wind * dt;
+      wind = d === 0 ? (up ? 0.34 : 0.05) : d === 2 ? 0.8 : 0;
+    v[j] = v[j] * air + wind * WIND.x * dt;
     v[j + 1] += (up - PTG[d]) * dt;
     if (d === 2 || d === 6) v[j + 1] *= air;
-    v[j + 2] *= air;
+    v[j + 2] = v[j + 2] * air + wind * WIND.z * dt;
     p[j] += v[j] * dt;
     p[j + 1] += v[j + 1] * dt;
     p[j + 2] += v[j + 2] * dt;
@@ -326,7 +326,7 @@ function dropFx(x, z, k, n, up = 3.4) {
       Math.cos(a) * q,
       rand(0.5, 1.25) * up * Math.min(1.5, k),
       Math.sin(a) * q,
-      rand(0.09, 0.19) * (0.7 + 0.4 * k),
+      rand(0.06, 0.14) * (0.7 + 0.4 * k),
       '#eaf7fb',
       0.95,
       1.2,

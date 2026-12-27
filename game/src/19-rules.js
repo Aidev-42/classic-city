@@ -77,7 +77,7 @@ function canGo(x, z, px, pz) {
   return Math.abs(s) < 1.5 && h < 11;
 }
 const inside = (x, z) => height(x, z) > -0.75 || onBridge(x, z);
-const SOFT = new Set(['road', 'park', 'trees', 'garden', 'lamp', 'flag', 'farm', 'solar']);
+const SOFT = new Set(['road', 'park', 'trees', 'garden', 'lamp', 'flag', 'farm', 'solar', 'play', 'gate']);
 function boxHit(x, z, r) {
   const i = Math.round(x / TS),
     j = Math.round(z / TS);
@@ -110,6 +110,7 @@ const gain1 = (k, n, why) => {
 };
 function dash() {
   if (!play || paused || P.stun > 0 || IN) return;
+  if (fly()) return; // there the same button is the burner
   if (!G.ride) return jump();
   if (P.cd > 0) return;
   boost = 0.55;
@@ -125,8 +126,11 @@ function ride() {
   if (P.hold) letGo();
   P.roll = -1;
   P.act = '';
+  if (fly() && BAL.up > 6) return say('Too high to land.', 'Let the air cool down first.', 2);
   if (!inside(P.p.x, P.p.z) || (fly() && height(P.p.x, P.p.z) > 8)) return say('Not here.', 'Move to flat land first.', 2);
   G.ride = o[(o.indexOf(G.ride) + 1) % o.length];
+  letBurn();
+  CAR.st = CAR.yr = 0;
   craftFx(P.p);
   tone(G.ride ? 330 : 220, 0.2, 'sawtooth', 0.05, 0, G.ride ? 660 : 110);
   say(G.ride ? CRAFT[G.ride].n : 'On foot', '', 1.2);

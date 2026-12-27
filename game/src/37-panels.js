@@ -15,7 +15,12 @@ function tipOf(k) {
     const v = Math.floor(G.res[k]),
       L = [`${capital(RES[k].n)}: ${v.toLocaleString('en')}`, STOCK[k]];
     if (k === 'solc')
-      L.push(`Your city earns ${rateOf().toFixed(1)} a minute.`, `The reserve of the world is ${(reserveNow() * 100).toFixed(1)}% full.`);
+      L.push(
+        FW && home()
+          ? `Your city earns ${books().take.toFixed(1)} a minute and pays ${books().cost.toFixed(1)}. ${touch ? 'Tap' : 'Press I'} for the accounts.`
+          : `Your city earns ${rateOf().toFixed(1)} a minute.`,
+        `The reserve of the world is ${(reserveNow() * 100).toFixed(1)}% full.`,
+      );
     else
       L.push(v >= cap1k() ? `Your storage is full. A ${TYPE.store.n} gives more room.` : `Your workers fill the storage up to ${cap1k()}.`);
     if (short1(k)) L.push(`You need ${LACK.n} more for your next step.`);
@@ -157,3 +162,4 @@ $('dayH').onclick = () => {
   social('give');
 };
 for (const k in RES) tipOn($('r_' + k), k);
+$('r_solc').addEventListener('click', () => play && home() && G.b.length && booksSheet());

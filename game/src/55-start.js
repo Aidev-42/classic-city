@@ -41,6 +41,7 @@ function restore(s) {
   G = { ...fresh(), ...s, b: [] };
   AW.from = Math.max(AW.from, +s.t || 0);
   if (!Array.isArray(G.rl)) G.rl = [];
+  G.pg = num(G.pg, 0, 4) | 0;
   if (!Array.isArray(G.lg)) G.lg = [];
   if (!isO(G.fd) || !isO(G.fd.hand)) G.fd = null;
   G.nw = (Array.isArray(G.nw) ? G.nw : []).filter(k => Object.hasOwn(TYPE, k));

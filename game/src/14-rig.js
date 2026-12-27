@@ -305,7 +305,7 @@ function rig(g, s, dt) {
     }),
     k = r => (dt > 0 ? 1 - Math.exp(-dt * r) : 1),
     v = s.v || 0,
-    on = !s.seat && s.air === undefined;
+    on = !s.seat && s.air === undefined && !s.fly;
   A1.T += dt;
   A1.v += (v - A1.v) * k(14);
   if (s.ph !== undefined) A1.ph = s.ph;
@@ -373,10 +373,51 @@ function rig(g, s, dt) {
       A1.air,
     );
   }
+  // in the basket of the balloon: feet apart, one hand on the edge, the other one at the burner
+  if (s.fly) {
+    const b = s.burn ? 1 : 0;
+    A1.fb = (A1.fb || 0) + (b - (A1.fb || 0)) * k(7);
+    const q = A1.fb;
+    blend(
+      {
+        py: -0.03,
+        pr: 0.02 * Math.sin(T1 * 0.9),
+        sx: 0.05 - 0.09 * q + 0.02 * Math.sin(T1 * 0.7),
+        sy: 0.12 * Math.sin(T1 * 0.31) * (1 - q),
+        hx: 0.12 - 0.42 * q,
+        hy: 0.5 * Math.sin(T1 * 0.27) * (1 - q),
+        ax: ease(-0.62, -2.75, q),
+        az: ease(0.42, 0.16, q),
+        ae: ease(-0.55, -0.25, q),
+        bx: -0.62,
+        bz: 0.42,
+        be: -0.55,
+        fx: 0.07,
+        gx: 0.07,
+        fz: 0.05,
+        gz: -0.05,
+        fy: 0,
+        gy: 0,
+        fp: 0,
+        gp: 0,
+      },
+      1,
+    );
+  }
   if (A1.swim > 0.01) {
     const go1 = ss(0.4, 2, A1.v),
-      a = A1.ph * 6.2832,
-      f = T1 * 10,
+      c = A1.ph - Math.floor(A1.ph),
+      // an arm is quick over the water and slow under it, where it does the work
+      arm = u => {
+        u -= Math.floor(u);
+        return u < 0.4 ? (u / 0.4) * Math.PI : Math.PI + ((u - 0.4) / 0.6) * Math.PI;
+      },
+      a = arm(c),
+      a2 = arm(c + 0.5),
+      over = q => Math.max(0, Math.sin(q)), // how high the elbow is
+      roll = Math.sin(c * 6.2832 + 0.35),
+      air1 = Math.floor(A1.ph) % 2 === 0 ? Math.max(0, Math.sin(c * 6.2832 - 0.4)) ** 2 : 0, // every second time the head turns for air
+      f = A1.ph * 37.7, // six kicks for two arms
       still = {
         pp: 0.12,
         sx: 0.08,
@@ -395,26 +436,67 @@ function rig(g, s, dt) {
         gp: 0.7,
       },
       crawl = {
-        pp: 1.32,
+        pp: 1.44,
         pr: 0,
-        sx: 0.05,
-        sy: Math.sin(a) * 0.42,
-        hx: -0.95,
-        hy: Math.sin(a) * -0.3,
-        ax: (a % 6.2832) - Math.PI,
-        az: 0.12,
-        ae: -0.25 - 0.5 * Math.max(0, Math.sin(a)),
-        bx: ((a + Math.PI) % 6.2832) - Math.PI,
-        bz: 0.12,
-        be: -0.25 - 0.5 * Math.max(0, -Math.sin(a)),
-        fz: Math.sin(f) * 0.16,
-        fy: 0.05,
-        fp: 1.25,
-        gz: -Math.sin(f) * 0.16,
-        gy: 0.05,
-        gp: 1.25,
+        sx: 0.02,
+        sy: roll * 0.52,
+        hx: -0.72 + 0.16 * air1,
+        hy: roll * -0.42 + 1.05 * air1,
+        ax: a - Math.PI * 2,
+        az: 0.1 + 0.42 * over(a),
+        ae: -0.12 - 1.35 * over(a) - 0.75 * Math.max(0, -Math.sin(a)) ** 2,
+        bx: a2 - Math.PI * 2,
+        bz: 0.1 + 0.42 * over(a2),
+        be: -0.12 - 1.35 * over(a2) - 0.75 * Math.max(0, -Math.sin(a2)) ** 2,
+        pw: roll * 0.2,
+        fx: 0.02,
+        gx: 0.02,
+        fz: Math.sin(f) * 0.19,
+        fy: -0.1 + 0.05 * Math.max(0, Math.sin(f)),
+        fp: 1.3 + Math.cos(f) * 0.25,
+        gz: -Math.sin(f) * 0.19,
+        gy: -0.1 + 0.05 * Math.max(0, -Math.sin(f)),
+        gp: 1.3 - Math.cos(f) * 0.25,
       };
-    for (const q in crawl) crawl[q] = ease(still[q] ?? 0, crawl[q], q === 'ax' || q === 'bx' ? (go1 > 0.5 ? 1 : 0) : go1);
+    // under water: arms ahead, both legs together, one long wave from the chest to the toes
+    A1.dv = (A1.dv || 0) + ((s.dive ? 1 : 0) - (A1.dv || 0)) * k(9);
+    if (A1.dv > 0.01) {
+      const w = T1 * 9,
+        dol = {
+          pp: 1.5 + 0.16 * Math.sin(w),
+          sx: 0.18 * Math.sin(w + 1.1),
+          sy: 0,
+          hx: -0.35,
+          hy: 0,
+          ax: -3.02,
+          az: -0.12,
+          ae: -0.05,
+          bx: -3.02,
+          bz: -0.12,
+          be: -0.05,
+          pw: 0,
+          fz: 0.2 * Math.sin(w - 1),
+          fy: -0.09,
+          fp: 1.45,
+          fx: 0,
+          gz: 0.2 * Math.sin(w - 1),
+          gy: -0.09,
+          gp: 1.45,
+          gx: 0,
+        };
+      for (const q in dol) crawl[q] = ease(crawl[q] ?? 0, dol[q], A1.dv);
+    }
+    if (s.stroke && s.swim && !s.dive && go1 > 0.6) {
+      for (let i = 0; i < 2; i++) {
+        const u = c + i * 0.5 - Math.floor(c + i * 0.5) > 0.4;
+        if (u && !A1.st1?.[i]) s.stroke(i);
+        (A1.st1 ??= [1, 1])[i] = u;
+      }
+      const q = Math.floor(f / 6.2832);
+      if (q !== A1.kick) s.stroke(2);
+      A1.kick = q;
+    }
+    if (A1.dv < 0.5) for (const q in crawl) crawl[q] = ease(still[q] ?? 0, crawl[q], q === 'ax' || q === 'bx' ? (go1 > 0.5 ? 1 : 0) : go1);
     blend(crawl, A1.swim);
   }
   if (s.seat) {
@@ -574,8 +656,11 @@ function rig(g, s, dt) {
   foot(g.legs[0], -1, J.fx, J.fy, J.fz, J.fp, A1.o[0]);
   foot(g.legs[1], 1, J.gx, J.gy, J.gz, J.gp, A1.o[1]);
   // cloth follows late
-  const flow = Math.min(1.25, A1.v * 0.105 + (A1.air > 0.3 ? Math.max(0, -A1.vy) * 0.12 : 0));
+  const gale = Math.max(0, (s.wf || 0) - (s.seat ? 0 : 1.2)),
+    flow = Math.min(1.3, A1.v * 0.105 + gale * (s.seat ? 0.05 : 0.075) + (A1.air > 0.3 ? Math.max(0, -A1.vy) * 0.12 : 0));
   A1.fr += (flow - A1.fr) * k(7);
+  if (g.scarf) g.scarf.rotation.z += ((s.ws || 0) * 0.09 - g.scarf.rotation.z) * k(4);
+  if (g.cape?.soft) g.cape.rotation.z += (Math.max(-0.5, Math.min(0.5, (s.ws || 0) * 0.045)) - g.cape.rotation.z) * k(4);
   if (g.scarf) g.scarf.rotation.x = -1.15 + A1.fr + Math.sin(T1 * (3 + A1.v)) * (0.05 + A1.v * 0.008) - J.sx;
   if (g.cape)
     g.cape.rotation.x =

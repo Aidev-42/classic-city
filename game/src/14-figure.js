@@ -143,6 +143,21 @@ const TOPS = {
     'cotton',
     wTop,
   ],
+  // a college jacket: a thick body, ribbed ends, a small standing collar
+  jacket: [
+    (x, y, z) => {
+      const ax = Math.abs(x),
+        k = armT(ax, y);
+      let d = smn(trunk(x, y, z) - 0.017, sleeve(ax, y, z, 0.076, 0.06, 0.05, 0.525), 0.085);
+      d -= folds(ax, y, z, 1.02, 0.7);
+      d += 0.012 * hill(y, 1.035, 0.03) * (k < 0.1 || y > 1.3 ? 1 : 0) + 0.009 * hill(k, 0.505, 0.026);
+      if (y < 1.07 && k < 0.1) d -= 0.0016 * Math.sin(Math.atan2(x, z) * 70);
+      d = smn(d, Math.hypot(Math.hypot(x, z + 0.012) - 0.083, (y - 1.68) * 0.6) - 0.016, 0.014);
+      return Math.max(d, 0.99 - y, y - 1.705, k > 0.1 && armU(ax, y) > -0.12 ? k - 0.535 : -1);
+    },
+    'cotton',
+    wTop,
+  ],
   coat: [COATF(true), 'cotton', wCoat],
   vest: [
     (x, y, z) => {

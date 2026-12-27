@@ -82,7 +82,7 @@ function hud(dt) {
     put($('ev'), L > 0 && G.wb !== wbNow() ? 'Cluster restart on Genesis now' : `Cluster restart in ${m} min`);
     $('ev').hidden = G.step < 12 || !!place1 || m > 5 || (wait > 0 && W < 821);
   }
-  put($('dash').firstChild, G.ride ? 'Boost' : swims() ? 'Swim' : P.air > 0.12 ? 'Roll' : 'Jump');
+  put($('dash').firstChild, fly() ? 'Burner' : G.ride ? 'Boost' : swims() ? 'Swim' : P.air > 0.12 ? 'Roll' : 'Jump');
   const small = g.small;
   if (TIP.until && performance.now() > TIP.until) tipHide();
   mark.visible = !!g.at && !small && !g.warn;

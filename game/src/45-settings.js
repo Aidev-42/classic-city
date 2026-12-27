@@ -155,6 +155,7 @@ $('moB').onclick = () => {
         has('workshop') && ['Craft', () => menu('craft'), 'cB'],
         has('amm') && ['Trade', () => menu('trade'), 'tB'],
         G.step > 3 && ['Goals', goalsSheet],
+        home() && G.b.length > 0 && ['City accounts', () => booksSheet()],
         ['Leaderboard', () => social('rank')],
         ['Chat', () => $('gB').onclick()],
         ['Your look', dress],

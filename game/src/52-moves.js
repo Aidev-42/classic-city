@@ -17,7 +17,8 @@ Object.assign(P, {
   vh: 0,
   fall: 0,
 });
-const JUMP = 8.3,
+const JUMP = 7.9,
+  DIVE = 1.7, // how long you stay under water
   ROLL = 0.46,
   SWIMY = -1.95; // how deep your feet hang while you swim
 /* ---------- sounds of the body: short noise through a filter ---------- */
@@ -302,9 +303,12 @@ function jump() {
   gesture('');
   if (swims()) {
     if (P.cd > 0) return;
-    P.cd = 0.9;
-    P.v.set(Math.sin(P.dir) * 9, 0, Math.cos(P.dir) * 9);
-    return splash(P.p.x, P.p.z, 0.7);
+    // head down and under: you glide a long way, and then you need air
+    P.cd = 2.3;
+    P.dive = DIVE;
+    P.v.x += Math.sin(P.dir) * 3.4;
+    P.v.z += Math.cos(P.dir) * 3.4;
+    return splash(P.p.x, P.p.z, 0.8);
   }
   if (P.air < 0.1 || P.fall < 0.1) {
     P.vy = JUMP;
@@ -344,25 +348,98 @@ function walk(dt, wx, wz, m, sp) {
   const along = v0 > 0.5 ? (P.v.x * wx + P.v.z * wz) / v0 : 0;
   P.mom = m > 0.7 && along > 0.5 && !sw ? Math.min(1, P.mom + dt / 1.1) : Math.max(0, P.mom - dt * 3);
   P.wade = Math.max(0, Math.min(1, (-0.95 - h) / 1));
-  const to = sw ? 4.7 : sp * (0.86 + 0.24 * P.mom) * (P.hold ? 0.78 : 1) * (1 - 0.45 * P.wade),
-    grip1 = P.air > 0.05 && !sw ? 2.4 : sw ? 3 : m > 0.1 ? 9 : 12;
+  if (sw) return paddle(dt, wx, wz, m);
+  P.dive = 0;
+  const to = sp * (0.86 + 0.24 * P.mom) * (P.hold ? 0.78 : 1) * (1 - 0.45 * P.wade),
+    grip1 = P.air > 0.05 ? 2.4 : m > 0.1 ? 9 : 12;
   P.v.x += (wx * to * Math.min(1, m * 5) - P.v.x) * Math.min(1, dt * grip1);
   P.v.z += (wz * to * Math.min(1, m * 5) - P.v.z) * Math.min(1, dt * grip1);
-  if (sw && Math.abs(P.p.x - riverX(P.p.z)) < 9) P.v.z += dt * 1.6; // the river carries you along
+  if (P.air > 0.15) {
+    // in the air the wind has a hand on you
+    P.v.x += WIND.x * dt * 0.22;
+    P.v.z += WIND.z * dt * 0.22;
+  }
   let turn = 0;
   if (m > 0.1) {
     turn = wrapA(Math.atan2(wx, wz) - P.dir);
-    P.dir += turn * Math.min(1, dt * (sw ? 4 : P.air > 0.05 ? 5 : 13));
+    P.dir += turn * Math.min(1, dt * (P.air > 0.05 ? 5 : 13));
   } else if (P.act === 'chop' && P.tn) P.dir += wrapA(P.tn[0] - P.dir) * Math.min(1, dt * 12);
   P.lean += (turn - P.lean) * Math.min(1, dt * 12);
   P.acc = (Math.hypot(P.v.x, P.v.z) - v0) / Math.max(dt, 1e-3);
+}
+/* swimming: every pull of an arm pushes you, and between two pulls the water slows you down */
+function paddle(dt, wx, wz, m) {
+  const [cx, cz] = current(P.p.x, P.p.z);
+  let x = P.v.x - cx, // the speed through the water, not over the ground
+    z = P.v.z - cz;
+  const v = Math.hypot(x, z),
+    ph = (hero.A?.ph || 0) * 12.566,
+    pull = Math.max(0, Math.sin(ph + 0.5)) ** 0.7,
+    under = P.dive > 0;
+  let turn = 0;
+  if (m > 0.1) {
+    turn = wrapA(Math.atan2(wx, wz) - P.dir);
+    P.dir += turn * Math.min(1, dt * (under ? 2 : 2.9));
+  }
+  P.lean += (turn - P.lean) * Math.min(1, dt * 7);
+  if (under) {
+    P.dive -= dt;
+    const u = 5.2 + 1.4 * Math.sin(t * 9);
+    x += Math.sin(P.dir) * u * dt;
+    z += Math.cos(P.dir) * u * dt;
+    if (Math.random() < dt * 14)
+      mote(
+        BIT.drop,
+        P.p.x + rand(-0.2, 0.2),
+        P.p.y + 0.7,
+        P.p.z + rand(-0.2, 0.2),
+        rand(-0.3, 0.3),
+        0.6,
+        rand(-0.3, 0.3),
+        rand(0.05, 0.12),
+        '#eaf7fb',
+        0.8,
+        0.7,
+        18,
+      );
+    if (P.dive <= 0) splash(P.p.x + Math.sin(P.dir) * 0.8, P.p.z + Math.cos(P.dir) * 0.8, 0.6);
+  } else if (m > 0.1) {
+    const k = (3.6 + 13 * pull) * m * Math.max(0.25, Math.cos(Math.min(1.5, Math.abs(turn))));
+    x += Math.sin(P.dir) * k * dt;
+    z += Math.cos(P.dir) * k * dt;
+  }
+  // water pushes back with the square of the speed, and more when you lie across
+  const q = Math.exp(-dt * (0.5 + v * (under ? 0.2 : 0.42)));
+  P.v.x = x * q + cx;
+  P.v.z = z * q + cz;
+  P.acc = 0;
+  P.wetT = 2.4;
+}
+/* a hand goes into the water, a leg kicks it up. k tells which */
+function strokeFx(x, z, dir, k, v) {
+  const s = Math.sin(dir),
+    c = Math.cos(dir),
+    o = k === 2 ? 0 : k ? 0.26 : -0.26,
+    f = k === 2 ? -0.75 : 1.05,
+    X = x + s * f + c * o,
+    Z = z + c * f - s * o;
+  dropFx(X, Z, 0.45, k === 2 ? 3 : 6, 2.2);
+  if (k !== 2) ripple(X, Z, 1.1, 0.7);
+  else if (Math.random() < 0.5) puff(X, -0.93, Z, -s * 0.6, 0.5, -c * 0.6, 0.4, '#eef7f9', 0.3, 0.45);
 }
 /* up and down on foot */
 function climb(dt, g0) {
   const h = height(P.p.x, P.p.z),
     wet = h < SWIMY && !onBridge(P.p.x, P.p.z),
     v = Math.hypot(P.v.x, P.v.z),
-    g = Math.max(wet ? SWIMY - (v > 0.8 ? 0 : 0.5) : g0, topAt(P.p.x, P.p.z, P.p.y));
+    g = Math.max(
+      wet
+        ? P.dive > 0
+          ? Math.max(h + 0.3, SWIMY - 1.15 * Math.sin(Math.PI * Math.min(1, (P.dive / DIVE) * 1.08)) ** 0.6)
+          : SWIMY - (v > 0.8 ? 0.16 : 0.5) + 0.055 * Math.sin(t * 1.9 + P.p.x * 0.4) + 0.03 * Math.sin(t * 3.1)
+        : g0,
+      topAt(P.p.x, P.p.z, P.p.y),
+    );
   P.land = 0;
   if (Math.abs(g - P.gy) > 4) P.p.y = g; // a journey
   if (P.air > 0 || P.gy - g > (wet ? 1.2 : 0.42)) {
@@ -372,7 +449,8 @@ function climb(dt, g0) {
       P.late = 0.1;
     }
     P.air += dt;
-    P.vy -= GRAV * dt;
+    P.vy -= GRAV * (P.vy < 0 ? FALL : 1) * dt;
+    P.vy *= Math.exp(-dt * 0.0016 * P.vy * P.vy); // air: nobody falls faster than about 25 metres a second
     P.p.y += P.vy * dt;
     if (P.p.y <= g + (wet ? 0.7 : 0) && P.vy <= 0) {
       if (wet || h < -1) {
@@ -534,6 +612,35 @@ function drawHero(dt) {
   HS.land = R ? 0 : P.land;
   P.land = 0;
   HS.swim = sw;
+  HS.dive = sw && P.dive > 0 ? 1 : 0;
+  HS.fly = R === 'ship';
+  if (HS.fly) HS.v = 0;
+  HS.burn = BAL.burn;
+  HS.stroke = meStroke;
+  if (R && R !== 'ship') feel(P.v.x, P.v.z, P.dir);
+  else feel(R ? P.v.x : 0, R ? P.v.z : 0, P.dir);
+  HS.wf = FEEL[0];
+  HS.ws = FEEL[1];
+  // whoever comes out of the water drips for a while
+  if (!sw && P.wetT > 0 && !R) {
+    P.wetT -= dt;
+    if (Math.random() < dt * 9 * P.wetT)
+      mote(
+        BIT.drop,
+        P.p.x + rand(-0.25, 0.25),
+        P.p.y + rand(0.4, 1.4),
+        P.p.z + rand(-0.25, 0.25),
+        0,
+        -0.5,
+        0,
+        0.08,
+        '#eaf7fb',
+        0.9,
+        0.6,
+        0,
+        P.p.y,
+      );
+  }
   HS.lean = P.lean;
   HS.acc = Math.max(-14, Math.min(14, P.acc || 0));
   HS.roll = P.roll >= 0 && !R ? P.roll : undefined;
@@ -567,22 +674,29 @@ function drawHero(dt) {
   rig(hero, HS, dt);
 }
 const footG = (x, z) => Math.max(ground(x, z), topAt(x, z, P.p.y)),
+  meStroke = k => strokeFx(P.p.x, P.p.z, P.dir, k, HS.v),
   meStep = (i, f) => footfall(P.p.x, P.p.z, P.dir, i ? 0.09 : -0.09, f, HS.v, true);
 /* the others: what they do comes with their place, how they do it is worked out here */
 function peerRig(a, d, v, seat, rd, u, dt) {
   const s = (a.s ??= {
       step: (i, f) => Math.hypot(a.p.x - P.p.x, a.p.z - P.p.z) < 30 && footfall(a.p.x, a.p.z, a.dir, i ? 0.09 : -0.09, f, s.v, false),
+      stroke: k => Math.hypot(a.p.x - P.p.x, a.p.z - P.p.z) < 40 && strokeFx(a.p.x, a.p.z, a.dir, k, s.v),
     }),
     g = ground(a.p.x, a.p.z),
     vy = (a.p.y - (a.y0 ?? a.p.y)) / Math.max(dt, 0.004);
   a.y0 = a.p.y;
   a.vy = (a.vy || 0) + (vy - (a.vy || 0)) * Math.min(1, dt * 14);
-  s.v = v;
+  s.fly = rd === 'ship';
+  s.v = s.fly ? 0 : v;
+  feel(rd ? Math.sin(a.dir) * v : 0, rd ? Math.cos(a.dir) * v : 0, a.dir);
+  s.wf = FEEL[0];
+  s.ws = FEEL[1];
   s.seat = seat && seat[2] ? 1 : 0;
   s.bike = rd === 'hover';
   s.turn = Math.max(-1, Math.min(1, u * 3));
   s.lean = u;
   s.swim = !rd && a.p.y < SWIMY + 0.35 && height(a.p.x, a.p.z) < SWIMY + 0.2;
+  s.dive = s.swim && a.p.y < SWIMY - 0.6 ? 1 : 0;
   const up = !rd && !s.swim && a.p.y > g + 0.3 && Math.abs(a.vy) > 0.8;
   s.land = !up && s.air !== undefined && s.air < -2 ? -s.air : 0;
   s.air = up ? a.vy : undefined;

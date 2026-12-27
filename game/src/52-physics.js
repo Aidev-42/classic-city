@@ -1,6 +1,7 @@
 /* ================= Physics =================
    Vehicles have weight and grip, the ground tilts and throws them, and small things can be kicked, hit and dropped. */
-const GRAV = 25;
+const GRAV = 22, // a little more than on a real planet: people here are quick
+  FALL = 1.16; // and what goes up slowly comes down faster
 /* what the wheels stand on: how well they hold, and what flies up behind them */
 function surf(x, z) {
   const b = at(Math.round(x / TS), Math.round(z / TS));
@@ -14,53 +15,9 @@ function surf(x, z) {
 }
 /* P.pt and P.rl are pitch and roll, P.hy is the travel of the springs */
 Object.assign(P, { vy: 0, air: 0, pt: 0, rl: 0, pv: 0, rv: 0, hy: 0, hv: 0, acc: 0, slip: 0, spin: 0, turn: 0 });
-function drive(dt, wx, wz, m, sp) {
-  const s = (P.on = surf(P.p.x, P.p.z)),
-    air = P.air > 0.08,
-    f0 = P.v.x * Math.sin(P.dir) + P.v.z * Math.cos(P.dir);
-  let d = 0;
-  if (m > 0.1) d = wrapA(Math.atan2(wx, wz) - P.dir);
-  const rate = (4.6 - 1.1 * Math.min(1, Math.abs(f0) / 22)) * (0.6 + 0.4 * Math.min(1, Math.abs(f0) / 5)) * (air ? 0.25 : 1),
-    want = m > 0.1 ? Math.max(-1, Math.min(1, d * 5)) : 0;
-  P.turn += (want - P.turn) * Math.min(1, dt * 11);
-  P.dir += P.turn * rate * dt;
-  P.lean = P.turn * 0.6;
-  const fx = Math.sin(P.dir),
-    fz = Math.cos(P.dir);
-  let f = P.v.x * fx + P.v.z * fz,
-    q = P.v.x * fz - P.v.z * fx;
-  if (!air) {
-    const to = m * sp * Math.max(0.3, Math.cos(d * 0.8)) * (RC.on ? 1.045 : 1); // so a lap takes as long as before the wheels could slide
-    f += (to - f) * (1 - Math.exp(-dt * (boost > 0 ? 6 : to > f ? 4.4 : 2.2)));
-    q *= Math.exp(-dt * s.g * (boost > 0 ? 0.6 : 1));
-  }
-  P.v.set(fx * f + fz * q, 0, fz * f - fx * q);
-  P.acc = (f - f0) / dt;
-  P.slip = q;
-  P.spin += (f * dt) / 0.38;
-  if (boost > 0 && !air) boostFx(P.p, P.dir, f, dt);
-  // wheels that slide throw up what they stand on
-  const v = Math.abs(f);
-  if (!air && s.k && v > 7 && Math.random() < dt * (touch ? 10 : 26) * (0.35 + Math.min(1, Math.abs(q) / 5)))
-    puff(
-      P.p.x - fx * 1.2 + rand(-0.5, 0.5),
-      P.p.y + 0.25,
-      P.p.z - fz * 1.2 + rand(-0.5, 0.5),
-      -fx * 1.5,
-      0.9,
-      -fz * 1.5,
-      0.8 + Math.abs(q) * 0.08,
-      s.k,
-      0.34,
-      0.9,
-    );
-  if (!air && P.p.y < -0.9 && v > 4) puff(P.p.x, -0.9, P.p.z, rand(-2, 2), 2.4, rand(-2, 2), 0.9, '#dff0f4', 0.5, 0.6);
-  if (!air && s.mark && v > 3) skid(P.p.x, P.p.z, P.dir, s.mark, 0.16 + Math.min(0.3, Math.abs(q) * 0.05));
-  else trackN = null;
-}
 /* up and down: over a crest the wheels leave the ground */
 function heave(dt, g) {
-  P.vy -= GRAV * dt;
+  P.vy -= GRAV * (P.vy < 0 ? FALL : 1) * dt;
   const y = P.p.y + P.vy * dt;
   if (y > g + 0.02 && y - g < 40) {
     P.air += dt;
@@ -578,13 +535,37 @@ function physics(dt) {
     bodyD = true;
     const wet = b.p.y < -0.85 && height(b.p.x, b.p.z) < -1;
     b.v.y -= GRAV * dt;
+    if (!wet) {
+      // air slows what is light and large, and the wind takes it along
+      const ax = WIND.x - b.v.x,
+        az = WIND.z - b.v.z,
+        q = (AIRY[b.k] || 0.004) * Math.hypot(ax, b.v.y, az),
+        up = b.p.y > ground(b.p.x, b.p.z) + K1.r + 0.12;
+      if (up || (K1.round && WIND.v > 4.5)) {
+        const k = up ? 1 : 0.35;
+        b.v.x += ax * q * dt * k;
+        b.v.z += az * q * dt * k;
+        b.v.y -= b.v.y * q * dt;
+      }
+      // a ball that turns bends its way through the air
+      if (K1.round && up) {
+        vA.crossVectors(b.w, b.v).multiplyScalar(0.0045 * dt * 9);
+        b.v.addScaledVector(vA, 1);
+      }
+    }
     if (wet) {
       if (!b.wet) {
         b.wet = 1;
         splash(b.p.x, b.p.z, Math.min(1.4, 0.4 + K1.m * 0.4 - b.v.y * 0.05));
       } else if (Math.random() < dt * 2) ripple(b.p.x, b.p.z, 1.2, 0.5);
-      b.v.y += (GRAV + (-0.95 + K1.r * 0.4 - b.p.y) * 30) * dt;
-      b.v.multiplyScalar(Math.exp(-dt * 2.4));
+      // water carries as much as it is pushed aside, waves lift it, and the river takes it along
+      const [cx, cz] = current(b.p.x, b.p.z),
+        k = Math.exp(-dt * 2.2);
+      b.v.y += (GRAV + (-0.95 + K1.r * 0.4 + 0.05 * Math.sin(t * 1.9 + b.p.x * 0.5) - b.p.y) * 30) * dt;
+      b.v.x = cx + (b.v.x - cx) * k;
+      b.v.z = cz + (b.v.z - cz) * k;
+      b.v.y *= k;
+      if (!K1.round) b.w.x += Math.sin(t * 1.7 + b.p.z) * dt * 0.6;
     }
     if (!wet) b.wet = 0;
     b.p.addScaledVector(b.v, dt);
@@ -711,6 +692,19 @@ function physics(dt) {
     if (b.shared) goalCheck(b);
   }
   if (hv > 0 && R && !fly()) P.p.y = Math.max(P.p.y, ground(P.p.x, P.p.z));
+}
+/* how much the air holds back each thing */
+const AIRY = { ball: 0.02, crate: 0.006, barrel: 0.005, cone: 0.016, chip: 0.01 };
+/* the river flows along its bed, fastest in the middle. In the lake the water stands still */
+const CUR = [0, 0];
+function current(x, z) {
+  const d = Math.abs(x - riverX(z)),
+    v = 2.3 * ss(9, 2, d) * F.mz * -1,
+    s = (riverX(z + 1) - riverX(z - 1)) / 2,
+    l = Math.hypot(s, 1);
+  CUR[0] = (v * s) / l;
+  CUR[1] = v / l;
+  return CUR;
 }
 let goalT = 0;
 function goalCheck(b) {
@@ -871,6 +865,6 @@ const beam = () => {
 function rolling(m, spin1, turn, dt) {
   for (const w of m.children) {
     if (w.name === 'beam') w.visible = mix > 0.35;
-    else if (w.name[0] === 'w') w.rotation.set(spin1, w.name[1] === 'f' ? turn * 0.42 : 0, 0, 'YXZ');
+    else if (w.name[0] === 'w') w.rotation.set(spin1, w.name[1] === 'f' ? turn * 0.5 : 0, 0, 'YXZ');
   }
 }

@@ -40,6 +40,7 @@ function settleIn(k) {
   raceTrack();
   towerMesh();
   relicPlace();
+  pagePlace();
   statusBoard();
   propsHere();
   falling.length = 0;

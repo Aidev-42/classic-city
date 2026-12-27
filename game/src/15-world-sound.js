@@ -41,6 +41,12 @@ const SOUNDS = {
     tone(260, 0.5, 'sawtooth', 0.06, 0, 90);
     tone(130, 0.6, 'triangle', 0.1, 0.06, 48);
   },
+  page: () => {
+    for (let i = 0; i < 3; i++) rustle(3200 + i * 500, 0.05, 0.07, 0.8);
+    tone(1040, 0.4, 'sine', 0.04, 0.05);
+    tone(1560, 0.5, 'sine', 0.03, 0.16);
+  },
+  coin1: () => sfx.coin(3),
   // a node without power
   crackle: () => {
     for (let i = 0; i < 4; i++) rustle(rand(2600, 4200), 0.07, 0.025, 3);

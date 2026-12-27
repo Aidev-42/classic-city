@@ -3,15 +3,174 @@ const LK = [
   { k: 'Skin', c: ['#f2cba8', '#e6ae86', '#c98a63', '#a36a45', '#7a4a30', '#4f2f20'] },
   { k: 'Hair', o: ['Short', 'Bald', 'Long', 'Bun', 'Mohawk', 'Afro', 'Spikes'] },
   { k: 'Hair colour', c: ['#3a2418', '#111418', '#c9a25a', '#a23b1f', '#e8e4dc', '#ff4f9a', '#4AE220', '#35a8ff', '#9a5cff'] },
-  { k: 'Outfit', o: ['Hoodie', 'Coat', 'Vest', 'Armour'] },
-  { k: 'Outfit colour', c: ['#1f8a3a', '#e4573d', '#2f6fd0', '#f2b632', '#8a4fd8', '#1d2530', '#f3f3ee', '#ff7ab0', '#2aa79b', '#7a4a32'] },
-  { k: 'Trousers', c: ['#26303a', '#4a3a30', '#e8e2d4', '#2c4a7a', '#5a2f4a', '#111418'] },
+  { k: 'Outfit', o: ['Hoodie', 'Coat', 'Vest', 'Armour', 'College jacket', 'Wetsuit', 'Validator suit'], l: [0, 0, 0, 0, 0, 2, 'val'] },
+  {
+    k: 'Outfit colour',
+    c: [
+      '#1f8a3a',
+      '#e4573d',
+      '#2f6fd0',
+      '#f2b632',
+      '#8a4fd8',
+      '#1d2530',
+      '#f3f3ee',
+      '#ff7ab0',
+      '#2aa79b',
+      '#7a4a32',
+      '#3a1f7a',
+      '#e8dcc0',
+      '#0d1112',
+    ],
+  },
+  { k: 'Trousers', c: ['#26303a', '#4a3a30', '#e8e2d4', '#2c4a7a', '#5a2f4a', '#111418', '#1f4a33', '#c9b27c'] },
   { k: 'Scarf', c: ['#4AE220', '#ff4f9a', '#35dcff', '#ffd24a', '#ffffff', '#e4573d', 'none'] },
-  { k: 'Hat', o: ['None', 'Cap', 'Beanie', 'Headphones', 'Top hat', 'Helmet', 'Visor', 'Crown', 'Snail'], l: [0, 0, 0, 2, 2, 3, 4, 6, 8] },
+  {
+    k: 'Hat',
+    o: [
+      'None',
+      'Cap',
+      'Beanie',
+      'Headphones',
+      'Top hat',
+      'Helmet',
+      'Visor',
+      'Crown',
+      'Snail',
+      'Aviator',
+      'Hard hat',
+      'Straw hat',
+      'Hash ring',
+    ],
+    l: [0, 0, 0, 2, 2, 3, 4, 6, 8, 'ship', 0, 0, 'paper'],
+  },
   { k: 'Face', o: ['Plain', 'Glasses', 'Shades', 'Moustache', 'Beard'] },
-  { k: 'Back', o: ['Nothing', 'Backpack', 'Cape', 'Jetpack', 'Wings', 'Light cape'], l: [0, 0, 2, 5, 7, -1] },
+  {
+    k: 'Back',
+    o: ['Nothing', 'Backpack', 'Cape', 'Jetpack', 'Wings', 'Light cape', 'Surfboard', 'Paper scroll', 'Rack'],
+    l: [0, 0, 2, 5, 7, -1, 'surf', 'paper', 4],
+  },
+  { k: 'Badge', o: ['None', 'Classic C', 'Hash', 'Hourglass', 'Snail', 'Wave', '400 ms', 'PoH'] },
+  { k: 'Vehicle', c: ['#a81d16', '#178a3a', '#15191b', '#e2d6b8', '#5a35b8', '#1c68b0', '#d9781a', '#1fa79a'] },
 ];
-const DEF = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+/* some looks come with a level, others with something you did */
+const DEEDS = {
+    val: ['a Validator', () => has('val')],
+    ship: ['a Balloon', () => !!G.tools.ship],
+    surf: ['the surfboard relic', () => G.rl.includes('surf')],
+    paper: ['the lost paper', () => paperDone()],
+  },
+  openLook = l => (typeof l === 'string' ? DEEDS[l][1]() : l < 0 ? !!G.cape : level() >= (l || 0)),
+  needLook = l => (typeof l === 'string' ? DEEDS[l][0] : l < 0 ? 'cluster restart' : 'level ' + l);
+/* ---------- badges for the chest and the back: drawn once each ---------- */
+const BADGES = [];
+function badgeM(n) {
+  return (BADGES[n] ??= std({
+    roughness: 0.75,
+    transparent: true,
+    alphaTest: 0.35,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    map: tex(256, 256, (c, w) => {
+      const f = (s, x, y, z) => {
+        c.font = `900 ${z}px "Big Shoulders Display","Arial Narrow",Arial,sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(s, x, y);
+      };
+      c.clearRect(0, 0, w, w);
+      c.translate(w / 2, w / 2);
+      c.lineJoin = c.lineCap = 'round';
+      c.fillStyle = c.strokeStyle = '#f4f1e6';
+      if (n === 1) {
+        // the letter of a college jacket: cream on green
+        for (const [z, k] of [
+          [250, '#f4f1e6'],
+          [226, '#1f9a3a'],
+        ]) {
+          c.fillStyle = k;
+          f('C', 0, 10, z);
+        }
+      }
+      if (n === 2) f('#', 0, 10, 230);
+      if (n === 3) {
+        c.lineWidth = 14;
+        for (const y of [-96, 96]) (c.beginPath(), c.moveTo(-66, y), c.lineTo(66, y), c.stroke());
+        c.beginPath();
+        c.moveTo(-52, -90);
+        c.quadraticCurveTo(-48, -30, 0, 0);
+        c.quadraticCurveTo(48, 30, 52, 90);
+        c.moveTo(52, -90);
+        c.quadraticCurveTo(48, -30, 0, 0);
+        c.quadraticCurveTo(-48, 30, -52, 90);
+        c.stroke();
+        c.fillStyle = '#4ae220';
+        c.beginPath();
+        c.moveTo(-34, 88);
+        c.lineTo(34, 88);
+        c.lineTo(0, 40);
+        c.fill();
+        c.fillRect(-3, -20, 6, 60);
+      }
+      if (n === 4) {
+        c.lineWidth = 17;
+        c.beginPath();
+        for (let a = 0; a < 15.5; a += 0.2) c.lineTo(-22 + Math.cos(a) * (6 + a * 4.4), -14 + Math.sin(a) * (6 + a * 4.4));
+        c.stroke();
+        c.beginPath();
+        c.moveTo(-92, 66);
+        c.lineTo(80, 66);
+        c.quadraticCurveTo(106, 50, 88, -8);
+        c.moveTo(88, -8);
+        c.lineTo(108, -44);
+        c.moveTo(86, -8);
+        c.lineTo(72, -46);
+        c.stroke();
+      }
+      if (n === 5) {
+        c.lineWidth = 17;
+        for (const [y, k] of [
+          [-46, '#35dcff'],
+          [6, '#f4f1e6'],
+          [58, '#4ae220'],
+        ]) {
+          c.strokeStyle = k;
+          c.beginPath();
+          for (let x = -100; x < 101; x += 6) c.lineTo(x, y + Math.sin(x / 21) * 17);
+          c.stroke();
+        }
+      }
+      if (n === 6) {
+        f('400', 0, -28, 128);
+        c.fillStyle = '#4ae220';
+        f('MS', 0, 66, 86);
+      }
+      if (n === 7) {
+        f('PoH', 0, -14, 122);
+        c.fillStyle = '#4ae220';
+        for (let i = 0; i < 6; i++) c.fillRect(-90 + i * 32, 62, 20, 20);
+      }
+    }),
+  }));
+}
+/* cloth is not flat: the badge is laid onto it, corner by corner */
+function badge(g, n, top, y, s, back) {
+  const q = new T.PlaneGeometry(s, s, 10, 10),
+    p = q.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      Y = p.getY(i) + y;
+    let z = 0.3;
+    while (z > 0.02 && top(x, Y, back ? -z : z) > 0.003) z -= 0.004;
+    p.setXYZ(i, back ? -x : x, Y, (z + 0.004) * (back ? -1 : 1));
+  }
+  q.computeVertexNormals();
+  const m = new T.Mesh(q, badgeM(n));
+  m.position.y = -SPN;
+  m.renderOrder = 1;
+  g.spine.add(m);
+}
+const DEF = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   fixLook = a =>
     LK.map((q, i) => {
       const n = (q.c || q.o).length,
@@ -58,12 +217,93 @@ function avatar(look, lod = 1) {
     sk = v(0),
     hc = v(2),
     oc = v(4),
-    h = v(1) > 2 && [1, 2, 4, 5, 7, 8].includes(v(7)) ? 0 : v(1),
+    h = v(1) > 2 && [1, 2, 4, 5, 7, 8, 9, 10, 11].includes(v(7)) ? 0 : v(1),
     o = v(3),
     tr = v(5);
-  legsOn(F1, tr, lod);
+  const NEO = '#171b1f',
+    line = new T.Color(oc);
+  legsOn(F1, o === 5 ? [NEO, (x, y, z, c) => Math.abs(z) < 0.022 && Math.abs(x) > 0.07 && c.copy(line)] : o === 6 ? '#262e33' : tr, lod);
   handsOn(F1, sk, lod);
-  shoesOn(F1, o === 1 || o === 3, ['#e9e5da', '#33251b', '#7a4f30', '#2b2f33'][o], ['#f2efe6', '#17120e', '#e6dcc6', '#15181a'][o], lod);
+  shoesOn(
+    F1,
+    o === 1 || o === 3 || o === 6,
+    ['#e9e5da', '#33251b', '#7a4f30', '#2b2f33', '#f1ede2', '#1d2226', '#20262a'][o],
+    ['#f2efe6', '#17120e', '#e6dcc6', '#15181a', '#1f9a3a', '#0f1214', '#4ae220'][o],
+    lod,
+  );
+  if (o === 4) {
+    // cream sleeves and collar
+    const cream = new T.Color('#ece6d6');
+    topOn(
+      F1,
+      'jacket',
+      [
+        oc,
+        (x, y, z, c) => {
+          const ax = Math.abs(x);
+          if (ax > 0.205 && y > 1.1 && armT(ax, y) < 0.47) c.copy(cream);
+          else if (y > 1.672) c.copy(cream);
+        },
+      ],
+      0,
+      lod,
+    );
+    b.of('chrome');
+    for (let i = 0; i < 6; i++)
+      b.add(
+        new T.CylinderGeometry(0.009, 0.009, 0.006, 12),
+        0,
+        1.09 + i * 0.09,
+        0.15 + 0.012 * hill(i, 3.4, 2),
+        '#e9e5da',
+        0,
+        0,
+        Math.PI / 2,
+      );
+  }
+  if (o === 5)
+    topOn(
+      F1,
+      'suit',
+      [
+        NEO,
+        (x, y, z, c) => {
+          const ax = Math.abs(x);
+          if (y > 1.52 || (ax > 0.2 && Math.abs(z) < 0.02)) c.copy(line);
+          else if (y > 1.495) c.set('#e9e5da');
+        },
+      ],
+      'rubber',
+      lod,
+    );
+  if (o === 6) {
+    topOn(
+      F1,
+      'suit',
+      [
+        '#2a3338',
+        (x, y, z, c) => {
+          const ax = Math.abs(x);
+          if (y > 1.55 && ax < 0.26) c.copy(line);
+          else if (ax < 0.085 && z > 0) c.set('#394349');
+        },
+      ],
+      0,
+      lod,
+    );
+    const belt = mold(
+      'belt' + lod,
+      (x, y, z) => Math.max(trunk(x, y, z) - 0.024, Math.abs(y - 1.13) - 0.021),
+      [-0.24, 1.05, -0.2],
+      [0.24, 1.21, 0.2],
+      0.0125 * lod,
+    );
+    F1.add(belt, 'rubber', '#101315', wTop, { dark: 0.3 });
+    // four slots in a row: a leader has them all
+    for (let i = 0; i < 4; i++) b.of('light').rb(-0.054 + i * 0.036, 1.132, 0.142, 0.022, 0.016, 0.01, 0.003, LED, 2.2);
+    for (const s of [-1, 1])
+      for (let i = 0; i < 3; i++) b.of('light').rb(s * 0.105, 1.3 + i * 0.065, 0.128 - i * 0.002, 0.012, 0.045, 0.01, 0.003, LED, 1.7);
+  }
   if (o === 0) {
     topOn(F1, 'hoodie', oc, 0, lod);
     b.of('cotton')
@@ -124,7 +364,7 @@ function avatar(look, lod = 1) {
     b.of('chrome').add(new T.TorusGeometry(0.027, 0.006, 8, 24), 0, 1.44, 0.156, '#5b6266');
   }
   face(F1, sk, hc, (L[0] * 7 + L[2] * 3 + L[1]) % IRIS.length, lod);
-  hairOn(F1, h, hc, lod, HATS[{ 1: 'cap', 2: 'beanie', 4: 'cap', 5: 'helmet' }[v(7)]]);
+  hairOn(F1, h, hc, lod, HATS[{ 1: 'cap', 2: 'beanie', 4: 'cap', 5: 'helmet', 9: 'helmet', 10: 'cap', 11: 'cap' }[v(7)]]);
   const t = v(7),
     soft = (k, m, c, lo = HBOX[0], hi = HBOX[1], at = headAt, hq = 0.0098) =>
       F1.add(mold('hat-' + k + lod, HATS[k], lo, hi, hq * lod), m, c, BN.head, { at, dark: 0.55 });
@@ -219,6 +459,62 @@ function avatar(look, lod = 1) {
       { at },
     );
   }
+  if (t === 9) {
+    // leather, wool at the edge, and goggles pushed up
+    soft('helmet', 'leather', '#6b4527');
+    hb.of('leather').add(new T.TorusGeometry(0.415, 0.026, 8, 40).rotateX(Math.PI / 2).scale(1, 1, 1.12), 0, 1.965, -0.03, '#3a2516');
+    for (const s of [-1, 1])
+      hb.of('chrome')
+        .add(new T.TorusGeometry(0.115, 0.028, 10, 28), s * 0.135, 1.985, 0.41, '#c9a24a', 0, s * 0.3, -0.25)
+        .of('glass')
+        .add(new T.SphereGeometry(0.108, 18, 10).scale(1, 1, 0.35), s * 0.135, 1.985, 0.41, '#9fd0d8', 0, s * 0.3, -0.25);
+  }
+  if (t === 10)
+    hb.of('paint')
+      .add(new T.SphereGeometry(0.405, 36, 16, 0, 6.3, 0, 1.6).scale(0.97, 0.86, 1.1), 0, 1.86, -0.03, '#f0b429')
+      .add(new T.CylinderGeometry(0.42, 0.47, 0.035, 40).scale(0.97, 1, 1.12), 0, 1.865, 0.0, '#f0b429')
+      .add(new T.TorusGeometry(0.4, 0.035, 8, 30, Math.PI).rotateY(Math.PI / 2).scale(1, 0.88, 1.08), 0, 1.86, -0.03, '#e0a21a')
+      .of('light')
+      .add(new T.CylinderGeometry(0.06, 0.06, 0.05, 18), 0, 2.02, 0.42, '#fff2d8', 2.4, 0, Math.PI / 2 - 0.25);
+  if (t === 11)
+    hb.of('cloth')
+      .add(
+        new T.LatheGeometry(
+          [
+            [0.0, 0.36],
+            [0.2, 0.35],
+            [0.31, 0.27],
+            [0.36, 0.05],
+            [0.42, 0.0],
+            [0.68, -0.045],
+            [0.8, -0.01],
+            [0.8, 0.012],
+            [0.68, -0.02],
+            [0.42, 0.03],
+          ]
+            .reverse()
+            .map(q => new T.Vector2(...q)),
+          44,
+        ),
+        0,
+        1.87,
+        -0.03,
+        '#d9b96c',
+        0,
+        0,
+        -0.06,
+      )
+      .add(new T.CylinderGeometry(0.352, 0.375, 0.085, 40, 1, true), 0, 1.94, -0.03, oc, 0, 0, -0.06);
+  if (t === 12)
+    // sixteen signs of a hash, going round and round
+    for (let i = 0; i < 16; i++) {
+      const a = i * 0.3927,
+        x = Math.sin(a) * 0.52,
+        z = Math.cos(a) * 0.52 - 0.03;
+      hb.of('light');
+      if ((i * 7) % 3) hb.add(new T.BoxGeometry(0.03, 0.14, 0.03), x, 2.42, z, i % 4 ? LED : '#ffffff', 2.4, a);
+      else hb.add(new T.TorusGeometry(0.05, 0.016, 6, 16).scale(1, 1.4, 1), x, 2.42, z, LED, 2.4, a);
+    }
   const f = v(8),
     X1 = EYE[0] * HQ,
     Y1 = HEADY + EYE[1] * HQ - 0.002,
@@ -320,7 +616,54 @@ function avatar(look, lod = 1) {
           s * (1.5 - a),
         );
       }
+  if (k === 6) {
+    // a longboard with two stripes, carried across the back
+    const q = new T.Matrix4().makeRotationZ(0.42).setPosition(0.02, 1.32, -0.27),
+      s = new Batch(),
+      sb = (w, h, d, c, z = 0) => s.of('paint').add(new T.SphereGeometry(1, 28, 20).scale(w, h, d), 0, 0, z, c);
+    sb(0.215, 0.92, 0.032, '#f1ead8');
+    sb(0.05, 0.9, 0.0345, oc);
+    s.of('paint').add(new T.SphereGeometry(1, 24, 16).scale(0.19, 0.3, 0.0335), 0, 0.42, 0, '#2aa7b8');
+    s.of('rubber').add(new T.CylinderGeometry(0.012, 0.05, 0.13, 10).scale(0.3, 1, 1), 0, -0.68, -0.08, '#1d2226', 0, 0, -Math.PI / 2);
+    s.of('leather')
+      .limb([-0.13, 0.2, 0.05], [0.13, 0.2, 0.05], 0.014, 0.014, '#4a3421', 6)
+      .limb([-0.13, -0.16, 0.05], [0.13, -0.16, 0.05], 0.014, 0.014, '#4a3421', 6);
+    bk.into(s, q);
+  }
+  if (k === 7) {
+    // the paper from 2017, rolled up in a leather case
+    bk.of('leather')
+      .limb([-0.24, 1.74, -0.235], [0.21, 1.14, -0.235], 0.062, 0.062, '#6b4527', 18)
+      .of('gold')
+      .limb([0.2, 1.153, -0.235], [0.232, 1.11, -0.235], 0.067, 0.067, '#c9a24a', 18)
+      .limb([-0.225, 1.72, -0.235], [-0.255, 1.76, -0.235], 0.067, 0.067, '#c9a24a', 18)
+      .of('cotton')
+      .limb([-0.25, 1.754, -0.235], [-0.33, 1.86, -0.235], 0.045, 0.047, '#efe6cc', 16)
+      .limb([-0.327, 1.856, -0.235], [-0.334, 1.866, -0.235], 0.03, 0.03, '#b9a878', 12)
+      .of('leather')
+      .limb([-0.13, 1.6, -0.2], [0.13, 1.66, 0.0], 0.012, 0.012, '#4a2f1a', 6);
+  }
+  if (k === 8) {
+    // a small validator for the way
+    bk.of('metal').rb(0, 1.42, -0.265, 0.33, 0.46, 0.15, 0.02, '#20262a');
+    for (let i = 0; i < 6; i++) {
+      bk.of('metal').rb(0, 1.25 + i * 0.066, -0.342, 0.28, 0.05, 0.012, 0.004, '#3b454a');
+      for (let q = 0; q < 4; q++)
+        bk.of('light').rb(-0.11 + q * 0.03, 1.25 + i * 0.066, -0.35, 0.014, 0.014, 0.006, 0.002, (i * 3 + q) % 5 ? LED : '#ffb43c', 2.4);
+    }
+    bk.of('metal').limb([0.12, 1.64, -0.25], [0.16, 2.02, -0.28], 0.006, 0.004, '#aeb5b8', 6);
+  }
   flesh(g, F1);
+  if (L[10]) {
+    const top = TOPS[['hoodie', 'coat', 'shirt', 'plate', 'jacket', 'suit', 'suit'][o]][0];
+    // the jacket wears it on the heart, everything else in the middle. The back shows it large, if nothing hangs there
+    if (o === 4 || o === 1) {
+      const dx = o === 4 ? 0.085 : 0.105;
+      badge(g, L[10], (x, y, z) => top(x + dx, y, z), o === 4 ? 1.44 : 1.43, o === 4 ? 0.1 : 0.085);
+      g.spine.children.at(-1).position.x = dx;
+    } else if (o !== 2) badge(g, L[10], top, o === 0 ? 1.325 : 1.42, 0.17);
+    if (!k) badge(g, L[10], top, o === 0 ? 1.36 : 1.42, 0.25, true);
+  }
   if (k) {
     g.cape = new T.Group();
     g.cape.position.set(0, 1.62 - SPN, -0.13);
