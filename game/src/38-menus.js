@@ -355,7 +355,7 @@ function panel(end) {
 $('ecoB').onclick = () => panel();
 $('goalB').onclick = goalsSheet;
 $('rankB').onclick = () => social('rank');
-$('actB').onclick = activitySheet;
+$('actB').onclick = () => activitySheet();
 $('chnB').onclick = () => social('real');
 $('photo').onclick = photoOn;
 $('close').onclick = shutAll;

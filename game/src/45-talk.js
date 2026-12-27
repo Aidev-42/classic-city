@@ -20,8 +20,29 @@ function quick(x) {
   chat(SPELL[x]?.() || x);
   if (WITH[x]) gesture(WITH[x]);
 }
+/* what you typed last, for one tap. It stays on this device */
+const LASTK = 'classic-city-said',
+  SAID = (() => {
+    try {
+      const l = JSON.parse(localStorage.getItem(LASTK));
+      return Array.isArray(l) ? l.filter(x => typeof x === 'string').slice(0, 4) : [];
+    } catch {
+      return [];
+    }
+  })();
+function said(x) {
+  if (Object.values(PHRASES).flat().includes(x)) return;
+  const i = SAID.indexOf(x);
+  if (i >= 0) SAID.splice(i, 1);
+  SAID.unshift(x);
+  SAID.length = Math.min(4, SAID.length);
+  try {
+    localStorage.setItem(LASTK, JSON.stringify(SAID));
+  } catch {}
+}
 /* the menu itself. done closes it */
 const talkMenu = done => [
+  SAID.length > 0 && el('div', { class: 'qg' }, el('h3', {}, 'You said'), el('div', {}, ...SAID.map(x => btn(x, () => (done(), chat(x)))))),
   ...Object.entries(PHRASES).map(([h, L]) =>
     el('div', { class: 'qg' }, el('h3', {}, h), el('div', {}, ...L.map(x => btn(x, () => (done(), quick(x)))))),
   ),
@@ -33,7 +54,7 @@ const talkMenu = done => [
   ),
 ];
 const sayOpen = on => {
-  if (on && !$('say').firstChild) $('say').replaceChildren(...talkMenu(() => sayOpen(false)));
+  if (on) $('say').replaceChildren(...talkMenu(() => sayOpen(false)).filter(Boolean));
   $('say').hidden = !on;
   $('chB').setAttribute('aria-expanded', String(!!on));
   if (!on) document.activeElement?.blur();
@@ -46,6 +67,7 @@ function sendTyped(i) {
   const x = i.value.trim();
   if (!x) return false;
   chat(x);
+  said(x);
   i.value = '';
   return true;
 }

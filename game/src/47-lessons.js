@@ -28,7 +28,21 @@ const LESSONS = [
       () => `Every day it needs one thing for one more floor. ${orderLine()} When you have some, press Contribute.`,
     ],
   ],
-  LSN = { t: 0, len: 15, wait: 4 };
+  LSN = { t: 0, len: 15, wait: 4, i: -1, was: 0, idle: 0, ok: 0 },
+  /* when nothing happens for a while: the same thing in other words */
+  STUCK = [
+    () =>
+      touch
+        ? 'Put a finger on the ground, hold it there and pull. You walk the way you pull.'
+        : 'Click on the game once. Then hold down W, A, S or D.',
+    () => {
+      const n = nearest(G.res.wood < 10 ? 'wood' : 'stone');
+      return n
+        ? `The arrow points at the closest one, ${Math.round(Math.hypot(n.x - P.p.x, n.z - P.p.z))} m away. Go right up to it and wait there.`
+        : 'Follow the green arrow, go right up to it and wait there.';
+    },
+    () => (touch ? 'The big green button is in the lower right corner.' : 'Press the E key, or click the green button.'),
+  ];
 /* which lesson is on: 0 to 5, or -1 when there is none */
 const lessonNow = () => {
   if (G.tu >= 6 || (G.step > 3 && G.tu < 3 && G.b.length > 2)) return -1;
@@ -36,6 +50,24 @@ const lessonNow = () => {
   return LSN.wait > 0 || !G.nq || IN || RC.on || place1 ? -1 : Math.max(3, G.tu);
 };
 function lessonTick(dt) {
+  // every finished lesson gets a tick, a sound and a sparkle
+  const i = lessonNow(),
+    bar = i < 0 ? 0 : P.ph + G.res.wood + G.res.stone;
+  if (i !== LSN.i) {
+    if (i > LSN.i && LSN.i >= 0 && LSN.i < 3 && !paused) {
+      LSN.ok = 1.6;
+      playSound('goal');
+      craftFx(P.p);
+    }
+    LSN.i = i;
+    LSN.idle = 0;
+  } else if (i === 0 || i === 2 || (i === 1 && bar - LSN.was < 14)) LSN.idle += dt;
+  if (i === 1 && G.res.wood + G.res.stone !== LSN.got) {
+    LSN.got = G.res.wood + G.res.stone;
+    LSN.was = bar;
+    LSN.idle = 0;
+  }
+  if (LSN.ok > 0) LSN.ok -= dt;
   if (G.tu >= 6 || paused) return;
   if (G.tu < 1 && P.ph > 6) G.tu = 1;
   if (G.step < 3) return;
@@ -60,7 +92,7 @@ function lessonGoal() {
   return {
     ...g,
     s: L[1](),
-    d: L[2](),
+    d: LSN.idle > (i === 1 ? 14 : 9) && STUCK[i] ? STUCK[i]() : L[2](),
     btn: i > 2 ? null : g.btn,
     n: i,
     bar:

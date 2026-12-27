@@ -131,25 +131,22 @@ function drawBlobs() {
 /* drops thrown up by something that hits the water */
 function splash(x, z, k = 1) {
   for (let i = 0; i < 4; i++) ripple(x + rand(-0.4, 0.4) * k, z + rand(-0.4, 0.4) * k, (1.2 + i * 0.9) * k, 1);
-  if (!calm)
-    for (let i = 0; i < 12 * k; i++) {
-      const a = rand(0, 6.28),
-        q = rand(0.4, 1.6) * k;
-      puff(
-        x + Math.cos(a) * 0.3,
-        -0.9,
-        z + Math.sin(a) * 0.3,
-        Math.cos(a) * q,
-        rand(1.6, 3.6) * Math.min(1.5, k),
-        Math.sin(a) * q,
-        0.34 * k,
-        '#e4f2f5',
-        0.6,
-        0.75,
-        -9,
-      );
-    }
-  rustle(900, Math.min(0.2, 0.13 * k), 0.4, 0.5);
+  dropFx(x, z, k, 30 * k, 4);
+  for (let i = 0; i < 4; i++)
+    puff(
+      x + rand(-0.4, 0.4) * k,
+      -0.85,
+      z + rand(-0.4, 0.4) * k,
+      rand(-1, 1) * k,
+      1.4 * k,
+      rand(-1, 1) * k,
+      0.7 * k,
+      '#e4f2f5',
+      0.32,
+      0.6,
+      -3,
+    );
+  playSound('splash', A.set(x, 0, z), Math.min(1.3, 0.4 + 0.6 * k), k > 1.3 ? 0.8 : 1.05);
 }
 
 /* ---------- footprints: they need no work once they are made, the shader lets them fade ---------- */
@@ -214,8 +211,9 @@ function footfall(x, z, dir, side, f, v, me) {
     vol = (me ? 1 : 0.35) * Math.min(1, 0.35 + v * 0.07);
   if (h < -0.98) {
     ripple(px, pz, 1.1, 0.9);
-    if (v > 3) for (let i = 0; i < 3; i++) puff(px, -0.9, pz, rand(-1, 1), rand(1, 2), rand(-1, 1), 0.22, '#e4f2f5', 0.5, 0.5, -7);
+    if (v > 3) dropFx(px, pz, 0.6, 4, 2.4);
     if (me) rustle(1100, 0.05 * vol, 0.16, 0.5);
+    else playSound('splash', A.set(px, 0, pz), 0.16, 1.5);
     return;
   }
   const soft = s.mark
@@ -231,12 +229,43 @@ function footfall(x, z, dir, side, f, v, me) {
     : 0;
   if (soft > 0.05) print1(px, pz, dir, soft);
   if (U.uWt.value > 0.35 && s.mark && Math.random() < 0.5) ripple(px, pz, 0.6, 0.5, Math.max(0, h) + 0.03);
-  if (s.k && v > 6.5 && U.uWt.value < 0.3)
-    puff(px, Math.max(h, -0.9) + 0.1, pz, rand(-0.5, 0.5), 0.5, rand(-0.5, 0.5), 0.42, s.k, 0.24, 0.6);
+  if (s.k && v > 6.5 && U.uWt.value < 0.3) stepFx(px, Math.max(h, -0.9), pz, s.k, dir);
+  if (!me) playSound('step', A.set(px, h, pz), 0.5 * vol + 0.15);
   if (me) {
     if (!s.k) rustle(420, 0.05 * vol, 0.05, 1.6);
     else rustle(n === 'Snowfield' ? 2600 : soft > 0.18 ? 700 : 1500, 0.034 * vol, n === 'Snowfield' ? 0.13 : 0.08, 0.7);
   }
+}
+
+/* what others do is seen and heard from where they stand: blows on trees and rocks, a boost, a jump into the water */
+const BLOW = { wood: 'chop', stone: 'mine', crystal: 'crystal', chips: 'clank' };
+function peerFx(a, d, dt) {
+  const far = Math.hypot(a.p.x - EAR.x, a.p.z - EAR.z);
+  if (far > 70) return;
+  if (a.r) {
+    const fast = a.r !== 'ship' && a.sp > RIDE[a.r].sp * 1.34;
+    if (fast && !a.fast) playSound('boost', a.p);
+    a.fast = fast;
+    if (fast) boostFx(a.p, a.dir, a.sp, dt);
+    return;
+  }
+  const wet = a.p.y < SWIMY + 0.6 && height(a.p.x, a.p.z) < SWIMY + 0.2;
+  if (wet && a.wet === false) splash(a.p.x, a.p.z, 1);
+  a.wet = wet;
+  if (!(Array.isArray(d.a) && d.a[1] === 'chop')) return void (a.hitT = 0.1);
+  if ((a.hitT = (a.hitT ?? 0.1) - dt) > 0) return;
+  a.hitT = 0.32;
+  const n = near(
+    a.p.x,
+    a.p.z,
+    3.2,
+    n => n.kind !== undefined && (d.a[2] !== 'axe' || n.kind === 'tree') && (d.a[2] !== 'pick' || n.kind !== 'tree'),
+  );
+  if (!n) return;
+  const k = KIND[n.kind],
+    l = Math.hypot(a.p.x - n.x, a.p.z - n.z) || 1;
+  hitFx(k, n.x, n.y + 1.1, n.z, (a.p.x - n.x) / l, (a.p.z - n.z) / l);
+  playSound(BLOW[k], n, 0.8);
 }
 
 /* ---------- getting around ---------- */

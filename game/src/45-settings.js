@@ -14,16 +14,44 @@ function shadowSize(n) {
   sun.shadow.map = null;
 }
 /* What each step means:
-          picture size    shadows              shade in corners   glow   mirrors in water   rooms behind windows   grass
-   Low    0.7             1024, every 3rd      no                 no     no                 no                     a third
-   Medium 1               1024, soft           no                 yes    no                 yes                    two thirds
+          picture size    shadows              shade in corners   glow   mirrors in water   rooms behind windows   grass        particles
+   Low    0.7             1024, every 3rd      no                 no     no                 no                     a third      very few
+   Medium 1               1024, soft           no                 yes    no                 yes                    two thirds   half
    High   up to the screen 2048, by distance   yes                yes    yes                yes                    all
    Ultra  above the screen 4096, by distance   stronger           more   yes                yes                    all */
 const PICS = {
-  low: { px: 0.7, map: 1024, soft: 2.4, every: 3, ao: false, glow: false, mir: false, q: 0, air: 0.35, grass: 0.35, more: 1, ed: 0 },
-  medium: { px: 1, map: 1024, soft: 2.4, every: 1, ao: false, glow: true, mir: false, q: 1, air: 0.7, grass: 0.65, more: 1, ed: 2 },
-  high: { px: 9, map: 2048, soft: 12.4, every: 1, ao: true, glow: true, mir: true, q: 2, air: 1, grass: 1, more: 1, ed: 4 },
-  ultra: { px: 9, map: 4096, soft: 12.4, every: 1, ao: true, glow: true, mir: true, q: 2, air: 1, grass: 1, more: 1.3, ed: 4 },
+  low: {
+    px: 0.7,
+    map: 1024,
+    soft: 2.4,
+    every: 3,
+    ao: false,
+    glow: false,
+    mir: false,
+    q: 0,
+    air: 0.35,
+    grass: 0.35,
+    more: 1,
+    ed: 0,
+    bits: 0.12,
+  },
+  medium: {
+    px: 1,
+    map: 1024,
+    soft: 2.4,
+    every: 1,
+    ao: false,
+    glow: true,
+    mir: false,
+    q: 1,
+    air: 0.7,
+    grass: 0.65,
+    more: 1,
+    ed: 2,
+    bits: 0.5,
+  },
+  high: { px: 9, map: 2048, soft: 12.4, every: 1, ao: true, glow: true, mir: true, q: 2, air: 1, grass: 1, more: 1, ed: 4, bits: 1 },
+  ultra: { px: 9, map: 4096, soft: 12.4, every: 1, ao: true, glow: true, mir: true, q: 2, air: 1, grass: 1, more: 1.3, ed: 4, bits: 1 },
 };
 /* Auto starts in the middle on phones and simple graphics cards, and high on everything else. Then it watches the speed */
 const autoPic = () => (touch || WEAK ? 'medium' : 'high');
@@ -40,6 +68,9 @@ function setPicture() {
   grassF = p.grass;
   more = touch ? 1 : p.more;
   edges = touch ? Math.min(2, p.ed) : p.ed;
+  PT.amount = p.bits;
+  PT.max = Math.round(PTMAX * (0.1 + 0.9 * p.bits));
+  PT.n = Math.min(PT.n, PT.max);
   U.uQ.value = p.q;
   bodyPic(p.q);
   sun.shadow.radius = p.soft;
@@ -51,26 +82,24 @@ function setPicture() {
 }
 function settingsSheet() {
   const line = (n, k, x) => {
-      const o = el('b', {}, `${Math.round(SET[k] * 100)}%`),
-        i = el('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(SET[k] * 100), 'aria-label': n });
-      i.oninput = () => {
-        SET[k] = +i.value / 100;
-        put(o, i.value === '0' ? 'Off' : `${i.value}%`);
-        saveSet();
-      };
-      i.onchange = () => sfx.coin(2);
-      return el('label', { class: 'sl' }, el('span', {}, n, el('small', {}, x)), i, o);
-    },
-    was = SET.v || 0.8;
+    const o = el('b', {}, `${Math.round(SET[k] * 100)}%`),
+      i = el('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(SET[k] * 100), 'aria-label': n });
+    i.oninput = () => {
+      SET[k] = +i.value / 100;
+      put(o, i.value === '0' ? 'Off' : `${i.value}%`);
+      saveSet();
+    };
+    i.onchange = () => sfx.coin(2);
+    return el('label', { class: 'sl' }, el('span', {}, n, el('small', {}, x)), i, o);
+  };
   sheet('Settings', [
     el('h3', {}, 'Sound'),
     line('Volume', 'v', 'Everything'),
-    line('Effects', 'f', 'Tools, buildings, engines, steps'),
+    line('Effects', 'f', 'Tools, buildings, engines, steps. You hear where they come from'),
     line('Nature', 'a', 'Birds by day, crickets at night, wind and water'),
     line('Music', 'm', 'Changes when it gets dark'),
-    btn(SET.v ? 'Turn all sound off' : 'Turn sound on', () => {
-      SET.v = SET.v ? 0 : was;
-      saveSet();
+    btn(SET.x || !SET.v ? 'Sound is off. Turn it on (N)' : 'Mute all sound (N)', () => {
+      mute();
       settingsSheet();
     }),
     el('h3', {}, 'Picture'),
@@ -109,6 +138,11 @@ function settingsSheet() {
     fineP('These settings stay on this device.'),
   ]);
 }
+/* the button on the screen shows when the sound is off */
+const muteSign = () => {
+  $('setB').classList.toggle('off', !!SET.x || !SET.v);
+};
+muteSign();
 $('snd').onclick = $('setB').onclick = settingsSheet;
 /* ---------- the third button on a phone: everything that is not needed all the time ---------- */
 $('moB').onclick = () => {

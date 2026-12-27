@@ -114,8 +114,7 @@ function dash() {
   if (P.cd > 0) return;
   boost = 0.55;
   P.cd = 1.3;
-  sfx.dash();
-  burst(P.p.clone().add(V(0, 0.4, 0)), 6, ['#fff', GR], 3);
+  playSound('boost', P.p);
 }
 function ride() {
   if (!play || paused || RC.on) return;
@@ -128,7 +127,7 @@ function ride() {
   P.act = '';
   if (!inside(P.p.x, P.p.z) || (fly() && height(P.p.x, P.p.z) > 8)) return say('Not here.', 'Move to flat land first.', 2);
   G.ride = o[(o.indexOf(G.ride) + 1) % o.length];
-  burst(P.p.clone().add(V(0, 1, 0)), 14, ['#fff', YE], 5);
+  craftFx(P.p);
   tone(G.ride ? 330 : 220, 0.2, 'sawtooth', 0.05, 0, G.ride ? 660 : 110);
   say(G.ride ? CRAFT[G.ride].n : 'On foot', '', 1.2);
 }
@@ -138,7 +137,8 @@ function craft(id) {
   pay(c.c, `for the ${c.n}`);
   G.tools[id] = 1;
   xp(25);
-  sfx.build();
+  craftFx(P.p);
+  playSound('craft', P.p);
   entry('craft ' + id);
   say(`${c.n} ready`, RIDE[id] ? `${c.d} Press R to ride.` : c.d, 4.5);
   if (RIDE[id]) G.ride = id;

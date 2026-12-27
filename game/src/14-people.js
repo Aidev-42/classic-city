@@ -75,28 +75,7 @@ const cg = new T.CylinderGeometry(0.3, 0.3, 0.07, 28).rotateX(Math.PI / 2),
 coinI.frustumCulled = false;
 coinI.castShadow = true;
 scene.add(coinI);
-const coins = [],
-  FX = 240,
-  fxI = new T.InstancedMesh(new T.BoxGeometry(0.15, 0.035, 0.08), std({ roughness: 0.8 }), FX),
-  fx = [];
-fxI.frustumCulled = false;
-scene.add(fxI);
-for (let i = 0; i < FX; i++) fxI.setColorAt(i, col.set('#fff'));
-let fxN = 0;
-function burst(p, n, ks, sp = 7) {
-  for (let i = 0; i < n; i++) {
-    const j = fxN++ % FX,
-      a = rand(0, 6.28);
-    fx[j] = {
-      p: p.clone(),
-      v: V(Math.cos(a) * rand(0.3, 1) * sp, rand(0.5, 1.3) * sp, Math.sin(a) * rand(0.3, 1) * sp),
-      l: rand(0.5, 1.1),
-      r: rand(0, 6),
-    };
-    fxI.setColorAt(j, col.set(ks[i % ks.length]));
-  }
-  fxI.instanceColor.needsUpdate = true;
-}
+const coins = [];
 /* where to go */
 const mark = new T.Group();
 {

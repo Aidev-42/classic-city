@@ -184,6 +184,7 @@ function tickFrame(n) {
   }
   music();
   nature(dt);
+  worldSound(dt);
   frN++;
   ren.shadowMap.autoUpdate = false;
   ren.shadowMap.needsUpdate = sun.castShadow && frN % shEvery === 0;
@@ -213,6 +214,7 @@ function tune(a, n) {
       ql++;
       targets();
     } else if (aoOn) aoOn = false;
+    else if (PT.amount > 0.5) PT.amount = 0.5;
     else if (grassF > 0.4) {
       grassF = 0.35;
       nsD = true;

@@ -14,6 +14,7 @@
 - **Votes for cities.** Visit a city and vote for it. The best one becomes the city of the week.
 - **Hidden relics.** Twelve small pieces of the history of Solana, one on every block.
 - **A world you can touch.** Run, jump, roll, swim and climb. Carry crates and throw them. Karts slide and jump, crates tumble, trees fall, one football for everybody, rain, mist and snow.
+- **Sounds with a place.** You hear a tree fall on your left, a kart come closer and the windmill turn. Every sound is made by the game, there is no sound file.
 - **Is Solana Classic up?** Your server keeps the record: a page at `/status`, the data at `/status.json`, a badge at `/badge.svg`.
 - **Real Proof of History.** Each browser runs a SHA-256 hash chain and the server checks it.
 - **A working network in every city.** Leaders, votes, two thirds to confirm, finality after 32 slots.
@@ -28,7 +29,7 @@ Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a p
 
 **Space** jumps. Press it again in the air to roll. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **More, Chat**, together with quick messages. You can swim, but without a bridge the river is too strong to cross.
 
-Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city, **J** opens your goals and **O** the settings for sound and picture. On a phone these are under **More**.
+Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city, **J** opens your goals and **O** the settings for sound and picture. **N** turns all sound off and on. On a phone these are under **More**.
 
 | | |
 | --- | --- |
@@ -67,7 +68,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 | Folder | What is in it |
 | --- | --- |
-| `game/src` | The game, in 75 files that are joined in order |
+| `game/src` | The game, in 78 files that are joined in order |
 | `game/client` | Connection to the server and to wallets |
 | `game/build.mjs` | Makes the playable version |
 | `server` | Web server, rules, saving, Solana Classic |

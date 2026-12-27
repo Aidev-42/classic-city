@@ -205,65 +205,6 @@ function drawAir() {
   air.geometry.instanceCount = Math.round(AIRN * airF * (y === 0 ? 1 : y === 1 ? 0.6 : y === 2 ? 0.16 : 0.08));
 }
 
-/* ================= Soft puffs: smoke, steam, dust, spray ================= */
-const PFN = touch ? 60 : 150,
-  puffs = [],
-  puffM = (() => {
-    const g = new T.InstancedBufferGeometry(),
-      at = (n, k) => {
-        const a = new T.InstancedBufferAttribute(new Float32Array(PFN * k), k);
-        a.setUsage(T.DynamicDrawUsage);
-        g.setAttribute(n, a);
-      };
-    g.setAttribute('position', new T.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
-    at('o', 4);
-    at('k', 4);
-    const m = new T.Mesh(
-      g,
-      new T.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        uniforms: { ns: { value: nsT } },
-        vertexShader:
-          'attribute vec4 o,k;varying vec4 K;varying vec2 q;varying float h;void main(){K=k;q=position.xy;h=o.x*.37+o.z*.71;vec4 p=viewMatrix*vec4(o.xyz,1.);p.xy+=position.xy*o.w;gl_Position=projectionMatrix*p;}',
-        fragmentShader:
-          'uniform sampler2D ns;varying vec4 K;varying vec2 q;varying float h;void main(){float d=length(q)*2.,n=texture2D(ns,q*.05+h).r;float a=smoothstep(1.,.15,d+(n-.5)*.7)*K.a;if(a<.01)discard;gl_FragColor=vec4(K.rgb*(.75+.4*q.y+.2*n),a);}',
-      }),
-    );
-    m.frustumCulled = false;
-    m.renderOrder = 4;
-    scene.add(m);
-    return m;
-  })();
-let pfN = 0;
-/* one puff: where, how it moves, size, colour, how dense, how long */
-function puff(x, y, z, vx, vy, vz, s, k, a = 0.4, l = 1.4, up = 0) {
-  if (calm) return;
-  col.set(k);
-  puffs[pfN++ % PFN] = { x, y, z, vx, vy, vz, s, r: col.r, g: col.g, b: col.b, a, l, m: l, up };
-}
-function drawPuffs(dt) {
-  const o = puffM.geometry.attributes.o,
-    k = puffM.geometry.attributes.k,
-    L = 1 - 0.78 * mix;
-  let n = 0;
-  for (const p of puffs) {
-    if (!p || (p.l -= dt) <= 0) continue;
-    const f = 1 - p.l / p.m;
-    p.vy += p.up * dt;
-    p.vx += (-0.5 * WX.wind * (p.up ? 1 : 0) - p.vx) * dt * 0.9;
-    p.vz -= p.vz * dt * 0.9;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.z += p.vz * dt;
-    o.setXYZW(n, p.x, p.y, p.z, p.s * (0.5 + 1.5 * f));
-    k.setXYZW(n++, p.r * L, p.g * L, p.b * L, p.a * Math.min(1, f * 7) * (1 - f) ** 1.3);
-  }
-  puffM.geometry.instanceCount = n;
-  puffM.visible = n > 0;
-  if (n) o.needsUpdate = k.needsUpdate = true;
-}
 /* chimneys smoke, cafes steam, factories work */
 const SMOKE = { house: [-1.3, 5.6, -0.7], workshop: [1.4, 5.2, -1.2], engine: [0, 7, 0], fab: [1.5, 6, 1], cafe: [0.6, 3.6, 0.6] };
 let smT = 0;
@@ -331,7 +272,8 @@ function drawSky(dt) {
   birds.material.uniforms.c.value.set(Math.sin(t * 0.03) * 30, 0, Math.cos(t * 0.024) * 30);
   if (play) chimneys(dt);
   drawAir();
-  drawPuffs(dt);
+  if (play && dt) millFx(dt);
+  drawParticles(dt);
   rainSound();
 }
 /* rain on the roofs: soft noise, no sound file */

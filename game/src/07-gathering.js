@@ -233,19 +233,7 @@ function poiMesh(p) {
       .of('glass')
       .ball(0.6, 4.6, 0.6, 0.28, '#fff', 0.8, 1);
   }
-  if (p.k === 'mill') {
-    b.of('rock')
-      .cyl(0, -1.4, 0, 1.75, 2.3, 4.4, '#cfc8ba', 0, 34)
-      .of('plaster')
-      .cyl(0, 3, 0, 1.35, 1.75, 3.6, '#d5cbb7', 0, 34)
-      .of('boards')
-      .cyl(0, 2.9, 0, 2.1, 2.1, 0.14, '#8b6a48', 0, 30)
-      .add(new T.ConeGeometry(1.75, 1.7, 34), 0, 7.4, 0, '#6b5238')
-      .limb([0, 6, 0.9], [0, 6, 2], 0.14, 0.12, '#5b4030', 12);
-    K.win('z', 1.55, 0, 4.4, 0.6, 0.8, { q: 1 });
-    b.of('boards');
-    K.slab('z', 2.02, 0, 0.1, 1.1, 2.1, 0.12, '#5b4030');
-  }
+  if (p.k === 'mill') millBody(b, K);
   if (p.k === 'tower') {
     for (const x of [-1.5, 1.5])
       for (const z of [-1.5, 1.5]) b.of('boards').limb([x * 1.25, -1, z * 1.25], [x, 8, z], 0.17, 0.14, '#8b6f50', 8);
@@ -612,6 +600,7 @@ function generate(i) {
     }
   }
   // landmarks, links to the next blocks, the square
+  MILL.on = false;
   for (const p of POI) {
     p.y = Math.max(0, height(p.x, p.z));
     p.id = i + ':' + p.k;
@@ -628,17 +617,11 @@ function generate(i) {
       p.k === 'light' ? 3 : 1,
     ]);
     if (p.k === 'mill') {
-      const s = new Batch();
-      for (let k = 0; k < 4; k++) {
-        const z = (k * Math.PI) / 2;
-        s.of('boards').add(new T.BoxGeometry(0.12, 4, 0.1).translate(0, 2.1, 0), 0, 0, 0, '#6e5136', 0, 0, 0, z);
-        for (let q = 0; q < 7; q++)
-          s.add(new T.BoxGeometry(0.95, 0.05, 0.05).translate(0.42, 0.8 + q * 0.5, 0), 0, 0, 0, '#8b6f50', 0, 0, 0, z);
-        s.of('cloth').add(new T.BoxGeometry(0.85, 3.1, 0.02).translate(0.46, 2.35, -0.03), 0, 0, 0, '#d9d0bb', 0, 0, 0, z);
-      }
-      const f = s.mesh(0);
-      f.position.set(p.x, p.y + 6, p.z + 2.05);
+      Object.assign(MILL, { on: true, x: p.x, y: p.y + 6.55, z: p.z + 2.3 });
+      const f = millSails().mesh(0);
+      f.position.set(MILL.x, MILL.y, MILL.z);
       land[0].add(f);
+      f.mill = true;
       spin.push([f, 0.6, 1]);
     }
   }

@@ -581,7 +581,7 @@ function build(id, i, j) {
     e = canAt(id, i, j);
   if (e || lack(q.c) || G.step < q.u) {
     say(e || 'Not enough materials.');
-    tone(150, 0.15, 'square', 0.06);
+    playSound('error');
     return false;
   }
   pay(q.c, `for a ${q.n}`);
@@ -592,12 +592,11 @@ function build(id, i, j) {
   refresh();
   xp(id === 'road' ? 1 : 10);
   tick('build', 1);
-  burst(V(b.x, b.y + 1, b.z), 14, ['#c79f69', '#fff'], 6);
+  siteFx(b.x, b.y, b.z, 2);
+  playSound('place', b);
   if (q.t) {
-    sfx.place();
     if (q.t > 5) say(`${q.n} started`, 'Stay close to help: it goes three times faster.', 2.6);
   } else {
-    sfx.place();
     entry(`build ${id} ${i} ${j}`);
   }
   save();
@@ -613,10 +612,11 @@ function finish(b) {
   xp(q.g === 'deco' ? 3 : 20 * b.lv);
   const near = Math.hypot(b.x - P.p.x, b.z - P.p.z) < 60 && home();
   if (near) {
-    burst(V(b.x, b.y + 2, b.z), q.g === 'deco' ? 10 : 50, [GR, YE, PK, CY, '#fff'], 9);
+    if (q.g !== 'deco') siteFx(b.x, b.y, b.z, 2.6, true);
+    burst(V(b.x, b.y + 2, b.z), q.g === 'deco' ? 10 : 34, [GR, YE, PK, CY, '#fff'], 9);
     if (q.g !== 'deco') {
       shake = 0.3;
-      sfx.build();
+      playSound('done', b);
     }
   }
   if (q.g !== 'deco')
@@ -644,6 +644,8 @@ function upgrade(b) {
   refresh();
   save();
   shutAll();
+  siteFx(b.x, b.y, b.z, 2);
+  playSound('place', b);
   say(`${q.n} to level ${b.lv}`, 'Stay close to help.', 2.4);
 }
 function raze(b) {
@@ -658,7 +660,9 @@ function raze(b) {
   if (b.id === 'explorer') mapAll = false;
   W0.remove(b.g[0]);
   entry(`remove ${b.id} ${b.i} ${b.j}`);
-  burst(V(b.x, 2, b.z), 24, ['#c79f69', '#fff'], 7);
+  siteFx(b.x, b.y, b.z, 2.4);
+  playSound('crumble', b);
+  burst(V(b.x, b.y + 2, b.z), 16, [...WOODS, ...STONES], 6);
   refresh();
   save();
   shutAll();

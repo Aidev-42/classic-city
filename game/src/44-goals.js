@@ -53,7 +53,8 @@ function weekly() {
 function reward(title, text, n) {
   const g = grant(n * fl, 'for a goal');
   xp(n);
-  sfx.build();
+  playSound('goal');
+  craftFx(P.p);
   say(title, `${text}. ${g} SOLC.`, 3.5);
   gesture('cheer');
 }

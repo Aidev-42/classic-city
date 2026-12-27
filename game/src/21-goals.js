@@ -157,7 +157,9 @@ function quickHouse() {
         b = [i, j];
       }
     }
-  if (b) build('house', ...b);
+  if (b) return build('house', ...b);
+  playSound('error');
+  say('No free place here', 'Walk a few steps onto the grass of your block and try again.', 3);
 }
 const STEPS = [
   [
@@ -332,5 +334,20 @@ function goal() {
       ? { s: `The chain is yours. Undiscovered here: ${p.n}.`, at: route(p) }
       : { s: 'You found everything here. Try the next block.', at: route(V(GATE, 0, 0)) };
   }
-  return STEPS[G.step][1]();
+  const g = STEPS[G.step][1]();
+  return THEN[G.step] && g.s && !g.d && W > 820 ? { ...g, d: `After this: ${THEN[G.step]}.` } : g;
 }
+/* the first hour: what comes after the goal of the moment */
+const THEN = {
+  3: 'the PoH Clock, your own time',
+  4: 'a Farm, so that more people can live here',
+  5: 'a Workshop, where you craft vehicles and tools',
+  6: 'your first kart',
+  7: 'a Park next to your House',
+  8: '15 people in your city',
+  9: 'a trip to Genesis, the block everybody shares',
+  10: 'your first gift for everybody',
+  11: 'power from a Solar field',
+  12: 'a Sawmill that works for you',
+  13: 'your first upgrade',
+};

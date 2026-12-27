@@ -576,6 +576,8 @@ function drawPeers(dt) {
       same = true,
       rd = Object.hasOwn(RIDE, d.r) ? d.r : '';
     a.ph += sp * dt;
+    a.sp = sp;
+    peerFx(a, d, dt);
     let u = ((num(d.d, -99, 99) - (a.dir || 0) + 9.4248 * 9) % 6.2832) - 3.1416;
     a.dir = (a.dir || 0) + u * q;
     if (a.r !== rd) {
@@ -624,7 +626,10 @@ function drawPeers(dt) {
       a.st = s.t;
       a.sx = noLinks(str(s.x, 90));
       a.sT = 6;
-      if (a.sx) logLine(nm, a.sx);
+      if (a.sx) {
+        logLine(nm, a.sx);
+        playSound('talk', a.p);
+      }
     }
     a.sT = (a.sT || 0) - dt;
     if (a.sT > 0 && a.sx) {

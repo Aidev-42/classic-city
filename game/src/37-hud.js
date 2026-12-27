@@ -31,9 +31,15 @@ function hud(dt) {
   put($('goal').firstElementChild, g.s);
   {
     const l = g.n !== undefined;
-    $('goal').className = g.warn ? 'warn' : l ? 'les' : '';
+    $('goal').className = g.warn ? 'warn' : l ? (LSN.ok > 0 ? 'les okay' : 'les') : '';
     $('goH').hidden = !l;
-    if (l) put($('goH'), `Lesson ${g.n + 1} of 6: ${LESSONS[g.n][0]}`);
+    if (l)
+      put(
+        $('goH'),
+        LSN.ok > 0 && g.n > 0 && g.n < 4
+          ? `✓ ${LESSONS[g.n - 1][0]}: done`
+          : `${'●'.repeat(g.n + 1)}${'○'.repeat(5 - g.n)}  Lesson ${g.n + 1} of 6: ${LESSONS[g.n][0]}`,
+      );
     $('goD').hidden = !g.d;
     if (g.d) put($('goD'), g.d);
     $('goB').hidden = !l || g.n < 3;

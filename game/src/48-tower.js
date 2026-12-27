@@ -49,7 +49,7 @@ function give(k, n) {
     sfx.build();
     entry(`genesis level ${L}`);
     say(`Genesis is level ${L}`, 'Everyone earns more now.', 4);
-  } else sfx.coin(3);
+  } else playSound('goal');
   publish();
   save();
   return true;
@@ -68,7 +68,7 @@ function dayTick(dt) {
   const g = grant(60 * fl, 'for the Tower of Days');
   xp(80);
   entry(`tower floor ${OD.tower.n}`);
-  sfx.build();
+  playSound('tower');
   say('The tower grew by a floor', `You helped: ${g} SOLC for you.${d === o.d ? ' The next order comes at midnight UTC.' : ''}`, 5);
   save();
 }
@@ -192,7 +192,7 @@ function towerMesh(anim) {
   towerG = g;
   if (anim) {
     burst(V(TW.x, top + 1, TW.z), 60, [GR, YE, CY, '#fff'], 10);
-    sfx.build();
+    playSound('tower');
   }
 }
 

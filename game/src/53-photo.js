@@ -28,7 +28,7 @@ function photoOff() {
 }
 async function photoTake() {
   await fonts;
-  drawPuffs(0);
+  drawParticles(0);
   render();
   const s = ren.domElement,
     c = document.createElement('canvas'),

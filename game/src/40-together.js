@@ -321,7 +321,7 @@ function drawSoc() {
       ...worldMoney(),
       el('h3', {}, 'Your last activity'),
       activity(12),
-      btn('See all of it', activitySheet),
+      btn('See all of it', () => activitySheet()),
       el('h3', {}, 'Real SOLC'),
       el('p', {}, 'SOLC in the game is play money with no value. Your real SOLC stays in your wallet.'),
       btn('Your city on the chain', () => social('real')),

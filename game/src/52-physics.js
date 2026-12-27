@@ -38,6 +38,7 @@ function drive(dt, wx, wz, m, sp) {
   P.acc = (f - f0) / dt;
   P.slip = q;
   P.spin += (f * dt) / 0.38;
+  if (boost > 0 && !air) boostFx(P.p, P.dir, f, dt);
   // wheels that slide throw up what they stand on
   const v = Math.abs(f);
   if (!air && s.k && v > 7 && Math.random() < dt * (touch ? 10 : 26) * (0.35 + Math.min(1, Math.abs(q) / 5)))

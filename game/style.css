@@ -1776,6 +1776,10 @@ select {
   padding: 6px 20px;
   font-size: 16px;
 }
+#goal.okay {
+  background: #b9f7a4;
+  box-shadow: 0 0 0 3px #1f9a08;
+}
 #goal.warn {
   box-shadow: 0 0 0 3px #e3172f;
 }
@@ -2173,6 +2177,23 @@ select {
 }
 
 /* ---------- goals, activity, visits, the chain, settings ---------- */
+.flt {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.flt button {
+  min-height: 40px;
+  padding: 4px 16px;
+}
+.flt .on {
+  background: var(--g, #4ae220);
+  color: #07140d;
+}
+#setB.off::after {
+  content: ' · muted';
+  color: #ffb3a0;
+}
 #setB {
   position: absolute;
   right: 188px;

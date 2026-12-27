@@ -107,7 +107,10 @@ function step(dt) {
   if (wait > 0 && (wait -= dt) <= 0) $('msg').className = '';
   while (G.step <= LAST && STEPS[G.step][0]()) {
     G.step++;
-    if (G.step > 1) sfx.coin(5);
+    if (G.step > 1) {
+      playSound('goal');
+      craftFx(P.p);
+    }
     opened(G.step);
   }
   askTick(dt);
@@ -230,7 +233,10 @@ function step(dt) {
     if (n) {
       const k = KIND[n.kind];
       if (k === 'crystal' && !G.tools.pick) {
-        if (wait <= 0) say('Too hard for bare hands.', 'You need a pickaxe.', 2);
+        if (wait <= 0) {
+          say('Too hard for bare hands.', 'You need a pickaxe.', 2);
+          playSound('error');
+        }
         hitT = 0.5;
       } else {
         hitT = tr ? 0.14 : 0.32;
@@ -243,14 +249,14 @@ function step(dt) {
         n.t[0] = 0.1;
         const n1 = handful(k, (k === 'wood' && G.tools.axe) || (k === 'stone' && G.tools.pick) ? 2 : 1);
         if (n1) gain1(k, n1, FROM[k]);
-        sfx.blow(k);
+        playSound(BLOW[k], n);
         gatherT = t;
-        burst(V(n.x, n.y + 1.2, n.z), 5, [RES[k].k, '#fff'], 4.5);
+        const bd = Math.hypot(P.p.x - n.x, P.p.z - n.z) || 1;
+        hitFx(k, n.x, n.y + 1.1, n.z, (P.p.x - n.x) / bd, (P.p.z - n.z) / bd, n.hp[0] <= 0);
         if (n.hp[0] <= 0) {
           n.back = 70;
-          burst(V(n.x, n.y + 1.4, n.z), n.kind === 'tree' ? 6 : 16, [RES[k].k, n.kind === 'tree' ? '#5fb350' : '#fff'], 7);
           broken(n);
-          sfx.fall();
+          playSound(n.kind === 'tree' ? 'fall' : 'crumble', n);
           shake = Math.max(shake, 0.12);
         }
         plot(n);
@@ -315,10 +321,7 @@ function step(dt) {
           G.earned += x;
           tick('earn', x);
           gain1('solc', x, 'from your buildings');
-          const j = fxN++ % FX;
-          fx[j] = { p: V(b.x, b.y + 2.6, b.z), v: V((P.p.x - b.x) * 2, 6, (P.p.z - b.z) * 2), l: 0.5, r: 0 };
-          fxI.setColorAt(j, col.set(YE).multiplyScalar(1.6));
-          fxI.instanceColor.needsUpdate = true;
+          if (few(1, b.x, b.z)) mote(BIT.spark, b.x, b.y + 2.6, b.z, (P.p.x - b.x) * 2, 4, (P.p.z - b.z) * 2, 0.3, YE, 1, 0.5);
         }
       }
   pool.k += dt;

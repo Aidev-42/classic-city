@@ -24,6 +24,10 @@ addEventListener('keydown', e => {
     if (k === 'l') return dress();
     if (k === 'j') return goalsSheet();
     if (k === 'o') return settingsSheet();
+    if (k === 'n') {
+      mute();
+      return say(SET.x ? 'Sound off' : 'Sound on', 'Press N to change it.', 1.4);
+    }
     if (k === 'enter' && !place1 && !paused) {
       e.preventDefault();
       sayOpen(true);

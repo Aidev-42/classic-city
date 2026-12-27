@@ -1,9 +1,10 @@
 /* ================= Settings of this device, the sound mixer, and the sounds of the world ================= */
 const SETK = 'classic-city-settings',
-  SET = { v: 0.8, m: 0.5, a: 0.6, f: 1, q: 'auto' }; // all, music, nature, effects, picture
+  SET = { v: 0.8, m: 0.5, a: 0.6, f: 1, x: 0, q: 'auto' }; // all, music, nature, effects, muted, picture
 try {
   const s = JSON.parse(localStorage.getItem(SETK)) || {};
   for (const k of ['v', 'm', 'a', 'f']) if (s[k] >= 0 && s[k] <= 1) SET[k] = s[k];
+  SET.x = s.x ? 1 : 0;
   if (['auto', 'low', 'medium', 'high', 'ultra'].includes(s.q)) SET.q = s.q;
 } catch {}
 let master = null,
@@ -19,8 +20,8 @@ function mixer() {
     for (const g of [gain, musG, ambG]) g.connect(master);
     master.connect(ac.destination);
   }
-  sound = SET.v > 0;
-  master.gain.value = SET.v;
+  sound = SET.v > 0 && !SET.x;
+  master.gain.value = SET.x ? 0 : SET.v;
   gain.gain.value = SET.f;
   musG.gain.value = SET.m * 1.4;
   ambG.gain.value = SET.a * 1.6;
@@ -78,9 +79,8 @@ Object.assign(sfx, {
     tone(700 + n * 28, 0.1, 'triangle', 0.09);
     tone((700 + n * 28) * 1.5, 0.14, 'triangle', 0.06, 0.05);
   },
-  click: () => tone(1150, 0.025, 'triangle', 0.025),
 });
-addEventListener('click', e => e.target.closest?.('button') && sfx.click());
+addEventListener('click', e => e.target.closest?.('button') && playSound('ui_click'));
 /* ---------- a sound that goes on: noise or a motor, with its own loudness ---------- */
 const HUM = {};
 function hum(k, make, v, f) {
@@ -108,7 +108,7 @@ const noiseHum = (type, freq, q, to) => () => {
     s.start();
     return { g, f: f.frequency };
   },
-  motor = () => {
+  motor = to => {
     const o = ac.createOscillator(),
       o2 = ac.createOscillator(),
       f = ac.createBiquadFilter(),
@@ -122,7 +122,7 @@ const noiseHum = (type, freq, q, to) => () => {
     f.frequency.value = 620;
     o.connect(f);
     o2.connect(x).connect(f);
-    f.connect(g).connect(gain);
+    f.connect(g).connect(to || gain);
     o.start();
     o2.start();
     // both turn together
@@ -137,6 +137,13 @@ const noiseHum = (type, freq, q, to) => () => {
       },
     };
   };
+/* mute without losing the volume you chose */
+function mute() {
+  SET.x = SET.x ? 0 : 1;
+  if (!SET.x && !SET.v) SET.v = 0.8;
+  saveSet();
+  muteSign();
+}
 /* ---------- nature: birds by day, crickets at night, wind and water all the time ---------- */
 let birdT = 2,
   crickT = 0;

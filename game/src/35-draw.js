@@ -443,19 +443,6 @@ function draw(dt) {
     }
   }
   for (; sc < 8; sc++) SCAF[sc].visible = false;
-  for (let i = 0; i < FX; i++) {
-    const f = fx[i];
-    if (f && f.l > 0) {
-      f.l -= dt;
-      f.v.y -= 20 * dt;
-      f.p.addScaledVector(f.v, dt);
-      f.r += dt * 8;
-      const s = Math.min(1, f.l * 2.5);
-      M.compose(f.p, Q.setFromEuler(E.set(f.r, f.r * 0.7, 0)), A.set(s, s, s));
-    } else M.makeScale(0, 0, 0);
-    fxI.setMatrixAt(i, M);
-  }
-  fxI.instanceMatrix.needsUpdate = true;
   if (has('launch') && play && !dressing) {
     petNow().visible = !G.ride;
     pet.position.lerp(A.set(P.p.x - Math.sin(P.dir) * 2.2, pet.position.y, P.p.z - Math.cos(P.dir) * 2.2), Math.min(1, dt * 5));
@@ -467,7 +454,8 @@ function draw(dt) {
     pet.rotation.y = Math.atan2(P.p.x - pet.position.x, P.p.z - pet.position.z);
   }
   for (const [r, s, k] of spin) {
-    r.rotation.z += dt * s;
+    r.rotation.z += dt * s * (r.mill ? 0.55 + 0.65 * WX.wind : 1);
+    if (r.mill) MILL.a = r.rotation.z;
     if (!k) r.position.y = 8 + Math.sin(t * 0.8 + r.id) * 3;
   }
   for (let i = grow.length - 1; i >= 0; i--) {

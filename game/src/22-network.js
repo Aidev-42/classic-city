@@ -218,7 +218,7 @@ function netTick(dt) {
       b.fx = 0;
       refresh();
       entry(`${b.id} offline ${b.i} ${b.j}`);
-      tone(260, 0.5, 'sawtooth', 0.05, 0, 90);
+      playSound('off', b);
     }
   }
 }
@@ -237,7 +237,7 @@ function restart(b, mine) {
     xp(10);
     {
       const g = grant(5, 'for restarting a node');
-      sfx.boot();
+      playSound('boot', b);
       say(`${nameOf(b)} is back`, `${g} SOLC for the repair.`, 2.6);
     }
   } else say(`${nameOf(b)} is back`, 'The night shift restarted it.', 2.6);

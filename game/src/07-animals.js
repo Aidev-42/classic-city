@@ -208,25 +208,25 @@ function drawWhale(dt) {
   // it breaks through the water: drops and rings, and a breath through the hole in its head
   if (near1 && y > -0.7 !== WH1.up) {
     WH1.up = y > -0.7;
+    playSound('splash', A.set(x, 0, z), 1.6, 0.6);
     for (let i = 0; i < 9; i++) {
       const q = rand(0, 6.28),
         r = rand(0.5, 2.2);
       ripple(x + Math.cos(q) * r, z + Math.sin(q) * r, rand(2, 5), 1);
-      if (!calm)
-        for (let j = 0; j < 3; j++)
-          puff(
-            x + Math.cos(q) * r,
-            -0.9,
-            z + Math.sin(q) * r,
-            Math.cos(q) * rand(1, 3),
-            rand(2.5, 6),
-            Math.sin(q) * rand(1, 3),
-            rand(0.5, 0.9),
-            '#e4f2f5',
-            0.55,
-            1.1,
-            -9,
-          );
+      dropFx(x + Math.cos(q) * r, z + Math.sin(q) * r, 1.4, 5, 5);
+      puff(
+        x + Math.cos(q) * r,
+        -0.8,
+        z + Math.sin(q) * r,
+        Math.cos(q) * 1.5,
+        rand(1.5, 3),
+        Math.sin(q) * 1.5,
+        1.3,
+        '#e4f2f5',
+        0.4,
+        0.9,
+        -4,
+      );
     }
     if (WH1.up) WH1.blow = 0.5;
   }
@@ -266,6 +266,35 @@ function drawShark(dt) {
   shark.position.set(s.x, s.y, s.z);
   shark.rotation.set(-w * 0.25, s.a, 0, 'YXZ');
   swimPose(shark, s.ph, 0.2, 'y');
-  // the fin draws a line in the water
-  if (s.y > -1.85 && Math.random() < dt * 5) ripple(s.x + Math.cos(s.a) * 0.3, s.z - Math.sin(s.a) * 0.3, 1.1, 0.5);
+  // the fin draws a line in the water and throws up spray. When it dives, the water closes over it
+  const fx = s.x + Math.cos(s.a) * 0.3,
+    fz = s.z - Math.sin(s.a) * 0.3;
+  if (s.y > -1.85) {
+    if (Math.random() < dt * 5) ripple(fx, fz, 1.1, 0.5);
+    for (let i = few(dt * 34, fx, fz, 55); i-- > 0;) {
+      const q = Math.random() < 0.5 ? 1 : -1;
+      mote(
+        BIT.drop,
+        fx + Math.cos(s.a) * 0.4,
+        -0.93,
+        fz - Math.sin(s.a) * 0.4,
+        Math.cos(s.a) * sp * 0.4 + Math.sin(s.a) * q * rand(0.4, 1.3),
+        rand(0.9, 2.1),
+        -Math.sin(s.a) * sp * 0.4 + Math.cos(s.a) * q * rand(0.4, 1.3),
+        rand(0.09, 0.18),
+        '#eaf7fb',
+        0.9,
+        0.8,
+        0,
+        -0.98,
+      );
+    }
+  }
+  const down = s.y < -1.95;
+  if (down !== s.down) {
+    s.down = down;
+    dropFx(s.x, s.z, 1.2, 16, 3.6);
+    playSound('shark', A.set(s.x, 0, s.z));
+    ripple(s.x, s.z, 3, 1);
+  }
 }

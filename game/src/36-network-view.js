@@ -52,7 +52,8 @@ function wires() {
   const rp = cur.filter(b => b.id === 'rpc' && up1(b)),
     vs = cur.filter(b => b.id === 'val' && up1(b)),
     segs = new Map(),
-    near = (b, L) => L.reduce((a, q) => (Math.abs(q.i - b.i) + Math.abs(q.j - b.j) < Math.abs(a.i - b.i) + Math.abs(a.j - b.j) ? q : a), L[0]);
+    near = (b, L) =>
+      L.reduce((a, q) => (Math.abs(q.i - b.i) + Math.abs(q.j - b.j) < Math.abs(a.i - b.i) + Math.abs(a.j - b.j) ? q : a), L[0]);
   const run = (a, b, k) => {
     const p = latt(corner(a), corner(b));
     for (let n = 1; n < p.length; n++) {
@@ -164,7 +165,10 @@ function orbit(L, big) {
   ];
   orbs.push({ p, i: 0, k: 0, c: big ? YE : GR, s: big ? 1.5 : 0.9 });
 }
-const pylM = [new T.MeshBasicMaterial({ color: new T.Color(2.4, 0.25, 0.4) }), new T.MeshBasicMaterial({ color: new T.Color(0.4, 2.6, 0.3) })],
+const pylM = [
+    new T.MeshBasicMaterial({ color: new T.Color(2.4, 0.25, 0.4) }),
+    new T.MeshBasicMaterial({ color: new T.Color(0.4, 2.6, 0.3) }),
+  ],
   pyl = PYL.map(p => {
     const g = new T.Group(),
       b = new Batch();
@@ -219,7 +223,14 @@ function drawNet(dt) {
     );
     if (off && (NW.smoke -= dt) <= 0) {
       NW.smoke = 0.12;
-      burst(V(b.x + rand(-1, 1), b.y + rand(2, b.top || 4), b.z + rand(-1, 1)), 1, ['#4a4f55', '#2f3338', '#ff7a3a'], 3);
+      const x = b.x + rand(-1, 1),
+        y1 = b.y + Math.max(1.6, (b.top || 4) - 0.6),
+        z = b.z + rand(-1, 1);
+      puff(x, y1, z, 0, 1, 0, 1, '#3a3f44', 0.42, 2.6, 0.14);
+      if (Math.random() < 0.35) {
+        burst(A.set(x, y1, z), 5, ['#ffb35a', '#ff7a3a'], 3.5, BIT.spark, 0.26);
+        playSound('crackle', b);
+      }
     }
   }
   lampI.count = n;

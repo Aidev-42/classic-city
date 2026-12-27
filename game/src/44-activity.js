@@ -23,8 +23,8 @@ function runTick(dt) {
 }
 const amount = n =>
   (n > 0 ? '+' : '−') + (Math.abs(n) >= 10 ? Math.round(Math.abs(n)) : Math.round(Math.abs(n) * 10) / 10).toLocaleString('en');
-const activity = n => {
-  const L = (G.lg || []).slice(-n).reverse();
+const activity = (n, f = () => true) => {
+  const L = (G.lg || []).filter(f).slice(-n).reverse();
   return L.length
     ? el(
         'ul',
@@ -42,8 +42,16 @@ const activity = n => {
       )
     : el('p', { class: 'fine' }, 'Nothing yet. Chop a tree and look again.');
 };
-function activitySheet() {
-  sheet('Activity', [para('Where your goods and SOLC came from, and where they went.'), activity(60)]);
+const SEEL = { All: () => true, In: q => q[2] > 0, Out: q => q[2] < 0, SOLC: q => q[1] === 'solc' };
+function activitySheet(w = 'All') {
+  const L = (G.lg || []).filter(q => q[1] === 'solc' && Date.now() - q[0] < 3600e3),
+    sum = s => Math.round(L.reduce((a, q) => a + Math.max(0, q[2] * s), 0)).toLocaleString('en');
+  sheet('Activity', [
+    para('Where your goods and SOLC came from, and where they went.'),
+    el('div', { class: 'cd' }, el('b', {}, `Last hour: +${sum(1)} and −${sum(-1)} SOLC`)),
+    el('div', { class: 'flt' }, ...Object.keys(SEEL).map(k => btn(k, () => activitySheet(k), false, k === w ? 'on' : ''))),
+    activity(60, SEEL[w]),
+  ]);
 }
 
 /* ---------- the reserve, in one line and one bar ---------- */
