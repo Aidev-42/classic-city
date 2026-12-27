@@ -102,6 +102,7 @@ function booksSheet(sort = 'n') {
     rows = o.rows
       .filter(r => r.r + r.w + r.f > 0.05)
       .sort((a, b) => (sort === 'n' ? a.n - b.n : sort === 'r' ? b.r - a.r : b.w + b.f - a.w - a.f));
+  const list1 = (...q) => el('ul', { class: 'bkL' }, ...q.filter(Boolean));
   sheet('City accounts', [
     el('p', { class: 'fine' }, 'SOLC a minute, right now.'),
     el(
@@ -119,9 +120,7 @@ function booksSheet(sort = 'n') {
     ),
     ...booksHelp(o).map(([a, b]) => el('div', { class: 'cd want' }, el('b', {}, a), el('em', {}, b))),
     el('h3', {}, 'What comes in'),
-    el(
-      'ul',
-      { class: 'bkL' },
+    list1(
       line('Rent', o.sum.homes, `${city.pop} people. Better neighbours bring more of them.`),
       line('Food', o.sum.food, 'What people buy from your farms.'),
       line('Shops', o.sum.shop, 'Shops and cafes.'),
@@ -130,9 +129,7 @@ function booksSheet(sort = 'n') {
       line('Faucet', o.sum.tap, 'From the reserve.'),
     ),
     el('h3', {}, 'What goes out'),
-    el(
-      'ul',
-      { class: 'bkL' },
+    list1(
       line(
         'Wages',
         o.sum.wages,

@@ -2198,7 +2198,16 @@ select {
   height: 100%;
   border-radius: 6px;
 }
+.cd .bk span {
+  grid-area: 1 / 1;
+}
+.cd .bk u {
+  grid-area: 1 / 2;
+  margin: 0;
+  width: auto;
+}
 .cd .bk b {
+  grid-area: 1 / 3;
   font-size: 15px;
   text-align: right;
 }
