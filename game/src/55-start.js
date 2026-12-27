@@ -212,7 +212,10 @@ function tune(a, n) {
       grassF = 0.35;
       nsD = true;
     } else if (shEvery < 2) shEvery = 2;
-    else if (a > 0.025 && U.uQ.value > 0) U.uQ.value = 0;
+    else if (a > 0.025 && U.uQ.value > 0) {
+      U.uQ.value = 0;
+      bodyPic(0);
+    }
     else if (a > 0.027 && sun.shadow.mapSize.x > 1024) shadowSize(1024);
     else if (a > 0.03 && airF > 0.4) airF = 0.35;
     else if (a > 0.034 && bloom) bloom = false;
@@ -222,7 +225,10 @@ function tune(a, n) {
     const p = PICS[autoPic()];
     good = 0;
     tryAt = n + 20000;
-    if (p.q > U.uQ.value) U.uQ.value = p.q;
+    if (p.q > U.uQ.value) {
+      U.uQ.value = p.q;
+      bodyPic(p.q);
+    }
     else if (QL[ql] < 1 && ql > 0) {
       ql--;
       targets();

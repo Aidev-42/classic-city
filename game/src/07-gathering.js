@@ -116,36 +116,15 @@ function plot(n) {
   if (!q) return;
   const s = alive(n, 0) ? n.s * (1 - (n.t[0] > 0 ? 0.12 : 0)) : 0;
   M.compose(A.set(n.x, n.y, n.z), Q.setFromEuler(E.set(0, n.ry, 0)), V(s, s, s)).toArray(q.src, n.k * 16);
+  if (n.sk !== undefined) {
+    // a tree that somebody took leaves its stump until it grows again
+    const c = !n.dead && !alive(n) ? Math.min(1.15, n.s) : 0;
+    M.compose(A.set(n.x, n.y, n.z), Q, V(c, c, c)).toArray(INS.stump.src, n.sk * 16);
+  }
   nsD = true;
 }
 const LT0 = [];
-let whale;
 const land = [null, null];
-{
-  const b = new Batch().of('smooth'),
-    pr = [
-      [0.02, -4.6],
-      [0.22, -4],
-      [0.62, -2.8],
-      [1.15, -1.2],
-      [1.45, 0.5],
-      [1.4, 1.8],
-      [1.05, 3],
-      [0.5, 3.75],
-      [0.02, 3.95],
-    ].map(q => new T.Vector2(...q)),
-    bd = new T.LatheGeometry(pr, 26).rotateZ(-Math.PI / 2).scale(1, 0.86, 1);
-  b.add(bd, 0, 0, 0, '#39434a');
-  b.add(new T.LatheGeometry(pr, 26).rotateZ(-Math.PI / 2).scale(0.93, 0.7, 0.86), 0.05, -0.26, 0, '#a9b0b0');
-  for (const s1 of [-1, 1])
-    b.add(new T.SphereGeometry(1, 16, 8).scale(0.42, 0.08, 1.5), 1, -0.6, s1 * 1.9, '#39434a', 0, s1 * 0.5, s1 * 0.35)
-      .add(new T.SphereGeometry(1, 16, 8).scale(0.5, 0.07, 1.05), -4.8, 0.12, s1 * 0.75, '#39434a', 0, -s1 * 0.55)
-      .ball(2.9, 0.1, s1 * 0.98, 0.07, '#0b0d0e', 0, 0);
-  b.add(new T.ConeGeometry(0.45, 0.7, 12).scale(1, 1, 0.25), -1.5, 1.35, 0, '#39434a', 0, 0, 0, 0.6);
-  whale = b.mesh('free');
-  scene.add(whale);
-}
-
 const flat4 = (r, h) => {
   const g = new T.ConeGeometry(r, h, 4).toNonIndexed();
   g.computeVertexNormals();
@@ -193,7 +172,7 @@ function poiMesh(p) {
   }
   if (p.k === 'geode') {
     b.of('rock').add(boulder(8, 2.6, 1.1, 2.4), 0, -0.1, 0, '#a89db8');
-    b.of('smooth');
+    b.of('gem');
     for (const [x, z, h, r, a, c] of [
       [0, 0, 9, 1.05, 0.1, -0.06],
       [1.6, 0.8, 5.6, 0.7, -0.05, -0.4],
@@ -516,6 +495,15 @@ function generate(i) {
         c => C1.setScalar(0.86 + hash2(c, 1) * 0.24),
       ),
     );
+  {
+    const l = nodes.filter(n => n.kind === 'tree'),
+      k = l.map(n => n.k);
+    INS.stump = nearSet(addI((NG.stump ??= stumpB().mesh(0).geometry), solidM, l));
+    l.forEach((n, c) => {
+      n.sk = c;
+      n.k = k[c];
+    });
+  }
   nodes.forEach(plot);
   for (const v of [0, 1, 2]) {
     const l = old.filter(o => o.v === v),

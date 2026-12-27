@@ -21,6 +21,18 @@ const SF = {
     smooth: 18,
     gold: 19,
     skin: 20,
+    // from here on: people, animals and cars, see 03-bodies.js
+    hair: 21,
+    knit: 22,
+    denim: 23,
+    cotton: 24,
+    leather: 25,
+    paint: 26,
+    rubber: 27,
+    wet: 28,
+    chrome: 29,
+    eye: 30,
+    gem: 31,
   },
   SN = 512;
 const TXA = new T.DataArrayTexture(new Uint8Array(4 * 16).fill(128), 1, 1, 16),
@@ -232,19 +244,47 @@ vec4 mir(vec3 p,vec3 r){if(uMi<.5)return vec4(0.);float s=.35,l=0.,j=fract(52.98
 const SKYL =
   '{vec3 un=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*uE*mix(vec3(.40,.36,.29),vec3(.80,.90,1.10),un.y*.5+.5);}';
 const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*lamps(inverseTransformDirection(normal,viewMatrix));';
+/* People, animals and cars: fine detail from three sides, so there are no seams. What each surface does:
+   layer of detail, how often it repeats, how deep it is, roughness, metal, clear coat, sheen, how much light goes through */
+const BODF = `else if(si<32){int q=si-20;const float DL[12]=float[12](0.,5.,1.,2.,3.,4.,7.,4.,6.,7.,-1.,7.),DS[12]=float[12](5.5,3.2,6.5,9.,2.6,6.,16.,4.,.34,8.,1.,3.),DD[12]=float[12](.16,.85,1.,.5,.62,.6,.10,.35,.45,.03,0.,.05),
+  RO[12]=float[12](.52,.50,.88,.84,.86,.5,.34,.82,.30,.27,.12,.10),ME[12]=float[12](0.,0.,0.,0.,0.,0.,.42,0.,0.,1.,0.,.25),CC[12]=float[12](.10,.0,.0,.0,.0,.10,1.,.0,.85,.0,1.,1.),SH[12]=float[12](0.,.25,1.,.45,.8,.0,.0,.0,.0,.0,.0,.0);
+  if(q==0)diffuseColor.rgb*=vec3(.84,.74,.67);if(q==10)diffuseColor.rgb*=.75;if(q==9)diffuseColor.rgb*=vec3(1.22,1.1,.93);rf=RO[q];mf=ME[q];ccK=CC[q];shK=SH[q];skK=q==0?1.:0.;
+  if(uQ>.5&&DL[q]>=0.){float L=DL[q],s=DS[q],fd=1.;vec3 w=pow(aN,vec3(5.));w/=w.x+w.y+w.z;vec4 a,b,c;vec3 dn;
+   if(q==1){vec2 h=vO.xz-vec2(0.,-.02);float an=atan(h.x,h.y);vec2 u2=vec2(an*1.1,vO.y*1.3+length(h)*.8);a=textureGrad(uDt,vec3(u2,L),dFdx(vO.xz)*2.5,dFdy(vO.xz)*2.5);dn=normalize(vec3(oN.z,0.,-oN.x)+1e-4)*(a.x*2.-1.)*DD[q];c=a;}
+   else{a=texture(uDt,vec3(vO.zy*s,L));b=texture(uDt,vec3(vO.xz*s,L));c=texture(uDt,vec3(vO.xy*s,L));dn=(vec3(0.,a.y*2.-1.,a.x*2.-1.)*w.x+vec3(b.x*2.-1.,0.,b.y*2.-1.)*w.y+vec3(c.x*2.-1.,c.y*2.-1.,0.)*w.z)*DD[q];c=a*w.x+b*w.y+c*w.z;}
+   oN=normalize(oN+dn);bdN=1.;float hi=c.z-.5;diffuseColor.rgb*=1.+hi*(q==1?.9:q==0?.12:q==8?.45:q>5&&q!=7?.0:.5);rf=clamp(rf+(c.w-.72)*(q==0?.35:q==6?.0:.3),.04,1.);
+   if(q==6){float fl=step(.93,fract(dot(c.xy,vec2(37.,91.))))*.35;diffuseColor.rgb*=1.+fl;}}
+  if(q==11){float nv=abs(dot(normalize(vNormal),normalize(vViewPosition)));diffuseColor.rgb*=mix(2.3,.75,nv);}}`;
+/* the leg and arm joints of the people of the city, worked out for each corner: jt = [which limb, upper, lower, end], in 14-people.js */
+const CROWDV = `attribute vec4 jt,pa,pb,pk;vec3 ofK(float f){vec3 c=vec3(floor(f/65536.),mod(floor(f/256.),256.),mod(f,256.))/255.;return c*c*(c*.3+.7);}
+mat3 rX(float a){float s=sin(a),c=cos(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}
+mat3 rZ(float a){float s=sin(a),c=cos(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
+void joint(inout vec3 p,inout vec3 n,mat3 m,vec3 o){p=m*(p-o)+o;n=m*n;}
+void bend(inout vec3 p,inout vec3 n){float k=jt.x;if(k<.5)return;float s=mod(k,2.)<.5?1.:-1.;
+ if(k<2.5){float a=s<0.?pa.x:pa.z,b=s<0.?pa.y:pa.w;vec3 h=vec3(.082*s,1.,0.);joint(p,n,rX(-(a+b)*jt.w*.85),h-vec3(0.,.88,0.));joint(p,n,rX(b*jt.z),h-vec3(0.,.46,0.));joint(p,n,rX(a*jt.y),h);}
+ else{float a=s<0.?pb.x:pb.y,b=s<0.?pb.z:pb.w;vec3 h=vec3(.205*s,1.6,0.);joint(p,n,rZ(-s*.62*jt.y),h);joint(p,n,rX(b*jt.z),h-vec3(0.,.29,0.));joint(p,n,rX(a*jt.y),h);}}`;
 /* every object: the surface number of each corner chooses the photographed material */
-function solid(o = {}, wind = 0, occ = 1) {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, ...o });
+function solid(o = {}, wind = 0, occ = 1, bod = 0) {
+  const m = new (bod ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)({ vertexColors: true, roughness: 1, metalness: 1, ...o });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float glow,sid;varying float vG,vS;varying vec3 vW,vO,vQ;varying mat3 vM;uniform float uT,uWi;',
+        '#include <common>\nattribute float glow,sid;varying float vG,vS;varying vec3 vW,vO,vQ;varying mat3 vM;uniform float uT,uWi;' + (bod > 1 ? CROWDV : ''),
+      )
+      .replace(
+        '#include <beginnormal_vertex>',
+        bod > 1 ? 'vec3 cwP=position,cwN=normal;bend(cwP,cwN);vec3 objectNormal=cwN;' : '#include <beginnormal_vertex>',
       )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvG=glow;vS=sid;vQ=normal;vO=position;vM=normalMatrix;\n#ifdef USE_INSTANCING\nvM=normalMatrix*mat3(instanceMatrix);vO+=instanceMatrix[3].xyz*.31;\n#endif\n' +
+        (bod > 1 ? 'vec3 transformed=cwP;' : '#include <begin_vertex>') +
+          '\nvG=glow;vS=sid;vQ=normal;vO=position;vM=normalMatrix;\n#ifdef USE_INSTANCING\nvM=normalMatrix*mat3(instanceMatrix);' +
+          (occ ? 'vO+=instanceMatrix[3].xyz*.31;' : '') +
+          '\n#endif\n' +
+          (bod ? '#ifdef USE_SKINNING\nvM=normalMatrix*mat3(skinMatrix);\n#endif\n' : '') +
+          (bod > 1 ? 'vG=0.;if(glow>.5)vColor.rgb*=ofK(glow<1.5?pk.x:glow<2.5?pk.y:glow<3.5?pk.z:pk.w);\n' : '') +
           (wind
             ? '{vec3 iq=instanceMatrix[3].xyz;float wa=max(0.,position.y-1.)*.03*uWi;transformed.x+=sin(uT*1.4+iq.x*.31+iq.z*.17)*wa;transformed.z+=cos(uT*1.1+iq.z*.29)*wa*.7;}'
             : ''),
@@ -254,6 +294,7 @@ function solid(o = {}, wind = 0, occ = 1) {
       .replace(
         '#include <common>',
         '#include <common>\nvarying float vG,vS;varying vec3 vO,vQ;varying mat3 vM;uniform mediump sampler2DArray uA,uX;const float SC[16]=float[16](.17,.17,.16,.15,.22,.34,.2,.36,.4,.42,.16,.55,.3,.12,.3,2.1);\n' +
+          (bod ? 'uniform mediump sampler2DArray uDt;float ccK=0.,shK=0.,skK=0.,bdN=0.;\n' : '') +
           HEAD +
           (occ ? ROOMF : 'vec3 roomAt(vec3 a,vec3 b,out float c){c=0.;return a;}'),
       )
@@ -266,7 +307,7 @@ function solid(o = {}, wind = 0, occ = 1) {
   if(si<16){vec2 tu;if((si==8||si==9)&&aN.y>.12&&aN.y<.985){tT=normalize(vec3(-oN.z,0.,oN.x));tB=cross(tT,oN);if(tB.y>0.)tB=-tB;}else if(aN.y<.7){tB=vec3(0.,-1.,0.);if(aN.x>aN.z)tT=vec3(0.,0.,1.);}
    tu=vec2(dot(vO,tT),dot(vO,tB))*SC[si];vec3 ta=texture(uA,vec3(tu,float(si))).rgb;tx=texture(uX,vec3(tu,float(si))).rgb;bool nat=si<4||si==11||si==13||si==10;diffuseColor.rgb*=nat?ta*1.6:ta*4.6;
    float big=vn((vO.xz+vO.yy)*.55);diffuseColor.rgb*=.88+.24*big;rf=tx.b;if(uQ>1.5){float lu=dot(ta,vec3(.3,.6,.1)),av=dot(textureLod(uA,vec3(tu,float(si)),5.).rgb,vec3(.3,.6,.1));float cav=clamp((lu/max(av,.01)-.45)*1.7,0.,1.);diffuseColor.rgb*=mix(.62,1.,cav);rf=clamp(rf+(.5-cav)*.18,.05,1.);}if(si==9){mf=.35;rf=mix(rf,.75,big*.5);}}
-  else if(si==16){vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix);float lmp;if(uQ>.5&&abs(wn.y)<.2&&${occ ? 'true' : 'false'}){rmC=roomAt(vW,normalize(vec3(wn.x,0.,wn.z)),lmp);rmA=1.;rf=.04;mf=0.;diffuseColor.rgb=vec3(.02);}else{rf=.07;mf=.82;diffuseColor.rgb=mix(vec3(.62,.74,.84),vec3(.3,.36,.4),uN)*mix(vec3(1.),diffuseColor.rgb,abs(wn.y)<.2?.35:1.);}}else if(si==17){rf=.5;}else if(si==19){rf=.3;mf=1.;}else if(si==20)rf=.62;else rf=.42;
+  else if(si==16){vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix);float lmp;if(uQ>.5&&abs(wn.y)<.2&&${occ ? 'true' : 'false'}){rmC=roomAt(vW,normalize(vec3(wn.x,0.,wn.z)),lmp);rmA=1.;rf=.04;mf=0.;diffuseColor.rgb=vec3(.02);}else{rf=.07;mf=.82;diffuseColor.rgb=mix(vec3(.62,.74,.84),vec3(.3,.36,.4),uN)*mix(vec3(1.),diffuseColor.rgb,abs(wn.y)<.2?.35:1.);}}else if(si==17){rf=.5;}else if(si==19){rf=.3;mf=1.;}else if(si==20)rf=.62;${bod ? BODF : 'else if(si==29){rf=.27;mf=1.;}else if(si==31){float nv=abs(dot(normalize(vNormal),normalize(vViewPosition)));rf=.09;mf=.1;diffuseColor.rgb*=mix(2.6,.65,nv)*(.7+.75*vn(vO.xz*6.+vO.yy*vec2(1.5,2.5)))*(1.+.9*smoothstep(.55,.62,vn(vO.xy*9.+vO.zz*7.)));}else if(si>21&&si<26)rf=.85;'}else rf=.42;
   ${occ ? 'if(uB==13.&&si<14){float sw=smoothstep(.5,.8,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*1.3)-.5)*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88),sw*.92);}' : ''}
   {float up=smoothstep(.2,.8,inverseTransformDirection(normalize(vNormal),viewMatrix).y);diffuseColor.rgb*=1.-.3*uWt*(.4+.6*up);rf=mix(rf,rf*.35+.05,uWt*(.35+.65*up));}
   diffuseColor.rgb*=cloud();${occ ? 'diffuseColor.rgb*=mix(.72,1.,smoothstep(-.1,1.3,vO.y));' : ''}`,
@@ -275,15 +316,34 @@ function solid(o = {}, wind = 0, occ = 1) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mf;')
       .replace(
         '#include <normal_fragment_maps>',
-        'if(si<16){vec2 bn=(tx.xy*2.-1.)*1.05;normal=normalize(vM*normalize(oN+tT*bn.x+tB*bn.y));}',
+        'if(si<16){vec2 bn=(tx.xy*2.-1.)*1.05;normal=normalize(vM*normalize(oN+tT*bn.x+tB*bn.y));}' +
+          (bod ? 'else if(bdN>.5)normal=normalize(vM*oN)*(gl_FrontFacing?1.:-1.);' : ''),
       )
       .replace(
         '#include <emissivemap_fragment>',
         `if(rmA>.5){float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);totalEmissiveRadiance+=rmC*(1.-.85*fr);}else if(si==16)totalEmissiveRadiance+=vec3(1.,.62,.3)*vG*uN*(.35+.5*vn(vO.xz*1.7+vO.yy*1.3+vO.x));else totalEmissiveRadiance+=vColor.rgb*vG*(si==17?mix(.35,1.,uN):uN);` +
-          LAMPS,
+          LAMPS +
+          // a thin bright edge from the sky, so that people stand out from what is behind them
+          (bod
+            ? 'if(si>19&&uQ>.5){float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),rm=pow(1.-nv,3.);totalEmissiveRadiance+=(diffuseColor.rgb*.75+.03)*uE*rm*(si==26||si>27?.25:.75);if(si==20)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.22,.05,.02)*uE*(.4+.6*rm);}'
+            : ''),
       );
+    if (bod)
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <lights_physical_pars_fragment>',
+          // skin: light goes in, turns red and comes out a little further on
+          T.ShaderChunk.lights_physical_pars_fragment.replace(
+            'vec3 irradiance = dotNL * directLight.color;',
+            'float dq=dot(geometryNormal,directLight.direction);vec3 irradiance=mix(vec3(dotNL),clamp((vec3(dq)+vec3(.32,.10,.06))/vec3(1.32,1.10,1.06),0.,1.),skK)*directLight.color;',
+          ),
+        )
+        .replace(
+          '#include <lights_physical_fragment>',
+          '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=ccK;if(si==20||si==25)material.clearcoatRoughness=.38;if(si==28)material.clearcoatRoughness=.16;\n#endif\n#ifdef USE_SHEEN\nmaterial.sheenColor=diffuseColor.rgb*shK*.55;\n#endif',
+        );
   };
-  m.customProgramCacheKey = () => 'solid' + wind + occ;
+  m.customProgramCacheKey = () => 'solid' + wind + occ + bod;
   return m;
 }
 const solidM = solid(),
@@ -423,8 +483,8 @@ class Batch {
     return this.add(new T.ConeGeometry(w * 0.707, h, 4).toNonIndexed(), x, y + h / 2, z, k, 0, Math.PI / 4);
   }
   /* a box with soft edges, a limb between two points, a gabled roof */
-  rb(x, y, z, w, h, d, r, k, gl, ry, rx, rz) {
-    const g = new T.BoxGeometry(w, h, d, 4, 4, 4),
+  rb(x, y, z, w, h, d, r, k, gl, ry, rx, rz, sg = 4) {
+    const g = new T.BoxGeometry(w, h, d, sg, sg, sg),
       p = g.attributes.position,
       n = g.attributes.normal,
       a = [w / 2 - r, h / 2 - r, d / 2 - r],
@@ -486,7 +546,7 @@ class Batch {
       ['sid', this.s, 1],
     ])
       g.setAttribute(k, new T.Float32BufferAttribute(a, n));
-    const m = new T.Mesh(g, e === 'free' || !occ ? solidN : solidM);
+    const m = new T.Mesh(g, e === 'body' ? bodyM : e === 'free' || !occ ? solidN : solidM);
     m.castShadow = sh;
     m.receiveShadow = true;
     return m;

@@ -1,4 +1,4 @@
-/* ================= People: real proportions, arms and knees that bend ================= */
+/* ================= You, the snail, coins and signs in the world ================= */
 Batch.prototype.into = function (s, m) {
   const v = V(),
     n = new T.Matrix3().getNormalMatrix(m);
@@ -13,148 +13,48 @@ Batch.prototype.into = function (s, m) {
   for (const k of ['c', 'g', 's']) for (const x of s[k]) this[k].push(x);
   return this;
 };
-const HIP = 1.0,
-  SHO = 1.575,
-  HEADY = 1.915;
-/* a skin stretched over rings: [height, half width, half depth, how far forward], a and w open it at the front */
-const loft = (b, R, c, n = 22, a = 0, w = 6.2832) => {
-  const p = [],
-    ix = [],
-    m = n + 1;
-  for (const [y, x, z, o = 0] of R)
-    for (let i = 0; i < m; i++) {
-      const q = a + (w * i) / n,
-        sn = Math.sin(q),
-        cs = Math.cos(q),
-        e = 0.82;
-      p.push(Math.sign(sn) * Math.abs(sn) ** e * x, y, Math.sign(cs) * Math.abs(cs) ** e * z + o);
-    }
-  for (let r = 0; r < R.length - 1; r++)
-    for (let i = 0; i < n; i++) {
-      const k = r * m + i;
-      ix.push(k, k + 1, k + m, k + 1, k + m + 1, k + m);
-    }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-  g.setIndex(ix);
-  g.computeVertexNormals();
-  if (w > 6.28) {
-    const N = g.attributes.normal,
-      v = V();
-    for (let r = 0; r < R.length; r++) {
-      v.fromBufferAttribute(N, r * m)
-        .add(V().fromBufferAttribute(N, r * m + n))
-        .normalize();
-      N.setXYZ(r * m, v.x, v.y, v.z);
-      N.setXYZ(r * m + n, v.x, v.y, v.z);
-    }
-  }
-  return b.add(g, 0, 0, 0, c);
-};
-const CHEST = [
-  [1.08, 0.158, 0.108],
-  [1.13, 0.153, 0.106],
-  [1.24, 0.15, 0.102],
-  [1.38, 0.176, 0.116, 0.006],
-  [1.5, 0.197, 0.122, 0.008],
-  [1.575, 0.2, 0.112, 0.002],
-  [1.625, 0.17, 0.096, -0.004],
-  [1.665, 0.105, 0.078, -0.004],
-  [1.7, 0.066, 0.062, 0],
-];
-const torso = (b, c, o = {}) => {
-  b.of('cloth');
-  loft(
-    b,
-    [
-      [0.88, 0.02, 0.02],
-      [0.9, 0.09, 0.08],
-      [0.96, 0.148, 0.105],
-      [1.03, 0.163, 0.114],
-      [1.1, 0.158, 0.108],
-      [1.14, 0.13, 0.09],
-    ],
-    o.b || c,
-  );
-  b.of(o.m || 'cloth');
-  return loft(b, CHEST, c);
-};
-const thigh = (k, s = 1) =>
-    new Batch()
-      .of('cloth')
-      .limb([0, 0, 0], [0, -0.2, 0], 0.092 * s, 0.088 * s, k, 12)
-      .limb([0, -0.2, 0], [0, -0.46, 0.01], 0.088 * s, 0.066 * s, k, 12),
-  shin = (k, s = 1) => new Batch().of('cloth').limb([0, 0, 0], [0, -0.42, 0], 0.074 * s, 0.052 * s, k, 10),
-  shoe = (sh = '#2a2420') => new Batch().of('smooth').rb(0, -0.08, 0.055, 0.13, 0.13, 0.3, 0.05, sh);
-const upperArm = (k, m = 'cloth') =>
-    new Batch().of(m).limb([0, 0, 0], [0, -0.14, 0], 0.074, 0.066, k, 12).limb([0, -0.14, 0], [0, -0.29, 0], 0.066, 0.05, k, 12),
-  foreArm = (k, sk, m = 'cloth') =>
-    new Batch()
-      .of(m)
-      .limb([0, 0, 0], [0, -0.21, 0.01], 0.055, 0.043, k, 10)
-      .of('skin')
-      .add(new T.SphereGeometry(0.052, 10, 7).scale(0.8, 1.25, 1), 0, -0.29, 0.015, sk);
-const SPN = HIP + 0.08, // where the back bends
-  NECK = 1.7;
-/* hips, knees, ankles, shoulders and elbows: everything hangs from the pelvis */
-function limbs(g, t, arm, sk, m) {
-  const part = (b, p, x, y, z) => {
-    const q = b.mesh('free');
-    q.position.set(x, y, z);
-    p.add(q);
-    return q;
-  };
-  g.pel = new T.Group();
-  g.pel.position.y = HIP;
-  g.spine = new T.Group();
-  g.spine.position.y = SPN - HIP;
-  g.head = new T.Group();
-  g.head.position.y = NECK - SPN;
-  g.spine.add(g.head);
-  g.pel.add(g.spine);
-  g.add(g.pel);
-  g.legs = [-1, 1].map(s => {
-    const l = part(thigh(t), g.pel, s * 0.082, 0, 0);
-    l.knee = part(shin(t), l, 0, -0.46, 0.01);
-    l.foot = part(shoe(), l.knee, 0, -0.42, 0);
-    return l;
-  });
-  g.arms = [-1, 1].map(s => {
-    const a = part(upperArm(arm, m), g.spine, s * 0.205, SHO - SPN, 0);
-    a.elbow = part(foreArm(arm, sk, m), a, 0, -0.29, 0);
-    return a;
-  });
-  return g;
-}
-const folkM = solidN,
-  ONE = new T.Color(1, 1, 1);
+const ONE = new T.Color(1, 1, 1);
 let hero = new T.Group();
 hero.legs = [];
 scene.add(hero);
-const pet = (() => {
-  const b = new Batch();
-  b.of('smooth')
-    .add(new T.SphereGeometry(1, 18, 10).scale(0.2, 0.12, 0.62), 0, 0.13, 0.02, '#8f7a58')
-    .add(new T.SphereGeometry(0.36, 22, 14).scale(0.72, 1, 1), 0, 0.48, -0.12, '#9a6a35');
-  for (let i = 0; i < 3; i++)
-    for (const s of [-1, 1])
-      b.add(
-        new T.TorusGeometry(0.29 - i * 0.085, 0.045, 8, 24).rotateY(Math.PI / 2),
-        s * (0.18 + i * 0.045),
-        0.48,
-        -0.12,
-        i % 2 ? '#7a4f26' : '#b58348',
-      );
-  b.limb([0, 0.15, 0.5], [0, 0.36, 0.66], 0.12, 0.09, '#8f7a58', 12)
-    .limb([-0.05, 0.42, 0.68], [-0.1, 0.62, 0.76], 0.022, 0.016, '#8f7a58', 6)
-    .limb([0.05, 0.42, 0.68], [0.1, 0.62, 0.76], 0.022, 0.016, '#8f7a58', 6)
-    .ball(-0.1, 0.64, 0.77, 0.035, '#1a1410', 0, 0)
-    .ball(0.1, 0.64, 0.77, 0.035, '#1a1410', 0, 0);
-  const m = b.mesh('free');
-  m.visible = false;
-  scene.add(m);
-  return m;
-})();
+/* the snail: a house that turns around itself, and a wet foot. w makes it smaller, for a hat */
+const SNAILF = (x, y, z) => {
+    let d = smn(sdE(x, y - 0.1, z + 0.02, 0.17, 0.105, 0.56), sdC(x, y, z, 0, 0.12, 0.42, 0, 0.36, 0.62, 0.115, 0.082), 0.12);
+    d = smn(d, sdE(x, y - 0.03, z, 0.21 + 0.014 * Math.sin(z * 24), 0.035, 0.6), 0.06);
+    for (const s of [-1, 1]) {
+      d = smn(d, sdC(x, y, z, s * 0.045, 0.4, 0.64, s * 0.1, 0.62, 0.73, 0.021, 0.014), 0.03);
+      d = smn(d, sdC(x, y, z, s * 0.035, 0.31, 0.7, s * 0.055, 0.26, 0.79, 0.016, 0.01), 0.02);
+      d = smn(d, Math.hypot(x - s * 0.1, y - 0.635, z - 0.735) - 0.03, 0.012);
+    }
+    return Math.max(d - 0.006 * (noise(x * 30, z * 26 + y * 20) - 0.5), -y);
+  },
+  SHELLF = (x, y, z) => {
+    // a tube that winds outwards in the flat of the shell
+    const q = y - 0.46,
+      w = z + 0.12,
+      a = Math.atan2(q, -w),
+      r = Math.hypot(q, w);
+    let d = 9;
+    for (let i = 0; i < 3; i++) {
+      const u = (a + 6.2832 * i + 3.1416) / 18.85,
+        R1 = 0.052 + 0.245 * u ** 1.15,
+        k = 0.036 + 0.098 * u ** 1.1;
+      d = smn(d, Math.hypot(r - R1, Math.abs(x) * 0.82) - k * (0.965 + 0.035 * Math.sin(a * 22)), 0.02);
+    }
+    return d * 0.9;
+  },
+  snailF = f => {
+    f.add(mold('snail', SNAILF, [-0.3, -0.04, -0.68], [0.3, 0.72, 0.88], 0.0175), 'wet', ['#9c8560', (x, y, z, c) => c.multiplyScalar(0.8 + 0.5 * ss(0.02, 0.2, y))]);
+    f.add(mold('shell', SHELLF, [-0.24, 0.02, -0.62], [0.24, 0.92, 0.36], 0.0165), 'paint', [
+      '#b07a3e',
+      (x, y, z, c) => c.multiplyScalar(0.62 + 0.75 * (0.5 + 0.5 * Math.sin(Math.hypot(y - 0.46, z + 0.12) * 46))),
+    ]);
+    for (const s of [-1, 1]) f.batch(new Batch().of('eye').ball(s * 0.102, 0.645, 0.752, 0.02, '#0d0a08', 0, 1));
+    return f;
+  };
+const pet = snailF(new Flesh()).mesh();
+pet.visible = false;
+scene.add(pet);
 /* coins and confetti */
 const cg = new T.CylinderGeometry(0.3, 0.3, 0.07, 28).rotateX(Math.PI / 2),
   coinI = new T.InstancedMesh(

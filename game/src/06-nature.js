@@ -243,8 +243,7 @@ const looks = {
     const b = new Batch()
       .of('rock')
       .add(boulder(5, 0.95, 0.4, 0.9), 0, 0.02, 0, '#b8aec4')
-      .of('glass');
-    b.of('smooth');
+      .of('gem');
     for (const [x, z, h, r, a, c] of [
       [0, 0, 2.2, 0.34, 0.08, -0.05],
       [0.5, 0.25, 1.5, 0.24, -0.1, -0.42],
@@ -254,20 +253,85 @@ const looks = {
       [0.45, -0.35, 0.7, 0.14, -0.35, -0.5],
     ])
       crystal(b, x, z, h, r, a, c, '#7a4fc0', 0.22);
+    // splinters around the foot
+    for (let i = 0; i < 9; i++) crystal(b, Math.sin(i * 2.4) * (0.62 + 0.1 * (i % 3)), Math.cos(i * 2.4) * (0.58 + 0.1 * (i % 2)), 0.42 + 0.1 * (i % 4), 0.06, Math.cos(i * 2.4) * 0.6, -Math.sin(i * 2.4) * 0.6, '#9a6fe0', 0.22);
     return b;
   },
+  /* old servers: torn racks, boards with gold on their edges, a fan, cables */
   scrap: () => {
     const b = new Batch();
     b.of('metal')
-      .rb(0, 0.4, 0, 1.7, 0.85, 1.2, 0.06, '#6b6e70', 0, 0.4)
-      .rb(0.55, 1, 0.2, 0.95, 0.7, 0.85, 0.05, '#7d6452', 0, -0.5)
-      .rb(-0.85, 0.65, 0.1, 0.75, 1.3, 0.6, 0.05, '#585e63', 0, 0.9)
-      .cyl(0.95, 0, -0.75, 0.36, 0.36, 1, '#8a5a3c', 0, 16)
-      .of('smooth');
-    for (let i = 0; i < 4; i++) b.rb(-0.5 + i * 0.34, 1.02, 0.62, 0.16, 0.07, 0.09, 0.02, i % 2 ? '#1f7f8f' : '#a03050', i % 2 ? 0.9 : 0, 0.4);
-    b.of('metal')
-      .limb([-0.2, 0.8, -0.3], [0.9, 1.5, -0.6], 0.04, 0.04, '#9a8f86', 6)
-      .limb([0.1, 0.3, 0.8], [1.2, 0.15, 1.1], 0.05, 0.05, '#7a5a44', 6);
+      .rb(0, 0.4, 0, 1.7, 0.85, 1.2, 0.05, '#5c6468', 0, 0.4)
+      .rb(0.55, 1, 0.2, 0.95, 0.7, 0.85, 0.04, '#7f8f8c', 0, -0.5)
+      .rb(-0.85, 0.65, 0.1, 0.75, 1.3, 0.6, 0.04, '#454c51', 0, 0.9)
+      .cyl(0.95, 0, -0.75, 0.36, 0.36, 1, '#8d8478', 0, 24);
+    const c4 = Math.cos(0.4),
+      s4 = Math.sin(0.4),
+      on = (u, y, w) => [u * c4 + w * s4, y, -u * s4 + w * c4]; // a place on the front of the large rack
+    for (let i = 0; i < 4; i++) {
+      const [x, y, z] = on(0, 0.15 + i * 0.18, 0.605);
+      b.of('smooth').rb(x, y, z, 1.5, 0.13, 0.03, 0.01, '#1a1e20', 0, 0.4);
+      for (let j = 0; j < 7; j++) {
+        const [p, q, r] = on(-0.62 + j * 0.17, 0.15 + i * 0.18, 0.625);
+        b.of('metal').rb(p, q, r, 0.12, 0.085, 0.015, 0.006, '#7d8588', 0, 0.4, 0, 0, 2);
+      }
+      const [p, q, r] = on(0.66, 0.15 + i * 0.18, 0.63);
+      b.of('light').rb(p, q, r, 0.03, 0.03, 0.012, 0.004, i % 2 ? '#35dcff' : '#ff4f5e', i % 2 ? 1.6 : 0.8, 0.4, 0, 0, 2);
+    }
+    // the boards everybody wants
+    for (let i = 0; i < 5; i++) {
+      const x = -0.55 + i * 0.3,
+        z = 0.05 + 0.12 * Math.sin(i * 2),
+        a = 0.4 + 0.5 * Math.sin(i * 3.1),
+        e = 0.5 + 0.3 * Math.cos(i * 2.2);
+      b.of('smooth').add(new T.BoxGeometry(0.34, 0.02, 0.24), x, 0.98 + 0.05 * (i % 2), z, i % 2 ? '#17644a' : '#1f4f7a', 0, a, e);
+      b.of('gold').add(new T.BoxGeometry(0.3, 0.024, 0.03).translate(0, 0, 0.12), x, 0.98 + 0.05 * (i % 2), z, '#d8a840', 0, a, e);
+      for (let j = 0; j < 3; j++)
+        b.of('smooth').add(new T.BoxGeometry(0.07, 0.03, 0.07).translate(-0.1 + j * 0.1, 0.018, -0.03), x, 0.98 + 0.05 * (i % 2), z, '#101314', 0, a, e);
+    }
+    // a fan
+    b.of('smooth').add(new T.TorusGeometry(0.2, 0.035, 8, 26), 0.62, 1.12, 0.66, '#1a1e20', 0, -0.5);
+    for (let i = 0; i < 6; i++) b.of('metal').add(new T.BoxGeometry(0.07, 0.17, 0.012).rotateY(0.5).translate(0, 0.1, 0), 0.62, 1.12, 0.66, '#8d9598', 0, -0.5, 0, i * 1.047);
+    b.of('smooth');
+    for (const [p, q, r, k] of [
+      [[-0.2, 0.8, -0.3], [0.4, 1.35, -0.62], [0.95, 1.2, -0.7], '#23282b'],
+      [[0.1, 0.3, 0.8], [0.7, 0.06, 1.05], [1.25, 0.12, 0.9], '#a03050'],
+      [[-0.9, 1.25, 0.2], [-0.6, 1.42, 0.42], [-0.3, 0.98, 0.5], '#1f7f8f'],
+      [[-0.95, 0.4, 0.4], [-1.2, 0.05, 0.65], [-0.7, 0.05, 0.95], '#c98a2a'],
+    ]) {
+      let o = p;
+      for (let i = 1; i < 7; i++) {
+        const u = i / 6,
+          n = p.map((v, j) => v * (1 - u) ** 2 + 2 * q[j] * u * (1 - u) + r[j] * u * u);
+        b.limb(o, n, 0.028, 0.028, k, 6);
+        o = n;
+      }
+    }
     return b;
   },
+};
+/* what stays when a tree is gone: bark around, rings on top */
+const stumpB = () => {
+  const b = new Batch().of('bark');
+  b.add(
+    new T.LatheGeometry(
+      [
+        [0.62, -0.3],
+        [0.5, -0.05],
+        [0.36, 0.12],
+        [0.31, 0.3],
+        [0.3, 0.42],
+        [0.285, 0.44],
+      ].map(q => new T.Vector2(...q)),
+      22,
+    ),
+    0,
+    0,
+    0,
+    '#b5a48e',
+  );
+  for (let i = 0; i < 5; i++) b.limb([Math.sin(i * 1.26) * 0.25, 0.1, Math.cos(i * 1.26) * 0.25], [Math.sin(i * 1.26 + 0.2) * 0.75, -0.12, Math.cos(i * 1.26 + 0.2) * 0.75], 0.13, 0.05, '#a8967f', 8);
+  for (let i = 0; i < 7; i++) b.of('boards').add(new T.CylinderGeometry(0.284 - i * 0.04, 0.284 - i * 0.04, 0.02, 22), 0, 0.436 + i * 0.0016, 0, i % 2 ? '#b08a58' : '#d8b682');
+  // one splinter that did not want to break
+  return b.of('boards').add(new T.ConeGeometry(0.05, 0.22, 5), 0.16, 0.5, -0.08, '#d8b682', 0, 0.4, 0.2, -0.15);
 };

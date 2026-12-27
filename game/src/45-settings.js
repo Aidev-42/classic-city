@@ -41,6 +41,7 @@ function setPicture() {
   more = touch ? 1 : p.more;
   edges = touch ? Math.min(2, p.ed) : p.ed;
   U.uQ.value = p.q;
+  bodyPic(p.q);
   sun.shadow.radius = p.soft;
   shadowSize(p.map);
   sun.castShadow = true;

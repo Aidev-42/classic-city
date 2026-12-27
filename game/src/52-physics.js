@@ -201,8 +201,8 @@ const KINDS = {
   BI = {};
 {
   const ball = () => {
-    const b = new Batch().of('smooth');
-    b.add(new T.SphereGeometry(0.36, 26, 18), 0, 0, 0, '#f2f1ea');
+    const b = new Batch().of('leather');
+    b.add(new T.SphereGeometry(0.36, 36, 24), 0, 0, 0, '#ece9df');
     // twelve dark patches, where a football has them
     const g = (1 + Math.sqrt(5)) / 2;
     for (const [x, y, z] of [
@@ -226,32 +226,94 @@ const KINDS = {
     }
     return b;
   };
+  /* boards on every side, a frame around them, iron on the corners and an arrow: this side up */
   const crate = () => {
-    const b = new Batch().of('boards').box(0, -0.4, 0, 0.8, 0.8, 0.8, '#a98256');
-    for (const y of [-0.42, 0.32])
-      for (const s of [-1, 1]) b.box(0, y, s * 0.4, 0.86, 0.12, 0.07, '#7d5c3a').box(s * 0.4, y, 0, 0.07, 0.12, 0.86, '#7d5c3a');
+    const b = new Batch().of('boards'),
+      k = ['#b08a5c', '#a07a4c', '#b99365', '#96704a'];
+    b.box(0, -0.37, 0, 0.74, 0.74, 0.74, '#2a1d12');
+    for (let i = 0; i < 4; i++) {
+      const u = -0.285 + i * 0.19,
+        q = [0.004, -0.003, 0.002, -0.004][i];
+      for (const s of [-1, 1])
+        b.box(u, -0.37, s * (0.378 + q), 0.18, 0.74, 0.03, k[i])
+          .box(s * (0.378 + q), -0.37, -u, 0.03, 0.74, 0.18, k[(i + 2) % 4])
+          .box(-u, s * (0.378 + q) - 0.015, 0, 0.18, 0.03, 0.74, k[(i + 1) % 4]);
+    }
+    for (const s of [-1, 1])
+      for (const y of [-0.355, 0.355])
+        b.rb(0, y, s * 0.393, 0.86, 0.12, 0.052, 0.012, '#7d5a36', 0, 0, 0, 0, 2).rb(s * 0.393, y, 0, 0.052, 0.12, 0.76, 0.012, '#7d5a36', 0, 0, 0, 0, 2);
+    for (const x of [-0.375, 0.375]) for (const z of [-0.375, 0.375]) b.rb(x, 0, z, 0.1, 0.62, 0.1, 0.012, '#87633d', 0, 0, 0, 0, 2);
+    // one board across, on two sides
+    for (const s of [-1, 1]) b.rb(0, 0, s * 0.397, 0.1, 0.82, 0.032, 0.01, '#87633d', 0, 0, 0, s * 0.82, 2);
+    b.of('metal');
+    for (const x of [-1, 1])
+      for (const y of [-1, 1])
+        for (const z of [-1, 1])
+          b.box(x * 0.366, y * 0.412 - 0.008, z * 0.366, 0.14, 0.016, 0.14, '#4d5458')
+            .box(x * 0.366, y * 0.366 - 0.07, z * 0.421, 0.14, 0.14, 0.012, '#4d5458')
+            .box(x * 0.421, y * 0.366 - 0.07, z * 0.366, 0.012, 0.14, 0.14, '#4d5458');
+    b.of('smooth');
+    for (const s of [-1, 1])
+      b.add(new T.CylinderGeometry(0.075, 0.075, 0.004, 3).rotateX(Math.PI / 2), 0.4, 0.09, 0, '#1d1712', 0, (s * Math.PI) / 2)
+        .box(s * 0.396, -0.13, 0, 0.004, 0.19, 0.05, '#1d1712')
+        .add(new T.CylinderGeometry(0.075, 0.075, 0.004, 3).rotateX(-Math.PI / 2), -0.4, 0.09, 0, '#1d1712', 0, (-s * Math.PI) / 2);
     return b;
   };
+  /* staves that bulge in the middle, held by four hoops */
   const barrel = () => {
-    const b = new Batch().of('boards');
-    b.add(new T.CylinderGeometry(0.34, 0.31, 0.45, 20), 0, 0.22, 0, '#8d6540').add(
-      new T.CylinderGeometry(0.31, 0.34, 0.45, 20),
-      0,
-      -0.22,
-      0,
-      '#8d6540',
-    );
-    return b.of('metal').cyl(0, 0.22, 0, 0.335, 0.335, 0.06, '#5a6064', 0, 20).cyl(0, -0.28, 0, 0.335, 0.335, 0.06, '#5a6064', 0, 20);
+    const b = new Batch().of('boards'),
+      N1 = 16,
+      R1 = y => 0.29 + 0.062 * (1 - (y / 0.46) ** 2);
+    for (let i = 0; i < N1; i++) {
+      const pr = [];
+      for (let q = 0; q <= 6; q++) {
+        const y = -0.45 + q * 0.15;
+        pr.push(new T.Vector2(R1(y) - (i % 3) * 0.002, y));
+      }
+      b.add(new T.LatheGeometry(pr, 2, (i / N1) * 6.2832 + 0.012, 6.2832 / N1 - 0.024), 0, 0, 0, ['#8d6540', '#7c5633', '#9a704a', '#86603b'][(i * 7) % 4]);
+    }
+    b.add(new T.CylinderGeometry(0.288, 0.288, 0.86, 20), 0, 0, 0, '#2a1d12');
+    for (const s of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const u = -0.207 + i * 0.138,
+          l = 2 * Math.sqrt(0.275 ** 2 - (Math.abs(u) + 0.03) ** 2);
+        b.box(u, s * 0.432 - 0.006, 0, 0.134, 0.012, l, ['#94703f', '#86653b', '#9c7a4c', '#8d6b40'][i]);
+      }
+    b.of('metal');
+    for (const y of [-0.38, -0.2, 0.2, 0.38]) {
+      b.add(new T.CylinderGeometry(R1(y + 0.028) + 0.009, R1(y - 0.028) + 0.009, 0.056, 28, 1, true), 0, y, 0, '#4d5458');
+      for (let i = 0; i < 2; i++) b.add(new T.SphereGeometry(0.011, 6, 5), Math.sin(i * 0.12 + y * 9) * (R1(y) + 0.012), y, Math.cos(i * 0.12 + y * 9) * (R1(y) + 0.012), '#7d8588');
+    }
+    return b.of('leather').cyl(0, 0.44, 0.15, 0.03, 0.03, 0.02, '#5b3d22', 0, 10);
   };
   const cone = () =>
     new Batch()
+      .of('rubber')
+      .rb(0, -0.278, 0, 0.5, 0.045, 0.5, 0.018, '#1f2122', 0, 0, 0, 0, 2)
       .of('smooth')
-      .box(0, -0.3, 0, 0.5, 0.05, 0.5, '#d8562a')
-      .add(new T.CylinderGeometry(0.05, 0.19, 0.62, 18), 0, 0.05, 0, '#e2642e')
-      .add(new T.CylinderGeometry(0.105, 0.14, 0.13, 18), 0, 0.04, 0, '#f3f1ea');
+      .add(
+        new T.LatheGeometry(
+          [
+            [0.215, -0.255],
+            [0.2, -0.235],
+            [0.186, -0.225],
+            [0.056, 0.33],
+            [0.046, 0.352],
+            [0.03, 0.355],
+            [0.026, 0.3],
+          ].map(q => new T.Vector2(...q)),
+          26,
+        ),
+        0,
+        0,
+        0,
+        '#e25a24',
+      )
+      .add(new T.CylinderGeometry(0.113, 0.144, 0.13, 26, 1, true), 0, 0.04, 0, '#f3f1ea')
+      .add(new T.CylinderGeometry(0.084, 0.097, 0.055, 26, 1, true), 0, 0.2, 0, '#f3f1ea');
   const G5 = { ball, crate, barrel, cone, chip: () => new Batch().of('rock').add(boulder(4, 0.17, 0.14, 0.16), 0, 0, 0, '#d8d3c8') };
   for (const k in KINDS) {
-    const m = new T.InstancedMesh(G5[k]().mesh('free').geometry, solidN, KINDS[k].n);
+    const m = new T.InstancedMesh(G5[k]().mesh('body').geometry, bodyM, KINDS[k].n);
     m.count = 0;
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;

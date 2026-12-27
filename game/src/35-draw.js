@@ -13,62 +13,79 @@ let crowdN = 0,
 const LTS = [];
 const ln2 = (k, i) => LOOK[0][k][i] + (LOOK[1][k][i] - LOOK[0][k][i]) * mix;
 const seatOf = r => ({ kart: [-0.42, -0.28, 1], hover: [0.02, -0.3, 1], truck: [0.35, 1.35, 1, 1], ship: [0.12, 0, 0] })[r];
-const FOLK = touch ? 40 : 64,
-  folkP = (() => {
-    const mk = b => b.mesh('free').geometry,
-      W1 = '#ffffff';
-    return [
-      mk(torso(new Batch(), W1, { b: '#3a3f47' })),
-      mk(
-        new Batch()
-          .of('skin')
-          .limb([0, 1.66, 0], [0, 1.82, 0.01], 0.062, 0.056, W1, 10)
-          .add(new T.SphereGeometry(0.17, 18, 14).scale(0.86, 1.12, 0.96), 0, 2, 0.01, W1)
-          .ball(0, 1.97, 0.185, 0.026, W1, 0, 0),
-      ),
-      mk(
-        new Batch()
-          .of('cloth')
-          .add(new T.SphereGeometry(0.185, 18, 9, 0, 7, 0, 1.45).scale(0.9, 1.1, 1), 0, 2.01, -0.015, W1)
-          .add(new T.SphereGeometry(0.178, 16, 8, 0, 7, 1.1, 0.9).scale(0.94, 1.05, 0.75), 0, 2.01, -0.045, W1),
-      ),
-      mk(new Batch().of('cloth').limb([0, 0, 0], [0, -0.46, 0.01], 0.105, 0.075, W1, 8)),
-      mk(
-        new Batch()
-          .of('cloth')
-          .limb([0, 0, 0], [0, -0.29, 0], 0.07, 0.054, W1, 8)
-          .limb([0, -0.29, 0], [0, -0.5, 0.06], 0.054, 0.042, W1, 8)
-          .of('skin')
-          .ball(0, -0.57, 0.08, 0.055, '#c98f6b', 0, 0),
-      ),
-      mk(
-        new Batch()
-          .of('cloth')
-          .limb([0, 0, 0], [0, -0.42, 0], 0.074, 0.052, W1, 8)
-          .of('smooth')
-          .rb(0, -0.5, 0.055, 0.13, 0.13, 0.3, 0.05, '#2a2420'),
-      ),
-    ].map((g, i) => {
-      const m = new T.InstancedMesh(g, folkM, FOLK * (i > 2 ? 2 : 1));
-      m.castShadow = m.receiveShadow = true;
-      m.frustumCulled = false;
-      m.count = 0;
-      scene.add(m);
-      return m;
-    });
-  })();
+const FOLK = touch ? 40 : 64;
+/* The people in the street. Seven kinds of body, each drawn all at once. Every person brings its own four colours
+   (skin, hair, top, trousers) and the angles of its joints, and the graphics card bends the arms and legs. */
+const CROWD = [
+    ['shirt', 0, 0],
+    ['hoodie', 4, 1],
+    ['coat', 2, 0],
+    ['vest', 3, 0],
+    ['shirt', 5, 0],
+    ['hoodie', 0, 2],
+    ['coat', 0, 3],
+  ].map(([top, hair, more], i) => {
+    const f = new Flesh(),
+      l = 1.75;
+    f.slot = 1;
+    face(f, '#ffffff', '#ffffff', i, l);
+    handsOn(f, '#ffffff', l);
+    // eyes and brows were added with the face: eyes keep their own colour, brows take the hair's
+    for (let q = 0; q < f.s.length; q++) f.g[q] = f.s[q] === SF.eye ? 0 : f.s[q] === SF.hair ? 2 : 1;
+    f.slot = 2;
+    if (more === 1) f.add(mold('hat-cap' + l, HATS.cap, ...HBOX, 0.0135), 'cotton', '#d8d2c4', BN.head, { at: headAt });
+    else hairOn(f, hair, '#ffffff', l);
+    if (more === 3) f.add(mold('beard' + l, BEARDS.beard, [-0.15, -0.23, -0.06], [0.15, 0.03, 0.16], 0.012), 'hair', '#ffffff', BN.head, { at: headAt });
+    f.slot = 3;
+    if (top === 'vest') {
+      f.slot = 0;
+      topOn(f, 'shirt', '#cfc9ba', 0, l, TOPS.vest[0]);
+      f.slot = 3;
+    }
+    if (top === 'coat') {
+      f.slot = 0;
+      topOn(f, 'shirt', '#d8d2c4', 0, l, TOPS.coat[0]);
+      f.slot = 3;
+    }
+    topOn(f, top, '#ffffff', 0, l);
+    f.slot = 4;
+    legsOn(f, '#ffffff', l);
+    f.slot = 0;
+    shoesOn(f, top === 'coat', ['#d9d4c8', '#3a2a1e', '#23272a', '#6b4a30'][i % 4], '#e4dfd2', l);
+    const g = f.geo(),
+      n = f.k,
+      jt = new Float32Array(n * 4);
+    for (let q = 0; q < n; q++) {
+      const w = new Float32Array(14);
+      for (let k = 0; k < 4; k++) w[f.j[q * 4 + k]] += f.w[q * 4 + k];
+      for (const s of [0, 1]) {
+        const a = w[BN.leg + s],
+          b = w[BN.knee + s],
+          c = w[BN.foot + s],
+          d = w[BN.arm + s],
+          e = w[BN.elb + s];
+        if (a + b + c > Math.max(0.01, jt[q * 4] ? jt[q * 4 + 1] : 0)) jt.set([1 + s, a + b + c, b + c, c], q * 4);
+        else if (d + e > 0.01) jt.set([3 + s, d + e, e, 0], q * 4);
+      }
+    }
+    g.setAttribute('jt', new T.BufferAttribute(jt, 4));
+    for (const k of ['pa', 'pb', 'pk']) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(FOLK * 4), 4).setUsage(k === 'pk' ? T.StaticDrawUsage : T.DynamicDrawUsage));
+    const m = new T.InstancedMesh(g, crowdM, FOLK);
+    m.customDepthMaterial = crowdD;
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    m.count = 0;
+    scene.add(m);
+    return m;
+  }),
+  CWN = CROWD.length;
 const folk = Array.from({ length: FOLK }, (_, i) => {
-  [
-    ['#7a3b34', '#4d6272', '#b8a27a', '#5b4a63', '#56683f', '#9a5a62', '#c9c5b8', '#3f6361', '#2f3a4a', '#8a6a3e'][i % 10],
-    ['#d9a884', '#7d5238', '#b98260', '#e6bd9c'][i % 4],
-    ['#2b1b14', '#a3804a', '#5a4a42', '#16181c', '#7a3a22', '#9a958c'][i % 6],
-  ].forEach((c, k) => {
-    folkP[k].setColorAt(i, col.set(c));
-    if (!k) for (const q of [0, 1]) folkP[4].setColorAt(i * 2 + q, col);
-  });
-  for (const q of [0, 1])
-    for (const k of [3, 5]) folkP[k].setColorAt(i * 2 + q, col.set(['#2f3a4a', '#3a352e', '#54595c', '#6b5c48', '#22272c'][i % 5]));
-  return { p: V(rand(-6, 6), 0, rand(4, 8)), a: rand(0, 6), t: null, w: 0, sp: rand(1.25, 1.9), h: rand(0.93, 1.05) };
+  const k = ['#d9a884', '#7d5238', '#b98260', '#e6bd9c', '#5a3826'][(i * 3) % 5],
+    hr = ['#2b1b14', '#a3804a', '#5a4a42', '#16181c', '#7a3a22', '#9a958c'][(i * 5 + (i >> 2)) % 6],
+    tp = ['#a83f36', '#3f7394', '#c8a45a', '#6b4f86', '#5c8a3c', '#b85a72', '#dedace', '#2f8079', '#34496b', '#a8702c'][(i * 7) % 10],
+    tr = ['#2f3f5c', '#3a352e', '#5d666b', '#7a6547', '#22272c'][i % 5];
+  // where they are now is where they go on next time, so the colours stay with the person
+  return { p: V(rand(-6, 6), 0, rand(4, 8)), a: rand(0, 6), t: null, w: 0, sp: rand(1.25, 1.9), h: rand(0.94, 1.06), ck: [k, hr, tp, tr].map(c => parseInt(c.slice(1), 16)) };
 });
 const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
   SCAF = Array.from({ length: 8 }, () => {
@@ -331,38 +348,35 @@ function draw(dt) {
       br = Math.sin(t * 1.5 + i * 1.7),
       c1 = Math.cos(f.ph * 6.2832) * f.k;
     SF1.set(h1, h1, h1);
-    Q.setFromEuler(E.set((0.02 + 0.012 * br) * (1 - f.k), f.a - c1 * 0.07, 0.02 * Math.sin(t * 0.5 + i) * (1 - f.k), 'YXZ'));
+    const tk0 = near2 && f.k < 0.5 ? 1 : 0;
+    f.tk = (f.tk || 0) + (tk0 - (f.tk || 0)) * Math.min(1, dt * 6);
+    Q.setFromEuler(E.set((0.02 + 0.012 * br) * (1 - f.k) + 0.035 * f.k, f.a - c1 * 0.09, 0.022 * Math.sin(t * 0.5 + i) * (1 - f.k) + 0.018 * Math.sin(f.ph * 6.2832) * f.k, 'YXZ'));
     M.compose(A.set(x, y, z), Q, SF1);
-    for (let k = 0; k < 3; k++) folkP[k].setMatrixAt(i, M);
-    const sa = Math.sin(f.a),
-      ca = Math.cos(f.a);
-    for (let q = 0; q < 2; q++) {
-      const [hp, kn] = legOf(f.ph + q * 0.5, f.sp),
-        o = (q ? 1 : -1) * h1,
-        a1 = hp * f.k - 0.12 * (1 - f.k),
-        a2 = a1 + kn * f.k + 0.24 * (1 - f.k),
-        X = x + ca * o * 0.082,
-        Z = z - sa * o * 0.082,
-        yh = y + HIP * h1;
-      Q.setFromEuler(E.set(a1, f.a, 0, 'YXZ'));
-      M.compose(A.set(X, yh, Z), Q, SF1);
-      folkP[3].setMatrixAt(i * 2 + q, M);
-      // the shin starts where the thigh ends
-      const kf = -Math.sin(a1) * TH * h1;
-      Q.setFromEuler(E.set(a2, f.a, 0, 'YXZ'));
-      M.compose(A.set(X + sa * kf, yh - Math.cos(a1) * TH * h1, Z + ca * kf), Q, SF1);
-      folkP[5].setMatrixAt(i * 2 + q, M);
-      const tk = near2 && f.k < 0.5 && !q ? 1 : 0;
-      f.tk = q ? f.tk : (f.tk || 0) + (tk - (f.tk || 0)) * Math.min(1, dt * 6);
-      Q.setFromEuler(E.set((q ? -1 : 1) * c1 * 0.4 - (q ? 0 : f.tk * (0.75 + 0.2 * Math.sin(t * 5))), f.a, o * 0.1, 'YXZ'));
-      M.compose(A.set(x + ca * o * 0.2, y + SHO * h1, z - sa * o * 0.2), Q, SF1);
-      folkP[4].setMatrixAt(i * 2 + q, M);
-    }
+    const cm = CROWD[i % CWN],
+      n1 = (i / CWN) | 0,
+      ga = cm.geometry.attributes,
+      [h0, k0] = legOf(f.ph, f.sp),
+      [h2, k2] = legOf(f.ph + 0.5, f.sp),
+      st = 1 - f.k;
+    cm.setMatrixAt(n1, M);
+    ga.pa.setXYZW(n1, h0 * f.k - 0.05 * st, k0 * f.k + 0.07 * st, h2 * f.k + 0.02 * st, k2 * f.k + 0.05 * st);
+    // arms swing against the legs, one of them moves while they talk
+    ga.pb.setXYZW(
+      n1,
+      -c1 * 0.42 - f.tk * (0.55 + 0.18 * Math.sin(t * 5)),
+      c1 * 0.42,
+      -0.22 - Math.max(0, c1) * 0.35 - f.tk * (1.15 + 0.35 * Math.sin(t * 5 + 1)),
+      -0.22 - Math.max(0, -c1) * 0.35,
+    );
+    ga.pk.setXYZW(n1, ...f.ck);
   }
   E.order = 'XYZ';
-  folkP.forEach((m, k) => {
-    m.count = crowd * (k > 2 ? 2 : 1);
+  CROWD.forEach((m, k) => {
+    m.count = Math.floor((crowd + CWN - 1 - k) / CWN);
+    m.visible = m.count > 0;
+    if (!m.visible) return;
     m.instanceMatrix.needsUpdate = true;
+    for (const q of ['pa', 'pb', 'pk']) m.geometry.attributes[q].needsUpdate = true;
   });
   let n = 0;
   const co = (x, y, z, r) => {
@@ -466,12 +480,7 @@ function draw(dt) {
       m.material.color.setRGB(...(cl >= o ? [0.4, 2.2, 0.2] : [2.2, 0.35, 0.9]));
     });
   }
-  {
-    const k = (t * 0.12) % 1,
-      a2 = k * 6.283;
-    whale.position.set(F.LAKE[0] + Math.cos(a2) * 11, -2.2 + Math.max(0, Math.sin(k * 18.85)) * 4.4, F.LAKE[1] + Math.sin(a2) * 9);
-    whale.rotation.set(0, -a2 - Math.PI / 2, Math.cos(k * 18.85) * 0.5);
-  }
+  drawWhale(dt);
   drawBodies();
   drawRings(dt);
   drawSky(dt);

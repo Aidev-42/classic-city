@@ -107,7 +107,19 @@ const blob = (x, y, z, r, hard = 1) => {
   M.compose(A.set(x, g + 0.035, z), Q.identity(), V(s, Math.max(0.01, hard * (1 - h / 6) ** 2), s));
   blobI.setMatrixAt(blobN++, M);
 };
+/* a car is dark underneath, most of all where the tyres stand */
+function carShade(m, r) {
+  if (r !== 'kart' && r !== 'truck') return;
+  blob(m.position.x, m.position.y, m.position.z, r === 'truck' ? 4.4 : 2.7, 0.75);
+  for (const w of m.children)
+    if (w.name[0] === 'w') {
+      A.copy(w.position).applyQuaternion(m.quaternion).add(m.position);
+      blob(A.x, A.y - w.position.y, A.z, r === 'truck' ? 1.15 : 0.85, 0.95);
+    }
+}
 function drawBlobs() {
+  if (play && G.ride) carShade(veh[G.ride], G.ride);
+  for (const a of AV.values()) if (a.v && a.r) carShade(a.v[0], a.r);
   if (play && !SIT && !G.ride) blob(P.p.x, P.p.y, P.p.z, 1.15);
   for (const a of AV.values()) if (a.g.visible && !a.r) blob(a.p.x, a.p.y, a.p.z, 1.15);
   for (let i = 0; i < crowdN; i++) blob(folk[i].p.x, Math.max(0, height(folk[i].p.x, folk[i].p.z)), folk[i].p.z, 1.05);
