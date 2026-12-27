@@ -6,10 +6,21 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { PIECE, START, mix, printOf, spin } from '../clock.js';
 
 const PORT = 8300 + Math.floor(Math.random() * 500),
   URL0 = `http://127.0.0.1:${PORT}`,
   data = fs.mkdtempSync(path.join(os.tmpdir(), 'classic-'));
+// the Long Clock has run for ten minutes already, and somebody has left words in it
+{
+  const m = { i: 1, id: 'f'.repeat(64), n: 'Ann', k: 9, x: 'first', at: 1000, p: 0, b: spin(START, 1000), t: Date.now() - 86_400_000 };
+  m.d = printOf(m);
+  m.a = mix(m.b, m.d);
+  fs.writeFileSync(
+    path.join(data, 'clock.jsonl'),
+    JSON.stringify({ m }) + '\n' + JSON.stringify({ p: 0, h: spin(m.a, PIECE - 1000), t: Date.now() }) + '\n',
+  );
+}
 const start = () =>
   spawn(process.execPath, ['server/server.js'], {
     env: { ...process.env, PORT, DATA_DIR: data, FOLLOW_CHAIN: '0', ANTI_CHEAT: 'off', RAILWAY_VOLUME_MOUNT_PATH: '' },
@@ -450,6 +461,43 @@ try {
   assert.ok(
     await c.evaluate(() => __y.weekly().got.includes(window.wk) && __y.G.res.solc > window.solc && __y.G.lg.at(-1)[3] === 'for a goal'),
   );
+  // the Long Clock: words go in, a card comes out, and ten minutes of it can be checked, here and on its own page
+  await c.evaluate(() => {
+    __y.shutAll();
+    __y.go(0, 0, true);
+  });
+  await until('the Long Clock stands on Genesis', () => c.evaluate(() => !!__y.LC.g?.parent && __y.LC.last.length === 1));
+  await until('words go into the clock', async () => {
+    await c.evaluate(() => {
+      __y.clockSheet();
+      document.querySelector('#insB .form input').value = 'gm from the test';
+      document.querySelector('#insB .form button').click();
+    });
+    await sleep(1500);
+    return /You are in the clock/.test(await c.textContent('#insH'));
+  });
+  assert.ok(await c.evaluate(() => document.querySelector('.lcc').width === 1200));
+  await c.evaluate(() => {
+    __y.clockSheet();
+    [...document.querySelectorAll('#insB button')].find(b => b.textContent === 'Check ten minutes').click();
+  });
+  await until('ten minutes are checked in the game', async () => /It is right/.test(await c.textContent('#insB')));
+  {
+    const q = await browser.newPage();
+    await q.goto(URL0 + '/clock/1');
+    await q.click('#go');
+    await until('ten minutes are checked on the page', async () => /It fits/.test(await q.textContent('#out')));
+    await q.goto(URL0 + '/clock');
+    assert.match(await q.textContent('body'), /gm from the test/);
+    await q.close();
+  }
+  await c.evaluate(() => {
+    __y.shutAll();
+    __y.orderGame();
+  });
+  await until('messages wait to be put in order', () =>
+    c.evaluate(() => __y.OG.on && document.querySelectorAll('.ocards button').length === 3),
+  );
   // the parcel run: a borrowed kart, a parcel on the first door, and a page with the points at the end
   await c.evaluate(() => {
     __y.shutAll();
@@ -472,8 +520,8 @@ try {
   await until('the chain section knows what the server does', async () => /Dry run/.test(await c.textContent('#chn')));
   assert.match(await c.textContent('#rankB'), /place \d+ of \d+/);
   await c.click('#rankB');
-  await until('the season is there, and everybody starts at zero', () =>
-    c.evaluate(() => window.__season?.me.i === -1 && window.__season.me.sum === 0),
+  await until('the season counts the checked piece', () =>
+    c.evaluate(() => window.__season?.me.clock === 10 && window.__season.me.sum >= 10),
   );
   assert.ok(await c.evaluate(() => __y.ranking('all').every((q, i, a) => !i || a[i - 1][1] >= q[1])));
   assert.match(await c.textContent('#soc'), /City score: place \d+ of \d+/);

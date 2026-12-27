@@ -108,6 +108,7 @@ if (mode === 'single' || mode === 'artifact') {
     for (const f of ['net.js', 'wallet.js']) (list.push(f), fs.copyFileSync(path.join(here, 'client', f), path.join(out, f)));
   else fs.writeFileSync(path.join(out, '.nojekyll'), '');
   if (mode === 'online') {
+    fs.copyFileSync(path.join(here, 'client', 'clock-page.js'), path.join(out, 'clock-page.js'));
     fs.cpSync(path.join(here, 'icons'), out, { recursive: true });
     fs.copyFileSync(need('@noble/ed25519/index.js'), path.join(out, 'vendor', 'ed25519.js'));
     fs.copyFileSync(need('@noble/ed25519/LICENSE'), path.join(out, 'vendor', 'ed25519-LICENSE.txt'));

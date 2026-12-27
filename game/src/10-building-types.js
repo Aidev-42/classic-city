@@ -441,6 +441,7 @@ const fresh = () => ({
   gh: null,
   pr: null, // the parcel run: best, runs, parcels
   ps: 0,
+  iq: null, // the minute of putting messages in order: best, games
   hu: null, // the chest of the day: day, finds
   od: 0, // the last order of the day that was paid
   lo: null,

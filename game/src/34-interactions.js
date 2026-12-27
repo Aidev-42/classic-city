@@ -110,6 +110,7 @@ function findAct() {
         add(d, 4.9, `Enter the ${TYPE[b.id].n}`, () => enterB(b), G0?.enter === b ? 1 : -0.4, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.6 });
       else if (OUT[b.id]) add(d, 4.4, OUT[b.id][0], () => OUT[b.id][1](b), -1.6, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.2 });
     }
+  if (HERE.k === 0 && LC.g) add(lcNear(), 6.6, 'The Long Clock', clockSheet, 0.5, { x: LCP.x, z: LCP.z, r: 4, h: 9 });
   if (HERE.k) add(postNear(), 2.6, 'Start a parcel run', runStart, 1.5, PO.at && { x: PO.at.x, z: PO.at.z, r: 1.1, h: 2 });
   for (const c of old)
     add(Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)), 4.6, 'Knock on the door', () => knock(c), -1, {

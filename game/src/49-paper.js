@@ -189,6 +189,7 @@ function paperSheet() {
             : `Caught. The row breaks at hash ${n.toLocaleString('en')}: somebody changed the past.`,
         );
       }),
+      btn('Put messages in order', orderGame),
       btn('Try to cheat', () => {
         const q = DEMO.L[1];
         if (!q) return put(out, 'Put something into the clock first. Then try to change it.');

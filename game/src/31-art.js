@@ -386,6 +386,7 @@ function tail1x(dt) {
   goalTick(dt);
   rankTick(dt);
   seasonTick(dt);
+  clockTick(dt);
   postTicker(dt);
   huntTick(dt);
   didTick(dt);

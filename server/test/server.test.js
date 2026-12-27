@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import http from 'node:http';
 import { checkPlayer, checkBlocks, link, mostIncome, mostPeople } from '../rules.js';
 import { audit, awake, deliver, openBook, costOf, income, DAY as FAIR } from '../ledger.js';
@@ -739,4 +741,65 @@ test('a new week starts at zero and remembers the first three', async () => {
   // an empty week leaves no trace, and nobody is counted twice
   S.seasonMsg(world, 'a', t0 + 5 * 604_800_000);
   assert.equal(world.seasons.length, 1);
+});
+
+/* ---------- the Long Clock ---------- */
+test('the Long Clock can be made again, piece by piece, and shows every change', async () => {
+  const C = await import('../clock.js'),
+    f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'clock-')), 'clock.jsonl');
+  let t = 1_800_000_000_000;
+  const world = {},
+    opt = { file: f, world, now: () => t, log() {} },
+    A = C.longClock(opt),
+    go = s => {
+      for (let i = 0; i < s; i++) ((t += 1000), A.tick());
+    };
+  go(100);
+  const m = A.put({ id: 'a', n: 'Ann', k: 3 }, { x: 'gm from block 3' });
+  assert.equal(m.at, 100_000);
+  assert.equal(C.mix(m.b, C.printOf(m)), m.a);
+  go(510);
+  const p = A.piece(0);
+  assert.equal(C.replay(p.start, p.events), p.end);
+  assert.notEqual(C.replay(p.start, [[p.events[0][0] + 1, p.events[0][1]]]), p.end, 'another moment');
+  assert.notEqual(C.replay(p.start, [[p.events[0][0], C.printOf({ ...m, x: 'gm from block 4' })]]), p.end, 'another word');
+  assert.equal(A.piece(1), null, 'not over yet');
+  assert.equal(A.checked(0, 'x'), false);
+  assert.equal(A.checked(0, p.end), true);
+  // the world file is older than the last mark: nothing that somebody has seen gets lost
+  const old = structuredClone(world);
+  const m2 = A.put({ id: 'b', n: 'Bob', k: 4 }, { f: 'a'.repeat(64) });
+  const B = C.longClock({ ...opt, world: { clock: old.clock } });
+  assert.equal(B.msg().h, m2.a);
+  assert.equal(B.marks.length, 2);
+  assert.equal(B.piece(0).end, p.end);
+  // no world file at all
+  assert.equal(C.longClock({ ...opt, world: {} }).msg().h, m2.a);
+  // words can go, the row stays
+  B.hide([1]);
+  assert.equal(B.of(1).x, '');
+  assert.equal(C.replay(B.piece(0).start, B.piece(0).events), p.end);
+});
+test('a pause of the server does not make the clock jump', async () => {
+  const C = await import('../clock.js');
+  let t = 0;
+  const A = C.longClock({ world: {}, now: () => t, log() {} });
+  t = 3_600_000;
+  A.tick();
+  assert.equal(A.msg().n, 5000);
+});
+test('words for the Long Clock: no links, no addresses, no hate, no tricks', async () => {
+  const { wordsOf } = await import('../clock.js');
+  assert.equal(wordsOf('  gm \n  from\u202e block 7 ').x, 'gm from block 7');
+  for (const x of [
+    '',
+    'a',
+    'x'.repeat(61),
+    'look at evil.com now',
+    'https://x',
+    'send to So11111111111111111111111111111111111111112',
+    'n1gg3r',
+  ])
+    assert.ok(wordsOf(x).err, x);
+  assert.equal(wordsOf('Ünï çødé 数字 is fine').err, undefined);
 });

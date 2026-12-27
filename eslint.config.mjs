@@ -10,7 +10,7 @@ const node = { structuredClone: 'readonly',
   AbortSignal: 'readonly',
 };
 const browser = Object.fromEntries(
-  'window document navigator location localStorage indexedDB crypto performance matchMedia innerWidth innerHeight devicePixelRatio addEventListener dispatchEvent requestAnimationFrame CustomEvent WebSocket Blob URL URLSearchParams Event TextEncoder TextDecoder createImageBitmap fetch AudioContext atob btoa setTimeout clearTimeout setInterval console getComputedStyle'
+  'window document navigator location localStorage indexedDB crypto performance matchMedia innerWidth innerHeight devicePixelRatio addEventListener dispatchEvent requestAnimationFrame CustomEvent WebSocket Blob URL URLSearchParams Event TextEncoder TextDecoder createImageBitmap fetch AudioContext atob btoa setTimeout clearTimeout setInterval clearInterval console getComputedStyle'
     .split(' ')
     .map(k => [k, 'readonly']),
 );

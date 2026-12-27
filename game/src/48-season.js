@@ -182,6 +182,7 @@ function seasonTab(B) {
         me.met >= 10,
         met && HERE.k ? () => go(0) : null,
       ),
+      goalRow('Check ten minutes of the Long Clock today: 10 points', 0, 1, !!me.today[3], clockSheet),
       goalRow('Votes for your city: 5 points each, up to 50', me.vote / 5, 10, me.vote >= 50),
       goalRow('Be one of the five fastest of the week: 60, 40, 25, 15 or 10 points', 0, 1, me.fast > 0, () => social('race')),
     ),

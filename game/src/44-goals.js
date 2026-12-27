@@ -180,6 +180,7 @@ function goalsSheet() {
           el(
             'ul',
             { class: 'gl' },
+            funRow('In order', G.iq ? `Best: ${num(G.iq[0], 0, 999)} points` : 'One minute, and no clock but the hashes', orderGame),
             funRow('Parcel run', runBest() ? `Best: ${runBest()} points` : 'How many before the time is up?', runGo),
             goalRow(
               huntToday() ? 'The chest of today is yours' : `Buried today. ${huntHint() || 'It is on your own block.'}`,

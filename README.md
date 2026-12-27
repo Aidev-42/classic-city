@@ -13,6 +13,8 @@
 - **The Tower of Days.** Every day Genesis needs one thing. When the players bring enough, the shared tower grows by a floor.
 - **The parcel run.** As soon as your first house stands you get a borrowed kart. Bring the post to your neighbours before the time is up, knock trees down on the way, beat your best.
 - **A chest every day.** Something is buried on your block. The closer you come, the faster it beeps. Twelve finds make a set.
+- **The Long Clock.** A real row of SHA-256 hashes for the whole world, after the Solana paper of 2017. Put a few words in it, get a card, and anybody can check in a browser that they came after one hash and before the next.
+- **In order.** One minute, messages that arrive mixed up, and only the hashes to go by. It is how Proof of History works, as a game.
 - **A season every week.** Points for coming back: a day of play, the order of the day, a lap, votes, and a meeting of everybody on Genesis on Sunday, 20:00 UTC. Rich and new cities start equal, and the first three get a badge.
 - **Votes for cities.** Visit a city and vote for it. The best one becomes the city of the week.
 - **Hidden relics and a lost paper.** Twelve small pieces of the history of Solana, one on every block. And four pages of the Proof of History paper, which you can try out once you have them all.
@@ -73,7 +75,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 | Folder | What is in it |
 | --- | --- |
-| `game/src` | The game, in 85 files that are joined in order |
+| `game/src` | The game, in 87 files that are joined in order |
 | `game/client` | Connection to the server and to wallets |
 | `game/build.mjs` | Makes the playable version |
 | `server` | Web server, rules, saving, Solana Classic |

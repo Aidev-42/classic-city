@@ -42,6 +42,7 @@ function restore(s) {
   AW.from = Math.max(AW.from, +s.t || 0);
   if (!Array.isArray(G.rl)) G.rl = [];
   if (!Array.isArray(G.pr)) G.pr = null;
+  if (!Array.isArray(G.iq)) G.iq = null;
   if (!isO(G.hu) || !Array.isArray(G.hu.g)) G.hu = null;
   G.pg = num(G.pg, 0, 4) | 0;
   if (!Array.isArray(G.lg)) G.lg = [];
@@ -275,6 +276,12 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     seasonTick,
     PO,
     HU,
+    LC,
+    LCP,
+    OG,
+    clockSheet,
+    orderGame,
+    lcCard,
     runStart,
     runGo,
     dig,

@@ -63,6 +63,20 @@ npm run verify -- https://your-domain.example file contract.pdf
 
 This only reaches Solana Classic with `ANCHOR_MODE=send`. In `dry-run` the receipt says so. It proves that the file existed at that time. It does not prove who wrote it.
 
+## The Long Clock: Proof of History for the whole world
+
+On Genesis stands a clock that is one row of SHA-256 hashes, each made from the one before (`server/clock.js`). It follows the idea of "Solana: A new architecture for a high performance blockchain" by Anatoly Yakovenko from 2017.
+
+- It makes 1,000 hashes a second. 600,000 of them, ten minutes, are one piece.
+- A mark is mixed in like this: `next = SHA-256(hex of the last hash + "|" + fingerprint)`. The fingerprint of a mark is `SHA-256(number|block|name|words)`, or `number|block|name|file:sha256` for a file.
+- Every mark has a page, `/clock/12`. It makes the whole piece again in the browser of the visitor. The data is at `/clock/piece/0.json`, for programs of your own.
+- Players check pieces too. The server does not tell them the end, they send it. Ten minutes take a computer about a second, and many people can check different pieces at once.
+- The hash after each mark goes into the next proof of the world, so when the proofs are sent to Solana Classic, the clock is on the chain too: `/receipt/<hash>`.
+
+What it does not do: it proves the order, not the time that went by, because it does not hash as fast as a computer can. And as long as no proof is on the chain, you trust the server not to begin a second row.
+
+Full pieces and marks are in `clock.jsonl` in the data folder. Lines are only added. To take words away, set `CLOCK_HIDE=12,15`: their fingerprints stay, so the row can still be checked.
+
 ## Practise on a chain of your own
 
 You need no real SOLC to try all this. Install the Solana tools and start a local node. It runs a real chain with Proof of History:

@@ -12,7 +12,8 @@ import { checkPlayer, checkBlocks, mostPeople, levels, HEX, isObj } from './rule
 import { audit, awake, deliver, openBook, GOODS, KNOWN } from './ledger.js';
 import { race, week, grid } from './race.js';
 import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } from './together.js';
-import { gave, lapped, played, seasonMsg, seasonOf, voted } from './season.js';
+import { LEARN, clockPage, longClock, markPage, wordsOf } from './clock.js';
+import { gave, lapped, played, proved, seasonMsg, seasonOf, voted } from './season.js';
 import { watch, page as statusPage, badge } from './watch.js';
 import { ADDR, balance, checkSigned, linkText, prepare, readSeal, signedBy, submit } from './wallet.js';
 
@@ -127,6 +128,9 @@ if (fs.existsSync(ANCHORS)) {
     }
   }
 }
+/* The Long Clock, see clock.js. CLOCK_HIDE=12,15 takes the words of these marks away, their fingerprints stay in the row. */
+const clock = longClock({ file: path.join(DATA, 'clock.jsonl'), world });
+clock.hide((env.CLOCK_HIDE || '').split(',').map(Number).filter(Boolean));
 let dirty = false;
 function flush() {
   if (!dirty) return;
@@ -313,7 +317,55 @@ setInterval(() => {
   for (const p in world.players) world.players[p].li = likes(world, p);
   tellOrder();
 }, 15_000).unref();
+/* the clock goes on, also when nobody is here. Its place is written down once a minute, and after every mark at once */
+setInterval(() => clock.tick(), 1000).unref();
+setInterval(() => (dirty = true), 60_000).unref();
+const clockMsg = id => ({ ...clock.msg(), last: clock.latest(24), mine: clock.by(id)?.t || 0 });
+function askClock(w, m) {
+  clock.tick();
+  const city = world.players[w.id];
+  if (m.s === 'now') return clockMsg(w.id);
+  if (m.s === 'put') {
+    if (!w.in.has('block-0')) return { err: 'Go to the Long Clock on Genesis first.' };
+    if (!city?.b.length || (BOOKS !== 'off' && (world.books[w.id]?.all || 0) < LEARN) || world.hidden.includes(w.id))
+      return { err: `Build a house and play for ${LEARN} minutes first. Then you can leave your words here.` };
+    const old = clock.by(w.id);
+    if (old && new Date(old.t).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10))
+      return { err: 'You were here today. Tomorrow you can leave new words.' };
+    const f = HEX.test(m.f) ? m.f : '',
+      q = f ? { x: '' } : wordsOf(m.x);
+    if (q.err) return q;
+    if (!within('clock:' + w.ip, 6)) return { err: 'That is enough for this hour.' };
+    const name = wordsOf(city.n),
+      k = clock.put({ id: w.id, n: name.x || 'Player ' + city.k, k: city.k }, { x: q.x, f });
+    // the next proof of the world holds this mark, and with it everything that came before it in the row
+    if (Object.keys(world.stamps).length < MAX_STAMPS) world.stamps[k.a] = Date.now();
+    dirty = true;
+    flush();
+    for (const o of socks) tell(o, { ...clock.msg(), m: k });
+    return { m: k };
+  }
+  if (m.s === 'piece') {
+    if (!within('piece:' + w.id, 40)) return { err: 'That is enough for this hour.' };
+    const q = clock.piece(clock.job(w.did));
+    if (!q) return { err: 'The first ten minutes are not over yet. Come back in a moment.' };
+    w.job = q.p;
+    return { p: q.p, start: q.start, steps: q.steps, events: q.events, v: q.v };
+  }
+  if (m.s === 'done') {
+    if (w.job !== m.p) return { err: 'This took too long. Try another piece.' };
+    w.job = null;
+    if (!clock.checked(m.p, String(m.h))) return { err: 'Your end is another one than ours. One of us made a mistake.' };
+    w.did = m.p;
+    dirty = true;
+    const pts = !!city && proved(world, w.id);
+    if (pts) tellSeason(w);
+    return { ok: true, pts, v: clock.piece(m.p).v };
+  }
+  return { err: 'Unknown question' };
+}
 async function ask(w, m) {
+  if (m.q === 'clock') return askClock(w, m);
   const mine = world.wallets[w.id],
     city = world.players[w.id];
   if (m.q === 'race') {
@@ -591,6 +643,24 @@ const server = http.createServer((q, r) => {
   if (url.pathname === '/status.json') return send(200, 'application/json', JSON.stringify(watching.json()), open);
   if (url.pathname === '/badge.svg')
     return send(200, 'image/svg+xml', badge(watching.json()), { ...open, 'cache-control': 'public, max-age=60' });
+  const base =
+      parse(`${/^(localhost|127\.|\[::1)/.test(q.headers.host || '') ? 'http' : 'https'}://${q.headers.host}`)?.origin ||
+      'http://localhost',
+    ck = url.pathname.match(/^\/clock(?:\/(\d{1,8})|\/piece\/(\d{1,8})\.json|\.json)?$/);
+  if (ck) {
+    clock.tick();
+    if (ck[1]) {
+      const h = markPage(clock, +ck[1], base);
+      return h ? send(200, 'text/html; charset=utf-8', h) : send(404, 'text/plain', 'Not found');
+    }
+    if (ck[2]) {
+      const p = clock.piece(+ck[2]);
+      return p ? send(200, 'application/json', JSON.stringify(p), open) : send(404, 'application/json', '{}', open);
+    }
+    return url.pathname === '/clock'
+      ? send(200, 'text/html; charset=utf-8', clockPage(clock, base))
+      : send(200, 'application/json', JSON.stringify({ ...clock.msg(), t: undefined, last: clock.latest(100) }), open);
+  }
   if (url.pathname === '/proof')
     return send(
       200,
@@ -720,6 +790,7 @@ function connect(w, ip) {
         chain: chainMsg(),
         order: orderMsg(world, w.id),
         season: seasonMsg(world, w.id),
+        clock: clockMsg(w.id),
         status: WATCH ? watching.msg() : undefined,
       });
     }
@@ -889,6 +960,7 @@ function write(w, p, d) {
   }
   if (p === 'mod/hidden' && ADMINS.has(w.id)) {
     world.hidden = (Array.isArray(d?.ids) ? d.ids : []).filter(i => HEX.test(i)).slice(0, 5000);
+    clock.hideOf(world.hidden);
     dirty = true;
     all({ t: 'hidden', ids: world.hidden });
     return '';

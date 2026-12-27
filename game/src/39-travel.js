@@ -43,6 +43,7 @@ function settleIn(k) {
   pagePlace();
   statusBoard();
   seasonBoard();
+  longClock();
   propsHere();
   falling.length = 0;
   hot1.clear();
