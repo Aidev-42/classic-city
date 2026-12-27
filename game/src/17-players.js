@@ -541,14 +541,14 @@ function drawPeers(dt) {
       bub.className = 'tag bub';
       bub.hidden = true;
       $('names').append(el, bub);
-      a = { g: avatar(d.l), lk, el, bub, p: V(d.x, d.y, d.z), ph: 0, t0: Date.now(), v: null, r: '' };
+      a = { g: avatar(d.l, 1.5), lk, el, bub, p: V(d.x, d.y, d.z), ph: 0, t0: Date.now(), v: null, r: '' };
       scene.add(a.g);
       AV.set(p.peer, a);
     }
     if (a.lk !== lk) {
       scene.remove(a.g);
       a.g.traverse(o => o.geometry?.dispose());
-      a.g = avatar(d.l);
+      a.g = avatar(d.l, 1.5);
       a.lk = lk;
       scene.add(a.g);
     }

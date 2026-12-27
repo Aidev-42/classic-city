@@ -58,6 +58,7 @@ function sculpt(f, lo, hi, h0, c0 = COARSE) {
     far = B4 * h * 0.866 * 1.4 + h,
     blocks = [],
     p = [],
+    nr = [],
     ix = [];
   for (let k = 0; k < nz; k += B4)
     for (let j = 0; j < ny; j += B4)
@@ -118,6 +119,7 @@ function sculpt(f, lo, hi, h0, c0 = COARSE) {
           const t1 = Math.max(-h * 0.5, Math.min(h * 0.5, f(x, y, z)));
           id[o] = p.length / 3;
           p.push(x - N[0] * t1, y - N[1] * t1, z - N[2] * t1);
+          nr.push(N[0], N[1], N[2]);
         }
   for (let w = 0; w < blocks.length; w += 3)
     for (let k = blocks[w + 2]; k < blocks[w + 2] + B4; k++)
@@ -147,8 +149,9 @@ function sculpt(f, lo, hi, h0, c0 = COARSE) {
     const x = P1[i],
       y = P1[i + 1],
       z = P1[i + 2];
-    grad(x, y, z);
-    N1.set(N, i);
+    N[0] = N1[i] = nr[i];
+    N[1] = N1[i + 1] = nr[i + 1];
+    N[2] = N1[i + 2] = nr[i + 2];
     // how open the place is: folds and corners stay a little darker
     const r = h * 5;
     ao[i / 3] = Math.max(0, Math.min(1, f(x + N[0] * r, y + N[1] * r, z + N[2] * r) / r));
@@ -158,6 +161,22 @@ function sculpt(f, lo, hi, h0, c0 = COARSE) {
 /* every shape is made once, everybody who needs it gets a copy */
 const MOLDS = {},
   mold = (k, f, lo, hi, h, c) => (MOLDS[k] ??= sculpt(f, lo, hi, h, c));
+/* a stripe painted on a shape: of a thin shell only the outside stays */
+const peel = (m, f) => {
+  const ix = [];
+  for (let i = 0; i < m.ix.length; i += 3) {
+    const a = m.ix[i] * 3,
+      b = m.ix[i + 1] * 3,
+      c = m.ix[i + 2] * 3,
+      p = m.p;
+    if (f((p[a] + p[b] + p[c]) / 3, (p[a + 1] + p[b + 1] + p[c + 1]) / 3, (p[a + 2] + p[b + 2] + p[c + 2]) / 3) > 0.0005)
+      ix.push(m.ix[i], m.ix[i + 1], m.ix[i + 2]);
+  }
+  return tuck({ ...m, ix }, () => 9, 0);
+};
+/* what is not needed in the first second is made afterwards, one piece at a time */
+const LATER = [],
+  whenIdle = f => LATER.push(f);
 const tuck = (m, f, tight) => {
   const n = m.p.length / 3,
     p = m.p.slice(),
@@ -363,14 +382,21 @@ const DTN = { skin: 0, knit: 1, denim: 2, cotton: 3, leather: 4, hair: 5, wet: 6
         ],
         [
           (u, v) =>
-            0.1 * (Math.sin(u * 402.1) * Math.sin(v * 402.1) * 0.5 + 0.5) + 0.5 * nz(u, v, 4, 5, 4) + 0.3 * nz(u, v, 9, 8, 6) + 0.12 * nz(u, v, 100, 60),
+            0.1 * (Math.sin(u * 402.1) * Math.sin(v * 402.1) * 0.5 + 0.5) +
+            0.5 * nz(u, v, 4, 5, 4) +
+            0.3 * nz(u, v, 9, 8, 6) +
+            0.12 * nz(u, v, 100, 60),
           2.2,
           0.3,
         ],
         [(u, v) => 0.75 * cells(u, v, 18, 40) + 0.25 * nz(u, v, 6, 6, 5), 1.7, 0.7],
         [(u, v) => 0.5 * nz(u, v, 90, 3, 7) + 0.3 * nz(u, v, 44, 2, 8) + 0.3 * nz(u, v, 16, 2, 9), 2.4, 0.5],
         [
-          (u, v) => 0.4 * nz(u, v, 5, 5, 11) + 0.25 * nz(u, v, 12, 12, 12) + 0.25 * nz(u, v, 60, 9, 13) + 0.15 * (nz(u, v, 30, 30, 14) > 0.86 ? 1 : 0),
+          (u, v) =>
+            0.4 * nz(u, v, 5, 5, 11) +
+            0.25 * nz(u, v, 12, 12, 12) +
+            0.25 * nz(u, v, 60, 9, 13) +
+            0.15 * (nz(u, v, 30, 30, 14) > 0.86 ? 1 : 0),
           1.0,
           0.6,
         ],
@@ -417,7 +443,10 @@ const bodyM = solid({ clearcoat: 1, clearcoatRoughness: 0.08, sheen: 1, sheenRou
     };
     return m;
   })();
+const crowdPic = { q: 1 };
 function bodyPic(q) {
+  crowdPic.q = q; // with Low the people in the street have only their soft shadow
+
   const c = q > 1 ? 1 : 0;
   if (bodyM.clearcoat === c) return;
   bodyM.clearcoat = bodyM.sheen = c;

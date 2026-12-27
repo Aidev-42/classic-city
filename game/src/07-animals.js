@@ -39,7 +39,17 @@ const WHALEB = [
     // the long mouth
     d += 0.07 * Math.exp(-(((y + 0.12 + 0.16 * ss(1.7, 2.6, x) - 0.2 * ss(2.7, 3.7, x)) / 0.035) ** 2)) * ss(1.75, 2.0, x);
     // knobs on the head, a low fin on the back
-    if (x > 1.6 && y > 0) for (let i = 0; i < 9; i++) d = smn(d, Math.hypot(x - 2.1 - i * 0.19, y - along(WHALEB, 2.1 + i * 0.19)[1] * 0.93 + along(WHALEB, 2.1 + i * 0.19)[3] * -1, az - (i % 3) * 0.24) - 0.055, 0.05);
+    if (x > 1.6 && y > 0)
+      for (let i = 0; i < 9; i++)
+        d = smn(
+          d,
+          Math.hypot(
+            x - 2.1 - i * 0.19,
+            y - along(WHALEB, 2.1 + i * 0.19)[1] * 0.93 + along(WHALEB, 2.1 + i * 0.19)[3] * -1,
+            az - (i % 3) * 0.24,
+          ) - 0.055,
+          0.05,
+        );
     d = smn(d, sdE(x + 1.9 + (y - 0.85) * 0.75, y - 0.85, z, 0.5, 0.36, 0.1), 0.18);
     d = smn(d, sdE(x + 2.9, y - 0.52, z, 1.0, 0.1, 0.09), 0.15);
     // flippers and tail
@@ -74,7 +84,8 @@ const WHALEB = [
     d = smn(d, q, 0.05);
     d = smn(d, sdE(x + 1.5, y - 0.03, az, 0.24, 0.03, 0.1), 0.04);
     // five gills, a mouth under the nose, a place for the eyes
-    for (let i = 0; i < 5; i++) d += 0.018 * Math.exp(-(((x - 0.72 - i * 0.075 + y * 0.12) / 0.011) ** 2)) * ss(0.23, 0.12, Math.abs(y - 0.0)) * ss(0.1, 0.2, az);
+    for (let i = 0; i < 5; i++)
+      d += 0.018 * Math.exp(-(((x - 0.72 - i * 0.075 + y * 0.12) / 0.011) ** 2)) * ss(0.23, 0.12, Math.abs(y - 0.0)) * ss(0.1, 0.2, az);
     d += 0.04 * Math.exp(-(((y + 0.095 - (1.62 - x) * -0.12) / 0.016) ** 2)) * ss(1.15, 1.22, x) * ss(1.66, 1.6, x);
     return smx(d, -(Math.hypot(x - 1.42, y - 0.1, az - 0.262) - 0.03), 0.012);
   };
@@ -126,12 +137,12 @@ function swimPose(g, ph, amp, ax) {
     b.rotation.x = (i ? 1 : -1) * (0.16 + 0.24 * Math.sin(ph * 0.5 - 0.8));
   });
 }
-const whale = (() => {
+const mkWhale = () => {
     const xs = [0.2, -1.4, -2.7, -3.8, -4.4],
       fin = [1.2, -0.5, 1.0, -1.6],
       f = new Flesh();
     f.add(
-      mold('whale', WHALEF, [-5.9, -1.75, -3.35], [4.2, 1.6, 3.35], 0.082),
+      mold('whale', WHALEF, [-5.9, -1.75, -3.35], [4.2, 1.6, 3.35], 0.105),
       'wet',
       [
         '#33424c',
@@ -151,12 +162,12 @@ const whale = (() => {
     const g = swimmer(f.batch(e, 0), xs, fin, 6.5);
     scene.add(g);
     return g;
-  })(),
-  shark = (() => {
+  },
+  mkShark = () => {
     const xs = [0.4, -0.2, -0.8, -1.3, -1.7],
       f = new Flesh();
     f.add(
-      mold('shark', SHARKF, [-2.5, -0.68, -1.15], [2.0, 1.02, 1.15], 0.033),
+      mold('shark', SHARKF, [-2.5, -0.68, -1.15], [2.0, 1.02, 1.15], 0.042),
       'wet',
       [
         '#5a6770',
@@ -176,10 +187,15 @@ const whale = (() => {
     g.visible = false;
     scene.add(g);
     return g;
-  })();
+  };
+let whale, shark;
+whenIdle(() => (whale = mkWhale()));
+whenIdle(() => (shark = mkShark()));
 /* the whale goes around in its lake and jumps now and then */
 const WH1 = { up: 0, blow: 0 };
 function drawWhale(dt) {
+  if (shark) drawShark(dt);
+  if (!whale) return;
   const k = (t * 0.12) % 1,
     a = k * 6.283,
     y = -2.35 + Math.max(0, Math.sin(k * 18.85)) * 4.6,
@@ -196,7 +212,21 @@ function drawWhale(dt) {
       const q = rand(0, 6.28),
         r = rand(0.5, 2.2);
       ripple(x + Math.cos(q) * r, z + Math.sin(q) * r, rand(2, 5), 1);
-      if (!calm) for (let j = 0; j < 3; j++) puff(x + Math.cos(q) * r, -0.9, z + Math.sin(q) * r, Math.cos(q) * rand(1, 3), rand(2.5, 6), Math.sin(q) * rand(1, 3), rand(0.5, 0.9), '#e4f2f5', 0.55, 1.1, -9);
+      if (!calm)
+        for (let j = 0; j < 3; j++)
+          puff(
+            x + Math.cos(q) * r,
+            -0.9,
+            z + Math.sin(q) * r,
+            Math.cos(q) * rand(1, 3),
+            rand(2.5, 6),
+            Math.sin(q) * rand(1, 3),
+            rand(0.5, 0.9),
+            '#e4f2f5',
+            0.55,
+            1.1,
+            -9,
+          );
     }
     if (WH1.up) WH1.blow = 0.5;
   }
@@ -205,7 +235,6 @@ function drawWhale(dt) {
     A.set(2.0, 1.0, 0).applyQuaternion(whale.quaternion).add(whale.position);
     puff(A.x, A.y, A.z, rand(-0.6, 0.6), rand(4, 6.5), rand(-0.6, 0.6), 0.8, '#eef6f8', 0.45, 1.3, -3);
   }
-  drawShark(dt);
 }
 /* the shark follows the river. It keeps away from people and dives when somebody swims close to it */
 const SHK = { z: 30, x: 0, y: -1.7, a: 0, to: -1, ph: 0, key: '' };

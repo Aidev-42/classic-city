@@ -254,7 +254,18 @@ const looks = {
     ])
       crystal(b, x, z, h, r, a, c, '#7a4fc0', 0.22);
     // splinters around the foot
-    for (let i = 0; i < 9; i++) crystal(b, Math.sin(i * 2.4) * (0.62 + 0.1 * (i % 3)), Math.cos(i * 2.4) * (0.58 + 0.1 * (i % 2)), 0.42 + 0.1 * (i % 4), 0.06, Math.cos(i * 2.4) * 0.6, -Math.sin(i * 2.4) * 0.6, '#9a6fe0', 0.22);
+    for (let i = 0; i < 9; i++)
+      crystal(
+        b,
+        Math.sin(i * 2.4) * (0.62 + 0.1 * (i % 3)),
+        Math.cos(i * 2.4) * (0.58 + 0.1 * (i % 2)),
+        0.42 + 0.1 * (i % 4),
+        0.06,
+        Math.cos(i * 2.4) * 0.6,
+        -Math.sin(i * 2.4) * 0.6,
+        '#9a6fe0',
+        0.22,
+      );
     return b;
   },
   /* old servers: torn racks, boards with gold on their edges, a fan, cables */
@@ -287,11 +298,31 @@ const looks = {
       b.of('smooth').add(new T.BoxGeometry(0.34, 0.02, 0.24), x, 0.98 + 0.05 * (i % 2), z, i % 2 ? '#17644a' : '#1f4f7a', 0, a, e);
       b.of('gold').add(new T.BoxGeometry(0.3, 0.024, 0.03).translate(0, 0, 0.12), x, 0.98 + 0.05 * (i % 2), z, '#d8a840', 0, a, e);
       for (let j = 0; j < 3; j++)
-        b.of('smooth').add(new T.BoxGeometry(0.07, 0.03, 0.07).translate(-0.1 + j * 0.1, 0.018, -0.03), x, 0.98 + 0.05 * (i % 2), z, '#101314', 0, a, e);
+        b.of('smooth').add(
+          new T.BoxGeometry(0.07, 0.03, 0.07).translate(-0.1 + j * 0.1, 0.018, -0.03),
+          x,
+          0.98 + 0.05 * (i % 2),
+          z,
+          '#101314',
+          0,
+          a,
+          e,
+        );
     }
     // a fan
     b.of('smooth').add(new T.TorusGeometry(0.2, 0.035, 8, 26), 0.62, 1.12, 0.66, '#1a1e20', 0, -0.5);
-    for (let i = 0; i < 6; i++) b.of('metal').add(new T.BoxGeometry(0.07, 0.17, 0.012).rotateY(0.5).translate(0, 0.1, 0), 0.62, 1.12, 0.66, '#8d9598', 0, -0.5, 0, i * 1.047);
+    for (let i = 0; i < 6; i++)
+      b.of('metal').add(
+        new T.BoxGeometry(0.07, 0.17, 0.012).rotateY(0.5).translate(0, 0.1, 0),
+        0.62,
+        1.12,
+        0.66,
+        '#8d9598',
+        0,
+        -0.5,
+        0,
+        i * 1.047,
+      );
     b.of('smooth');
     for (const [p, q, r, k] of [
       [[-0.2, 0.8, -0.3], [0.4, 1.35, -0.62], [0.95, 1.2, -0.7], '#23282b'],
@@ -330,8 +361,23 @@ const stumpB = () => {
     0,
     '#b5a48e',
   );
-  for (let i = 0; i < 5; i++) b.limb([Math.sin(i * 1.26) * 0.25, 0.1, Math.cos(i * 1.26) * 0.25], [Math.sin(i * 1.26 + 0.2) * 0.75, -0.12, Math.cos(i * 1.26 + 0.2) * 0.75], 0.13, 0.05, '#a8967f', 8);
-  for (let i = 0; i < 7; i++) b.of('boards').add(new T.CylinderGeometry(0.284 - i * 0.04, 0.284 - i * 0.04, 0.02, 22), 0, 0.436 + i * 0.0016, 0, i % 2 ? '#b08a58' : '#d8b682');
+  for (let i = 0; i < 5; i++)
+    b.limb(
+      [Math.sin(i * 1.26) * 0.25, 0.1, Math.cos(i * 1.26) * 0.25],
+      [Math.sin(i * 1.26 + 0.2) * 0.75, -0.12, Math.cos(i * 1.26 + 0.2) * 0.75],
+      0.13,
+      0.05,
+      '#a8967f',
+      8,
+    );
+  for (let i = 0; i < 7; i++)
+    b.of('boards').add(
+      new T.CylinderGeometry(0.284 - i * 0.04, 0.284 - i * 0.04, 0.02, 22),
+      0,
+      0.436 + i * 0.0016,
+      0,
+      i % 2 ? '#b08a58' : '#d8b682',
+    );
   // one splinter that did not want to break
   return b.of('boards').add(new T.ConeGeometry(0.05, 0.22, 5), 0.16, 0.5, -0.08, '#d8b682', 0, 0.4, 0.2, -0.15);
 };

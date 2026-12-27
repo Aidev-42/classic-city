@@ -887,7 +887,7 @@ function buildRoom(b) {
     A1.push(...list);
   }
   const ppl = R.who.map(([x, z, r, role], i) => {
-    const a = avatar(lookOf(Math.abs(b.i * 13 + b.j * 7 + i * 3 + b.k) + 1));
+    const a = avatar(lookOf(Math.abs(b.i * 13 + b.j * 7 + i * 3 + b.k) + 1), 1.5);
     a.position.set(x, 0, z);
     a.rotation.y = r;
     g.add(a);

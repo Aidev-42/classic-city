@@ -241,7 +241,21 @@ const KINDS = {
     }
     for (const s of [-1, 1])
       for (const y of [-0.355, 0.355])
-        b.rb(0, y, s * 0.393, 0.86, 0.12, 0.052, 0.012, '#7d5a36', 0, 0, 0, 0, 2).rb(s * 0.393, y, 0, 0.052, 0.12, 0.76, 0.012, '#7d5a36', 0, 0, 0, 0, 2);
+        b.rb(0, y, s * 0.393, 0.86, 0.12, 0.052, 0.012, '#7d5a36', 0, 0, 0, 0, 2).rb(
+          s * 0.393,
+          y,
+          0,
+          0.052,
+          0.12,
+          0.76,
+          0.012,
+          '#7d5a36',
+          0,
+          0,
+          0,
+          0,
+          2,
+        );
     for (const x of [-0.375, 0.375]) for (const z of [-0.375, 0.375]) b.rb(x, 0, z, 0.1, 0.62, 0.1, 0.012, '#87633d', 0, 0, 0, 0, 2);
     // one board across, on two sides
     for (const s of [-1, 1]) b.rb(0, 0, s * 0.397, 0.1, 0.82, 0.032, 0.01, '#87633d', 0, 0, 0, s * 0.82, 2);
@@ -270,7 +284,13 @@ const KINDS = {
         const y = -0.45 + q * 0.15;
         pr.push(new T.Vector2(R1(y) - (i % 3) * 0.002, y));
       }
-      b.add(new T.LatheGeometry(pr, 2, (i / N1) * 6.2832 + 0.012, 6.2832 / N1 - 0.024), 0, 0, 0, ['#8d6540', '#7c5633', '#9a704a', '#86603b'][(i * 7) % 4]);
+      b.add(
+        new T.LatheGeometry(pr, 2, (i / N1) * 6.2832 + 0.012, 6.2832 / N1 - 0.024),
+        0,
+        0,
+        0,
+        ['#8d6540', '#7c5633', '#9a704a', '#86603b'][(i * 7) % 4],
+      );
     }
     b.add(new T.CylinderGeometry(0.288, 0.288, 0.86, 20), 0, 0, 0, '#2a1d12');
     for (const s of [-1, 1])
@@ -282,7 +302,14 @@ const KINDS = {
     b.of('metal');
     for (const y of [-0.38, -0.2, 0.2, 0.38]) {
       b.add(new T.CylinderGeometry(R1(y + 0.028) + 0.009, R1(y - 0.028) + 0.009, 0.056, 28, 1, true), 0, y, 0, '#4d5458');
-      for (let i = 0; i < 2; i++) b.add(new T.SphereGeometry(0.011, 6, 5), Math.sin(i * 0.12 + y * 9) * (R1(y) + 0.012), y, Math.cos(i * 0.12 + y * 9) * (R1(y) + 0.012), '#7d8588');
+      for (let i = 0; i < 2; i++)
+        b.add(
+          new T.SphereGeometry(0.011, 6, 5),
+          Math.sin(i * 0.12 + y * 9) * (R1(y) + 0.012),
+          y,
+          Math.cos(i * 0.12 + y * 9) * (R1(y) + 0.012),
+          '#7d8588',
+        );
     }
     return b.of('leather').cyl(0, 0.44, 0.15, 0.03, 0.03, 0.02, '#5b3d22', 0, 10);
   };
@@ -839,7 +866,6 @@ const beam = () => {
   m.visible = false;
   return m;
 };
-for (const id of ['kart', 'truck', 'hover']) veh[id].add(beam());
 /* wheels that turn, lamps that shine: for you and for everybody else */
 function rolling(m, spin1, turn, dt) {
   for (const w of m.children) {

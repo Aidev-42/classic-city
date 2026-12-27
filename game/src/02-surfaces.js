@@ -271,7 +271,8 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float glow,sid;varying float vG,vS;varying vec3 vW,vO,vQ;varying mat3 vM;uniform float uT,uWi;' + (bod > 1 ? CROWDV : ''),
+        '#include <common>\nattribute float glow,sid;varying float vG,vS;varying vec3 vW,vO,vQ;varying mat3 vM;uniform float uT,uWi;' +
+          (bod > 1 ? CROWDV : ''),
       )
       .replace(
         '#include <beginnormal_vertex>',

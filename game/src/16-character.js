@@ -45,7 +45,8 @@ const PADF = (x, y, z) => {
     d = smn(d, sdE(x, y - 1.595, z + 0.255, 0.16, 0.055, 0.105), 0.012); // the lid
     return d + 0.006 * hill(y, 1.565, 0.006);
   };
-function avatar(look) {
+/* lod: 1 for you, more for the others, who are never as close to the camera */
+function avatar(look, lod = 1) {
   const L = fixLook(look),
     v = i => (LK[i].c ? LK[i].c[L[i]] : L[i]),
     g = new T.Group(),
@@ -60,11 +61,11 @@ function avatar(look) {
     h = v(1) > 2 && [1, 2, 4, 5, 7, 8].includes(v(7)) ? 0 : v(1),
     o = v(3),
     tr = v(5);
-  legsOn(F1, tr);
-  handsOn(F1, sk);
-  shoesOn(F1, o === 1 || o === 3, ['#e9e5da', '#33251b', '#7a4f30', '#2b2f33'][o], ['#f2efe6', '#17120e', '#e6dcc6', '#15181a'][o]);
+  legsOn(F1, tr, lod);
+  handsOn(F1, sk, lod);
+  shoesOn(F1, o === 1 || o === 3, ['#e9e5da', '#33251b', '#7a4f30', '#2b2f33'][o], ['#f2efe6', '#17120e', '#e6dcc6', '#15181a'][o], lod);
   if (o === 0) {
-    topOn(F1, 'hoodie', oc);
+    topOn(F1, 'hoodie', oc, 0, lod);
     b.of('cotton')
       .limb([0.034, 1.625, 0.112], [0.037, 1.54, 0.144], 0.0055, 0.0055, '#ece7da', 6)
       .limb([0.037, 1.54, 0.144], [0.04, 1.44, 0.159], 0.0055, 0.0055, '#ece7da', 6)
@@ -75,32 +76,42 @@ function avatar(look) {
       .ball(-0.041, 1.41, 0.159, 0.0075, '#c9cdcd', 0, 0);
   }
   if (o === 1) {
-    topOn(F1, 'shirt', '#e3ded1', 0, 1, TOPS.coat[0]);
-    topOn(F1, 'coat', oc);
+    topOn(F1, 'shirt', '#e3ded1', 0, lod, TOPS.coat[0]);
+    topOn(F1, 'coat', oc, 0, lod);
     const belt = mold(
-      'belt',
+      'belt' + lod,
       (x, y, z) => Math.max(trunk(x, y, z) - 0.024, Math.abs(y - 1.13) - 0.021),
       [-0.24, 1.05, -0.2],
       [0.24, 1.21, 0.2],
-      0.0125,
+      0.0125 * lod,
     );
     F1.add(belt, 'leather', '#3a2618', wTop, { dark: 0.3 });
-    b.of('chrome').rb(0.004, 1.13, 0.137, 0.052, 0.05, 0.012, 0.005, '#b59a5a').of('leather').rb(0.004, 1.13, 0.14, 0.03, 0.028, 0.012, 0.004, '#3a2618');
+    b.of('chrome')
+      .rb(0.004, 1.13, 0.137, 0.052, 0.05, 0.012, 0.005, '#b59a5a')
+      .of('leather')
+      .rb(0.004, 1.13, 0.14, 0.03, 0.028, 0.012, 0.004, '#3a2618');
     b.of('chrome');
-    for (const [y, z] of [[1.27, 0.131], [1.02, 0.137], [0.92, 0.148], [0.82, 0.163]]) b.add(new T.CylinderGeometry(0.0125, 0.0125, 0.007, 14), 0.042, y, z, '#a98c52', 0, 0, Math.PI / 2 - 0.08);
+    for (const [y, z] of [
+      [1.27, 0.131],
+      [1.02, 0.137],
+      [0.92, 0.148],
+      [0.82, 0.163],
+    ])
+      b.add(new T.CylinderGeometry(0.0125, 0.0125, 0.007, 14), 0.042, y, z, '#a98c52', 0, 0, Math.PI / 2 - 0.08);
   }
   if (o === 2) {
-    topOn(F1, 'shirt', '#e3ded1', 0, 1, (x, y, z) => (y > 1.635 ? 1 : TOPS.vest[0](x, y, z)));
-    topOn(F1, 'vest', oc);
+    topOn(F1, 'shirt', '#e3ded1', 0, lod, (x, y, z) => (y > 1.635 ? 1 : TOPS.vest[0](x, y, z)));
+    topOn(F1, 'vest', oc, 0, lod);
     b.of('chrome');
-    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.ball(s * 0.03, 1.05 + i * 0.045, 0.136 + 0.012 * hill(i, 7, 3), 0.004, '#c9cdcd', 0, 0);
+    for (const s of [-1, 1])
+      for (let i = 0; i < 9; i++) b.ball(s * 0.03, 1.05 + i * 0.045, 0.136 + 0.012 * hill(i, 7, 3), 0.004, '#c9cdcd', 0, 0);
   }
   if (o === 3) {
-    topOn(F1, 'suit', oc, 0, 1, TOPS.plate[0]);
-    topOn(F1, 'plate', '#9aa3a8', 'chrome');
-    const pad = mold('pad', PADF, [-0.13, -0.05, -0.13], [0.13, 0.11, 0.13], 0.0095),
-      br = mold('brace', BRACEF, [-0.08, -0.24, -0.08], [0.08, -0.03, 0.08], 0.0095),
-      kn = mold('kneecap', KNEEF, [-0.1, -0.36, -0.06], [0.1, 0.1, 0.12], 0.0105);
+    topOn(F1, 'suit', oc, 0, lod, TOPS.plate[0]);
+    topOn(F1, 'plate', '#9aa3a8', 'chrome', lod);
+    const pad = mold('pad' + lod, PADF, [-0.13, -0.05, -0.13], [0.13, 0.11, 0.13], 0.0095 * lod),
+      br = mold('brace' + lod, BRACEF, [-0.08, -0.24, -0.08], [0.08, -0.03, 0.08], 0.0095 * lod),
+      kn = mold('kneecap' + lod, KNEEF, [-0.1, -0.36, -0.06], [0.1, 0.1, 0.12], 0.013 * lod);
     for (const s of [-1, 1]) {
       F1.add(pad, 'chrome', '#a7afb3', [BN.arm + side(s), 0.6, BN.spine, 0.4], {
         at: new T.Matrix4().makeRotationZ(-s * 0.32).setPosition(s * 0.207, 1.607, -0.002),
@@ -112,15 +123,23 @@ function avatar(look) {
     b.of('light').add(new T.CylinderGeometry(0.022, 0.022, 0.012, 20), 0, 1.44, 0.158, LED, 1.8, 0, Math.PI / 2);
     b.of('chrome').add(new T.TorusGeometry(0.027, 0.006, 8, 24), 0, 1.44, 0.156, '#5b6266');
   }
-  face(F1, sk, hc, (L[0] * 7 + L[2] * 3 + L[1]) % IRIS.length);
-  hairOn(F1, h, hc, 1, HATS[{ 1: 'cap', 2: 'beanie', 4: 'cap', 5: 'helmet' }[v(7)]]);
+  face(F1, sk, hc, (L[0] * 7 + L[2] * 3 + L[1]) % IRIS.length, lod);
+  hairOn(F1, h, hc, lod, HATS[{ 1: 'cap', 2: 'beanie', 4: 'cap', 5: 'helmet' }[v(7)]]);
   const t = v(7),
-    soft = (k, m, c, lo = HBOX[0], hi = HBOX[1], at = headAt, hq = 0.0085) =>
-      F1.add(mold('hat-' + k, HATS[k], lo, hi, hq), m, c, BN.head, { at, dark: 0.55 });
+    soft = (k, m, c, lo = HBOX[0], hi = HBOX[1], at = headAt, hq = 0.0098) =>
+      F1.add(mold('hat-' + k + lod, HATS[k], lo, hi, hq * lod), m, c, BN.head, { at, dark: 0.55 });
   if (t === 1) soft('cap', 'cotton', oc);
   if (t === 2) {
     soft('beanie', 'knit', oc);
-    soft('pom', 'cotton', '#ece7da', [-0.06, -0.06, -0.06], [0.06, 0.06, 0.06], new T.Matrix4().setPosition(0, HEADY + 0.262, -0.012), 0.0085);
+    soft(
+      'pom',
+      'cotton',
+      '#ece7da',
+      [-0.06, -0.06, -0.06],
+      [0.06, 0.06, 0.06],
+      new T.Matrix4().setPosition(0, HEADY + 0.262, -0.012),
+      0.0085,
+    );
   }
   if (t === 3) {
     hb.of('rubber').add(new T.TorusGeometry(0.45, 0.04, 12, 40, Math.PI), 0, 1.8, -0.02, '#23272a');
@@ -135,7 +154,30 @@ function avatar(look) {
   }
   if (t === 4)
     hb.of('cotton')
-      .add(new T.LatheGeometry([[0, 0.03], [0.4, 0.03], [0.54, 0.05], [0.575, 0.075], [0.56, 0.085], [0.52, 0.06], [0.37, 0.05], [0.345, 0.12], [0.34, 0.35], [0.365, 0.56], [0.36, 0.585], [0.33, 0.595], [0, 0.6]].map(q => new T.Vector2(...q)), 40), 0, 2.0, -0.03, '#1b1d1f')
+      .add(
+        new T.LatheGeometry(
+          [
+            [0, 0.03],
+            [0.4, 0.03],
+            [0.54, 0.05],
+            [0.575, 0.075],
+            [0.56, 0.085],
+            [0.52, 0.06],
+            [0.37, 0.05],
+            [0.345, 0.12],
+            [0.34, 0.35],
+            [0.365, 0.56],
+            [0.36, 0.585],
+            [0.33, 0.595],
+            [0, 0.6],
+          ].map(q => new T.Vector2(...q)),
+          40,
+        ),
+        0,
+        2.0,
+        -0.03,
+        '#1b1d1f',
+      )
       .add(new T.CylinderGeometry(0.349, 0.36, 0.1, 40, 1, true), 0, 2.11, -0.03, '#7a2c30');
   if (t === 5) {
     soft('helmet', 'paint', oc);
@@ -159,14 +201,23 @@ function avatar(look) {
     for (let i = 0; i < 8; i++) {
       const x = Math.cos(i * 0.785) * 0.37,
         z = Math.sin(i * 0.785) * 0.37 - 0.03;
-      hb.of('gold').add(new T.ConeGeometry(0.075, 0.2, 10), x, 2.23, z, '#e0b050').ball(x, 2.34, z, 0.03, '#e0b050', 0, 1);
+      hb.of('gold')
+        .add(new T.ConeGeometry(0.075, 0.2, 10), x, 2.23, z, '#e0b050')
+        .ball(x, 2.34, z, 0.03, '#e0b050', 0, 1);
       hb.of('gem').ball(x * 1.03, 2.07, z * 1.03, 0.034, i % 2 ? '#c02040' : '#2050c0', 0, 1);
     }
   }
   if (t === 8) {
     const at = new T.Matrix4().makeScale(0.25, 0.25, 0.25).setPosition(0, HEADY + 0.182, -0.03);
-    F1.add(MOLDS.snail, 'wet', '#a58e68', BN.head, { at });
-    F1.add(MOLDS.shell, 'paint', ['#b07a3e', (x, y, z, c) => c.multiplyScalar(0.62 + 0.75 * (0.5 + 0.5 * Math.sin(Math.hypot(y - 0.46, z + 0.12) * 46)))], BN.head, { at });
+    const [a, q] = snailM();
+    F1.add(a, 'wet', '#a58e68', BN.head, { at });
+    F1.add(
+      q,
+      'paint',
+      ['#b07a3e', (x, y, z, c) => c.multiplyScalar(0.62 + 0.75 * (0.5 + 0.5 * Math.sin(Math.hypot(y - 0.46, z + 0.12) * 46)))],
+      BN.head,
+      { at },
+    );
   }
   const f = v(8),
     X1 = EYE[0] * HQ,
@@ -186,11 +237,25 @@ function avatar(look) {
         .limb([s * (X1 + 0.036), Y1 + 0.013, Z1 - 0.006], [s * 0.129, Y1 + 0.006, -0.004], 0.0044, 0.0036, '#15181a', 6);
     fb.rb(0, Y1 + 0.013, Z1 + 0.003, 0.03, 0.008, 0.008, 0.003, '#07090a');
   }
-  if (f === 3 || f === 4) F1.add(mold('tash', BEARDS.tash, [-0.06, -0.09, 0.07], [0.06, -0.04, 0.15], 0.0052), 'hair', hc, BN.head, { at: headAt });
-  if (f === 4) F1.add(mold('beard', BEARDS.beard, [-0.15, -0.23, -0.06], [0.15, 0.03, 0.16], 0.0078), 'hair', hc, BN.head, { at: headAt, dark: 0.6 });
+  if (f === 3 || f === 4)
+    F1.add(mold('tash' + lod, BEARDS.tash, [-0.06, -0.09, 0.07], [0.06, -0.04, 0.15], 0.0052 * lod), 'hair', hc, BN.head, { at: headAt });
+  if (f === 4)
+    F1.add(mold('beard' + lod, BEARDS.beard, [-0.15, -0.23, -0.06], [0.15, 0.03, 0.16], 0.0078 * lod), 'hair', hc, BN.head, {
+      at: headAt,
+      dark: 0.6,
+    });
   if (hb.p.length) F1.batch(hb, BN.head, hatAt);
   if (fb.p.length) F1.batch(fb, BN.head);
-  if (L[6] < 6) F1.add(mold('scarf', SCARFF, [-0.17, 1.58, -0.18], [0.17, 1.79, 0.16], 0.0105), 'knit', LK[6].c[L[6]], [BN.spine, 0.6, BN.head, 0.4], { dark: 0.7 });
+  if (L[6] < 6)
+    F1.add(
+      mold('scarf' + lod, SCARFF, [-0.17, 1.58, -0.18], [0.17, 1.79, 0.16], 0.013 * lod),
+      'knit',
+      LK[6].c[L[6]],
+      [BN.spine, 0.6, BN.head, 0.4],
+      {
+        dark: 0.7,
+      },
+    );
   if (b.p.length) F1.batch(b, wTop);
   const k = v(9),
     cl = (x, y, z, w, hh, c, gl, e) => {
@@ -199,13 +264,13 @@ function avatar(look) {
       for (let i = 0; i < q.count; i++) {
         const f1 = 0.5 - q.getY(i) / hh;
         q.setX(i, q.getX(i) * (0.62 + f1 * 0.45));
-        q.setZ(i, q.getZ(i) - f1 * f1 * 0.16 + Math.cos((q.getX(i) / w) * 20) * 0.026 * f1 - (q.getX(i) * q.getX(i)) * -0.35 * (1 - f1));
+        q.setZ(i, q.getZ(i) - f1 * f1 * 0.16 + Math.cos((q.getX(i) / w) * 20) * 0.026 * f1 - q.getX(i) * q.getX(i) * -0.35 * (1 - f1));
       }
       p.computeVertexNormals();
       return bk.of(gl > 0.6 ? 'light' : 'cotton').add(p, x, y, z, c, gl, 0, e);
     };
   if (k === 1) {
-    bf.add(mold('pack', PACKF, [-0.2, 1.14, -0.42], [0.2, 1.68, -0.12], 0.0145), 'cotton', '#6b5638', 0, { dark: 0.6 });
+    bf.add(mold('pack' + lod, PACKF, [-0.2, 1.14, -0.42], [0.2, 1.68, -0.12], 0.0145 * lod), 'cotton', '#6b5638', 0, { dark: 0.6 });
     for (const s of [-1, 1]) {
       const q = [
         [s * 0.1, 1.6, -0.17],
@@ -216,12 +281,15 @@ function avatar(look) {
         [s * 0.16, 1.24, -0.16],
       ];
       for (let i = 0; i < 5; i++) bk.of('leather').limb(q[i], q[i + 1], 0.0165, 0.0165, '#4a3421', 7);
-      bk.rb(s * 0.07, 1.5, -0.36, 0.028, 0.15, 0.012, 0.005, '#4a3421').of('chrome').rb(s * 0.07, 1.45, -0.368, 0.034, 0.03, 0.01, 0.004, '#b9a06a');
+      bk.rb(s * 0.07, 1.5, -0.36, 0.028, 0.15, 0.012, 0.005, '#4a3421')
+        .of('chrome')
+        .rb(s * 0.07, 1.45, -0.368, 0.034, 0.03, 0.01, 0.004, '#b9a06a');
     }
   }
   if (k === 2 || k === 5) {
     cl(0, 1.17, -0.2, 0.62, 1.05, k === 5 ? '#16201d' : L[6] === 6 ? '#7a2434' : LK[6].c[L[6]], 0, 0.05);
-    if (k === 5) for (let i = 0; i < 3; i++) bk.of('light').box(0, 1.42 - i * 0.2, -0.24 - i * 0.045, 0.3, 0.05, 0.02, [GR, CY, PK][i], 1.6);
+    if (k === 5)
+      for (let i = 0; i < 3; i++) bk.of('light').box(0, 1.42 - i * 0.2, -0.24 - i * 0.045, 0.3, 0.05, 0.02, [GR, CY, PK][i], 1.6);
   }
   if (k === 3)
     for (const s of [-1, 1])

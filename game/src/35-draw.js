@@ -16,7 +16,8 @@ const seatOf = r => ({ kart: [-0.42, -0.28, 1], hover: [0.02, -0.3, 1], truck: [
 const FOLK = touch ? 40 : 64;
 /* The people in the street. Seven kinds of body, each drawn all at once. Every person brings its own four colours
    (skin, hair, top, trousers) and the angles of its joints, and the graphics card bends the arms and legs. */
-const CROWD = [
+const CROWD = [],
+  CWK = [
     ['shirt', 0, 0],
     ['hoodie', 4, 1],
     ['coat', 2, 0],
@@ -24,18 +25,28 @@ const CROWD = [
     ['shirt', 5, 0],
     ['hoodie', 0, 2],
     ['coat', 0, 3],
-  ].map(([top, hair, more], i) => {
-    const f = new Flesh(),
-      l = 1.75;
+  ],
+  CWN = CWK.length;
+/* everybody has two bodies: a good one for close by, and a light one for when the camera is far away */
+const NEARC = 24;
+for (let i = 0; i < CWN * 2; i++)
+  whenIdle(() => {
+    const [top, hair, more] = CWK[i % CWN],
+      far = i < CWN,
+      [lh, lr, l, la, ls] = far ? [3.3, 2.7, 2.5, 2.7, 2.8] : [1.6, 1.6, 1.5, 1.5, 1.6];
+    const f = new Flesh();
     f.slot = 1;
-    face(f, '#ffffff', '#ffffff', i, l);
-    handsOn(f, '#ffffff', l);
+    face(f, '#ffffff', '#ffffff', i, lh);
+    handsOn(f, '#ffffff', la);
     // eyes and brows were added with the face: eyes keep their own colour, brows take the hair's
     for (let q = 0; q < f.s.length; q++) f.g[q] = f.s[q] === SF.eye ? 0 : f.s[q] === SF.hair ? 2 : 1;
     f.slot = 2;
-    if (more === 1) f.add(mold('hat-cap' + l, HATS.cap, ...HBOX, 0.0135), 'cotton', '#d8d2c4', BN.head, { at: headAt });
-    else hairOn(f, hair, '#ffffff', l);
-    if (more === 3) f.add(mold('beard' + l, BEARDS.beard, [-0.15, -0.23, -0.06], [0.15, 0.03, 0.16], 0.012), 'hair', '#ffffff', BN.head, { at: headAt });
+    if (more === 1) f.add(mold('hat-cap' + lr, HATS.cap, ...HBOX, 0.0092 * lr), 'cotton', '#d8d2c4', BN.head, { at: headAt });
+    else hairOn(f, hair, '#ffffff', lr);
+    if (more === 3)
+      f.add(mold('beard' + lr, BEARDS.beard, [-0.15, -0.23, -0.06], [0.15, 0.03, 0.16], 0.0075 * lr), 'hair', '#ffffff', BN.head, {
+        at: headAt,
+      });
     f.slot = 3;
     if (top === 'vest') {
       f.slot = 0;
@@ -51,7 +62,7 @@ const CROWD = [
     f.slot = 4;
     legsOn(f, '#ffffff', l);
     f.slot = 0;
-    shoesOn(f, top === 'coat', ['#d9d4c8', '#3a2a1e', '#23272a', '#6b4a30'][i % 4], '#e4dfd2', l);
+    shoesOn(f, top === 'coat', ['#d9d4c8', '#3a2a1e', '#23272a', '#6b4a30'][(i % CWN) % 4], '#e4dfd2', ls);
     const g = f.geo(),
       n = f.k,
       jt = new Float32Array(n * 4);
@@ -69,23 +80,34 @@ const CROWD = [
       }
     }
     g.setAttribute('jt', new T.BufferAttribute(jt, 4));
-    for (const k of ['pa', 'pb', 'pk']) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(FOLK * 4), 4).setUsage(k === 'pk' ? T.StaticDrawUsage : T.DynamicDrawUsage));
+    for (const k of ['pa', 'pb', 'pk'])
+      g.setAttribute(
+        k,
+        new T.InstancedBufferAttribute(new Float32Array(FOLK * 4), 4).setUsage(k === 'pk' ? T.StaticDrawUsage : T.DynamicDrawUsage),
+      );
     const m = new T.InstancedMesh(g, crowdM, FOLK);
     m.customDepthMaterial = crowdD;
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
     m.count = 0;
     scene.add(m);
-    return m;
-  }),
-  CWN = CROWD.length;
+    CROWD[i] = m;
+  });
 const folk = Array.from({ length: FOLK }, (_, i) => {
   const k = ['#d9a884', '#7d5238', '#b98260', '#e6bd9c', '#5a3826'][(i * 3) % 5],
     hr = ['#2b1b14', '#a3804a', '#5a4a42', '#16181c', '#7a3a22', '#9a958c'][(i * 5 + (i >> 2)) % 6],
     tp = ['#a83f36', '#3f7394', '#c8a45a', '#6b4f86', '#5c8a3c', '#b85a72', '#dedace', '#2f8079', '#34496b', '#a8702c'][(i * 7) % 10],
     tr = ['#2f3f5c', '#3a352e', '#5d666b', '#7a6547', '#22272c'][i % 5];
   // where they are now is where they go on next time, so the colours stay with the person
-  return { p: V(rand(-6, 6), 0, rand(4, 8)), a: rand(0, 6), t: null, w: 0, sp: rand(1.25, 1.9), h: rand(0.94, 1.06), ck: [k, hr, tp, tr].map(c => parseInt(c.slice(1), 16)) };
+  return {
+    p: V(rand(-6, 6), 0, rand(4, 8)),
+    a: rand(0, 6),
+    t: null,
+    w: 0,
+    sp: rand(1.25, 1.9),
+    h: rand(0.94, 1.06),
+    ck: [k, hr, tp, tr].map(c => parseInt(c.slice(1), 16)),
+  };
 });
 const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
   SCAF = Array.from({ length: 8 }, () => {
@@ -168,7 +190,7 @@ function draw(dt) {
   }
   $('hud').hidden = dressing || !play || PHOTO.on > 0;
   if (dressing) {
-    pet.visible = false;
+    if (pet) pet.visible = false;
     look.copy(P.p);
     camD += ((W > 900 ? 6.6 : 8) - camD) * Math.min(1, dt * 7);
     P.dir = Math.PI * 0.25 + Math.sin(t * 0.7) * 0.7;
@@ -259,8 +281,9 @@ function draw(dt) {
   }
   const mvg = Math.hypot(P.v.x, P.v.z);
   hero.visible = play && G.ride !== 'truck';
-  for (const id in veh) {
-    const m = veh[id];
+  if (G.ride) veh[G.ride];
+  for (const id in veh1) {
+    const m = veh1[id];
     m.visible = play && G.ride === id;
     if (m.visible) {
       m.position.set(P.p.x, P.p.y + (id === 'hover' ? 0.25 + Math.sin(t * 4) * 0.1 : id === 'ship' ? Math.sin(t * 1.5) * 0.3 : 0), P.p.z);
@@ -303,6 +326,7 @@ function draw(dt) {
     if (q < 0) greet.i = -1;
     else if (t > greet.t) folk[q].met = t + 40;
   }
+  for (const m of CROWD) if (m) m.n = 0;
   for (let i = 0; i < crowd; i++) {
     const f = folk[i];
     f.w -= dt;
@@ -350,10 +374,19 @@ function draw(dt) {
     SF1.set(h1, h1, h1);
     const tk0 = near2 && f.k < 0.5 ? 1 : 0;
     f.tk = (f.tk || 0) + (tk0 - (f.tk || 0)) * Math.min(1, dt * 6);
-    Q.setFromEuler(E.set((0.02 + 0.012 * br) * (1 - f.k) + 0.035 * f.k, f.a - c1 * 0.09, 0.022 * Math.sin(t * 0.5 + i) * (1 - f.k) + 0.018 * Math.sin(f.ph * 6.2832) * f.k, 'YXZ'));
+    Q.setFromEuler(
+      E.set(
+        (0.02 + 0.012 * br) * (1 - f.k) + 0.035 * f.k,
+        f.a - c1 * 0.09,
+        0.022 * Math.sin(t * 0.5 + i) * (1 - f.k) + 0.018 * Math.sin(f.ph * 6.2832) * f.k,
+        'YXZ',
+      ),
+    );
     M.compose(A.set(x, y, z), Q, SF1);
-    const cm = CROWD[i % CWN],
-      n1 = (i / CWN) | 0,
+    const close = Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) * (cam.fov / 30) < NEARC,
+      cm = (close && CROWD[(i % CWN) + CWN]) || CROWD[i % CWN];
+    if (!cm) continue;
+    const n1 = cm.n++,
       ga = cm.geometry.attributes,
       [h0, k0] = legOf(f.ph, f.sp),
       [h2, k2] = legOf(f.ph + 0.5, f.sp),
@@ -371,9 +404,10 @@ function draw(dt) {
     ga.pk.setXYZW(n1, ...f.ck);
   }
   E.order = 'XYZ';
-  CROWD.forEach((m, k) => {
-    m.count = Math.floor((crowd + CWN - 1 - k) / CWN);
+  CROWD.forEach(m => {
+    m.count = m.n;
     m.visible = m.count > 0;
+    m.castShadow = crowdPic.q > 0;
     if (!m.visible) return;
     m.instanceMatrix.needsUpdate = true;
     for (const q of ['pa', 'pb', 'pk']) m.geometry.attributes[q].needsUpdate = true;
@@ -423,7 +457,7 @@ function draw(dt) {
   }
   fxI.instanceMatrix.needsUpdate = true;
   if (has('launch') && play && !dressing) {
-    pet.visible = !G.ride;
+    petNow().visible = !G.ride;
     pet.position.lerp(A.set(P.p.x - Math.sin(P.dir) * 2.2, pet.position.y, P.p.z - Math.cos(P.dir) * 2.2), Math.min(1, dt * 5));
     // it slides over the ground, floats on water and hops a little when it has to hurry
     const h =

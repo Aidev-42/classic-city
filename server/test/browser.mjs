@@ -449,6 +449,32 @@ try {
   assert.match(await c.textContent('#soc'), /City score: place \d+ of \d+/);
   for (const n of ['People', 'Genesis', 'Race', 'Votes']) await c.click(`#soc .sw button:text-is("${n}")`);
   await c.evaluate(() => __y.shutAll());
+  // every part of every look makes a whole figure, and nobody in the street or in the water is missing
+  await until('people, cars and animals are built', () => c.evaluate(() => !__y.LATER.length));
+  assert.equal(
+    await c.evaluate(() => {
+      const bad = [],
+        fine = m => {
+          const p = m.geometry.attributes.position.array;
+          return p.length > 300 && p.every(Number.isFinite);
+        };
+      __y.LOOKS.forEach((q, i) =>
+        (q.c || q.o).forEach((_, j) => {
+          if (q.c && j > 1) return;
+          const l = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+          l[i] = j;
+          const g = __y.avatar(l);
+          if (!fine(g.skin) || g.skin.skeleton.bones.length !== 14) bad.push(q.k + j);
+          g.traverse(o => o.geometry?.dispose());
+        }),
+      );
+      for (const id in __y.veh) if (!fine(__y.veh[id])) bad.push(id);
+      for (const m of __y.CROWD) if (!fine(m)) bad.push('crowd');
+      for (const m of __y.swimmers) if (!fine(m.skin)) bad.push('water');
+      return bad.join();
+    }),
+    '',
+  );
   await c.click('#ecoB');
   await c.click('#goalB');
   assert.match(await c.textContent('#insB'), /First steps[\s\S]*Today[\s\S]*This week/);

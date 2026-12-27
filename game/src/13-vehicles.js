@@ -6,6 +6,7 @@ const RIDE = {
     ship: { sp: 25, r: 1.4, fly: 9 },
   },
   veh = {};
+let veh1; // only those that are already built
 /* the bodywork: soft sheets of metal, sculpted once. Zero is the ground between the wheels, z points forward */
 const box2 = (x, y, z, c, h, r) => sdR(x - c[0], y - c[1], z - c[2], h[0], h[1], h[2], r),
   // the arch over a wheel
@@ -92,7 +93,7 @@ const KARTF = (x, y, z) => {
       (WG[r + ',' + s] ??= (() => {
         const b = new Batch(),
           h = w / 2,
-          n = touch ? 40 : 64,
+          n = touch ? 32 : 48,
           pr = [
             [0.62, -0.72],
             [0.7, -0.92],
@@ -145,11 +146,11 @@ const KARTF = (x, y, z) => {
             [0.62, 0.82],
             [0.57, 0.66],
           ].map(q => new T.Vector2(q[0] * r, q[1] * h)),
-          36,
+          touch ? 22 : 30,
         );
         b.of('chrome')
-          .add(rim, 0, 0, 0, '#c4cacc', 0, 0, 0, -Math.PI / 2 * s)
-          .add(rim.clone().scale(-1, 1, 1), 0, 0, 0, '#7d8588', 0, 0, 0, -Math.PI / 2 * s);
+          .add(rim, 0, 0, 0, '#c4cacc', 0, 0, 0, (-Math.PI / 2) * s)
+          .add(rim.clone().scale(-1, 1, 1), 0, 0, 0, '#7d8588', 0, 0, 0, (-Math.PI / 2) * s);
         b.of('metal')
           .add(new T.CylinderGeometry(r * 0.42, r * 0.42, h * 0.16, 30), -s * h * 0.05, 0, 0, '#8d9496', 0, 0, 0, Math.PI / 2)
           .of('paint')
@@ -165,18 +166,28 @@ const KARTF = (x, y, z) => {
               r * 0.052,
               r * 0.04,
               '#d3d8d9',
-              7,
+              6,
             );
           }
         b.add(new T.CylinderGeometry(r * 0.13, r * 0.16, h * 0.36, 22), s * h * 0.55, 0, 0, '#d3d8d9', 0, 0, 0, -s * (Math.PI / 2));
-        b.of('paint').add(new T.SphereGeometry(r * 0.085, 16, 8, 0, 6.3, 0, 1.6), s * h * 0.72, 0, 0, '#1d2123', 0, 0, 0, -s * (Math.PI / 2));
+        b.of('paint').add(
+          new T.SphereGeometry(r * 0.085, 16, 8, 0, 6.3, 0, 1.6),
+          s * h * 0.72,
+          0,
+          0,
+          '#1d2123',
+          0,
+          0,
+          0,
+          -s * (Math.PI / 2),
+        );
         return b.mesh('body').geometry;
       })()),
     // a lamp: a chrome ring, a mirror and the light in it
     lamp = (b, x, y, z, r) =>
       b
         .of('chrome')
-        .add(new T.TorusGeometry(r, r * 0.17, 10, 28), x, y, z, '#d3d8d9')
+        .add(new T.TorusGeometry(r, r * 0.17, 8, 22), x, y, z, '#d3d8d9')
         .add(new T.SphereGeometry(r * 1.05, 20, 10, 0, 6.3, 0, 1.5), x, y, z - r * 0.55, '#9aa1a4', 0, 0, -Math.PI / 2)
         .of('light')
         .add(new T.SphereGeometry(r * 0.96, 20, 10, 0, 6.3, 0, 1.2).scale(1, 0.4, 1), x, y, z - r * 0.18, '#fff2d8', 3, 0, Math.PI / 2),
@@ -188,24 +199,39 @@ const KARTF = (x, y, z) => {
           [-0.84, 0.24, -1.44],
           [0.84, 1.14, 1.64],
         ];
-        f.add(mold('kart', KARTF, ...box, 0.027), 'paint', '#a81d16', 0, { dark: 0.45 });
+        f.add(mold('kart', KARTF, ...box, 0.034), 'paint', '#a81d16', 0, { dark: 0.45 });
         // a white stripe with a thin line beside it, painted over the nose and the back
         f.add(
-          mold('kartS', (x, y, z) => smx(KARTF(x, y, z) - 0.004, Math.min(Math.abs(x) - 0.075, Math.abs(Math.abs(x) - 0.105) - 0.011), 0.004), [-0.13, 0.36, -1.44], [0.13, 1.1, 1.62], 0.015),
+          peel(
+            mold(
+              'kartS',
+              (x, y, z) => smx(KARTF(x, y, z) - 0.004, Math.min(Math.abs(x) - 0.075, Math.abs(Math.abs(x) - 0.115) - 0.0165), 0.004),
+              [-0.15, 0.36, -1.44],
+              [0.15, 1.1, 1.62],
+              0.019,
+            ),
+            KARTF,
+          ),
           'paint',
           '#efece4',
           0,
           { dark: 0.3 },
         );
-        f.add(mold('kartB', KARTB, ...box, 0.024), 'rubber', '#25292b', 0, { dark: 0.4 });
-        f.add(mold('seat', SEATF, [-0.36, 0.4, -0.86], [0.36, 1.28, 0.1], 0.021), 'leather', '#2a2523', 0, { dark: 0.6 });
+        f.add(mold('kartB', KARTB, ...box, 0.04), 'rubber', '#25292b', 0, { dark: 0.4 });
+        f.add(mold('seat', SEATF, [-0.36, 0.4, -0.86], [0.36, 1.28, 0.1], 0.028), 'leather', '#2a2523', 0, { dark: 0.6 });
         // arches over the wheels
         for (const [z, q] of [
           [-0.85, 'kaB'],
           [0.92, 'kaF'],
         ])
           f.add(
-            mold(q, (x, y, z1) => arch(Math.abs(x), y, z1, 0.75, 0.38, z, 0.475, 0.17, 0.014, 0.16), [-0.98, 0.5, z - 0.54], [0.98, 0.92, z + 0.54], 0.021),
+            mold(
+              q,
+              (x, y, z1) => arch(Math.abs(x), y, z1, 0.75, 0.38, z, 0.475, 0.17, 0.014, 0.16),
+              [-0.98, 0.5, z - 0.54],
+              [0.98, 0.92, z + 0.54],
+              0.021,
+            ),
             'paint',
             '#a81d16',
             0,
@@ -229,7 +255,17 @@ const KARTF = (x, y, z) => {
               .limb([s * 0.36, 0.42, z - q], [s * 0.66, 0.38, z], 0.021, 0.021, '#8d9598', 8)
               .limb([s * 0.36, 0.42, z + q], [s * 0.66, 0.38, z], 0.021, 0.021, '#8d9598', 8);
             for (let i = 0; i < 6; i++)
-              b.of('paint').add(new T.TorusGeometry(0.036, 0.009, 6, 16).rotateX(Math.PI / 2), s * (0.6 - i * 0.022), 0.46 + i * 0.026, z, '#e8b52a', 0, 0, 0, s * 0.7);
+              b.of('paint').add(
+                new T.TorusGeometry(0.036, 0.009, 4, 10).rotateX(Math.PI / 2),
+                s * (0.6 - i * 0.022),
+                0.46 + i * 0.026,
+                z,
+                '#e8b52a',
+                0,
+                0,
+                0,
+                s * 0.7,
+              );
           }
           // mirrors and the posts of the wing
           b.of('chrome')
@@ -245,7 +281,8 @@ const KARTF = (x, y, z) => {
         }
         const w = new T.BoxGeometry(1.38, 0.022, 0.36, 1, 1, 10),
           p = w.attributes.position;
-        for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + 0.8 * ss(-0.18, 0.1, p.getZ(i))) - 0.055 * (1 - ((p.getZ(i) - 0.18) / 0.36) ** 2) + 0.05);
+        for (let i = 0; i < p.count; i++)
+          p.setY(i, p.getY(i) * (1 + 0.8 * ss(-0.18, 0.1, p.getZ(i))) - 0.055 * (1 - ((p.getZ(i) - 0.18) / 0.36) ** 2) + 0.05);
         w.computeVertexNormals();
         b.of('paint').add(w, 0, 1.27, -1.26, '#a81d16');
         // the wheel in your hands
@@ -254,7 +291,8 @@ const KARTF = (x, y, z) => {
           .of('leather')
           .add(new T.TorusGeometry(0.175, 0.021, 12, 36), 0, 1.02, 0.28, '#1b1c1d', 0, 0, -0.85)
           .of('chrome');
-        for (let i = 0; i < 3; i++) b.add(new T.BoxGeometry(0.03, 0.165, 0.008).translate(0, 0.085, 0), 0, 1.02, 0.28, '#b4babc', 0, 0, -0.85, i * 2.094 + 1.047);
+        for (let i = 0; i < 3; i++)
+          b.add(new T.BoxGeometry(0.03, 0.165, 0.008).translate(0, 0.085, 0), 0, 1.02, 0.28, '#b4babc', 0, 0, -0.85, i * 2.094 + 1.047);
         b.of('rubber').rb(0, 0.84, 0.56, 0.44, 0.1, 0.1, 0.035, '#1b1c1d', 0, 0, -0.5);
         for (const x of [-0.12, 0, 0.12])
           b.of('chrome')
@@ -267,13 +305,14 @@ const KARTF = (x, y, z) => {
         for (const x of [-0.74, 0.74]) for (const z of [-0.85, 0.92]) wheel(x, z, 0.38, 0.3);
       }
       if (id === 'truck') {
-        f.add(mold('truck', TRUCKF, [-1.3, 0.54, 0.3], [1.3, 2.66, 2.76], 0.036), 'paint', '#b98a1f', 0, { dark: 0.5 });
+        f.add(mold('truck', TRUCKF, [-1.3, 0.54, 0.3], [1.3, 2.66, 2.76], 0.045), 'paint', '#b98a1f', 0, { dark: 0.5 });
         b.of('metal')
           .rb(0, 0.72, -0.1, 0.9, 0.18, 4.7, 0.04, '#33383a')
           .rb(0, 0.52, -1.5, 1.6, 0.13, 0.13, 0.05, '#2b2f31')
           .rb(0, 0.52, 1.6, 1.6, 0.11, 0.11, 0.05, '#2b2f31');
         for (const s of [-1, 1])
-          for (const z of [-1.5, 1.6]) for (let i = 0; i < 3; i++) b.rb(s * 0.62, 0.6 + i * 0.03, z, 0.08, 0.022, 1.2 - i * 0.28, 0.01, '#2b2f31');
+          for (const z of [-1.5, 1.6])
+            for (let i = 0; i < 3; i++) b.rb(s * 0.62, 0.6 + i * 0.03, z, 0.08, 0.022, 1.2 - i * 0.28, 0.01, '#2b2f31');
         b.of('glass')
           .rb(0, 2.06, 1.6, 1.52, 0.62, 0.03, 0.01, '#fff', 0, 0, -0.216)
           .rb(0, 2.08, 0.54, 1.24, 0.5, 0.03, 0.01, '#fff')
@@ -287,7 +326,16 @@ const KARTF = (x, y, z) => {
         for (const s of [-1, 1]) b.rb(s * 0.52, 1.135, 2.63, 0.035, 0.47, 0.07, 0.015, '#d3d8d9');
         b.add(new T.CylinderGeometry(0.105, 0.105, 2.1, 20).scale(1, 1, 0.75), 0, 0.68, 2.66, '#d3d8d9', 0, 0, 0, Math.PI / 2);
         for (const s of [-1, 1]) {
-          b.add(new T.SphereGeometry(0.105, 18, 10).scale(1, 1, 0.75), s * 1.05, 0.68, 2.66, '#d3d8d9').rb(s * 0.42, 0.7, 2.66, 0.05, 0.27, 0.12, 0.02, '#d3d8d9');
+          b.add(new T.SphereGeometry(0.105, 18, 10).scale(1, 1, 0.75), s * 1.05, 0.68, 2.66, '#d3d8d9').rb(
+            s * 0.42,
+            0.7,
+            2.66,
+            0.05,
+            0.27,
+            0.12,
+            0.02,
+            '#d3d8d9',
+          );
           lamp(b, s * 0.86, 1.13, 2.4, 0.145);
           b.of('chrome')
             .rb(s * 0.985, 1.42, 0.84, 0.03, 0.03, 0.17, 0.012, '#d3d8d9')
@@ -309,9 +357,11 @@ const KARTF = (x, y, z) => {
           b.rb(0, 2.56, 1.24, 0.1, 0.045, 0.06, 0.02, '#ffb43c', 1.8);
         }
         // the bed: planks in a steel frame
-        for (let i = 0; i < 7; i++) b.of('boards').rb(-0.93 + i * 0.31, 0.93, -0.98, 0.3, 0.07, 2.9, 0.012, ['#94703f', '#86653b', '#9c7a4c'][i % 3]);
+        for (let i = 0; i < 7; i++)
+          b.of('boards').rb(-0.93 + i * 0.31, 0.93, -0.98, 0.3, 0.07, 2.9, 0.012, ['#94703f', '#86653b', '#9c7a4c'][i % 3]);
         for (const s of [-1, 1]) {
-          for (let i = 0; i < 3; i++) b.of('boards').rb(s * 1.07, 1.1 + i * 0.21, -0.98, 0.05, 0.19, 2.86, 0.012, ['#9c7a4c', '#8d6b40', '#a58352'][i]);
+          for (let i = 0; i < 3; i++)
+            b.of('boards').rb(s * 1.07, 1.1 + i * 0.21, -0.98, 0.05, 0.19, 2.86, 0.012, ['#9c7a4c', '#8d6b40', '#a58352'][i]);
           for (let i = 0; i < 5; i++) b.of('metal').rb(s * 1.105, 1.26, -2.36 + i * 0.69, 0.04, 0.74, 0.07, 0.012, '#3a4043');
           b.rb(s * 1.09, 0.89, -0.98, 0.08, 0.08, 2.96, 0.02, '#3a4043').rb(s * 1.09, 1.63, -0.98, 0.08, 0.04, 2.96, 0.015, '#3a4043');
         }
@@ -338,7 +388,16 @@ const KARTF = (x, y, z) => {
               [0.44, '#d4b080'],
               [0.18, '#b98a58'],
             ])
-              b.of('smooth').add(new T.CylinderGeometry(r * q, r * q, 0.012, 18), x, y, -0.98 + z + s * (1.25 + (1 - q) * 0.006), c, 0, 0, Math.PI / 2);
+              b.of('smooth').add(
+                new T.CylinderGeometry(r * q, r * q, 0.012, 18),
+                x,
+                y,
+                -0.98 + z + s * (1.25 + (1 - q) * 0.006),
+                c,
+                0,
+                0,
+                Math.PI / 2,
+              );
         });
         for (const z of [-1.7, -0.3])
           b.of('cotton')
@@ -348,9 +407,18 @@ const KARTF = (x, y, z) => {
         for (const x of [-0.98, 0.98]) for (const z of [-1.5, 1.6]) wheel(x, z, 0.52, 0.36);
       }
       if (id === 'hover') {
-        f.add(mold('bike', BIKEF, [-0.42, 0.44, -1.62], [0.42, 1.2, 1.76], 0.021), 'paint', '#dcdcd8', 0, { dark: 0.5 });
+        f.add(mold('bike', BIKEF, [-0.42, 0.44, -1.62], [0.42, 1.2, 1.76], 0.028), 'paint', '#dcdcd8', 0, { dark: 0.5 });
         f.add(
-          mold('bikeS', (x, y, z) => smx(BIKEF(x, y, z) - 0.004, Math.max(Math.abs(y - 0.86 - z * 0.1) - 0.028, 0.05 - Math.abs(x)), 0.004), [-0.42, 0.6, -1.2], [0.42, 1.12, 1.5], 0.015),
+          peel(
+            mold(
+              'bikeS',
+              (x, y, z) => smx(BIKEF(x, y, z) - 0.004, Math.max(Math.abs(y - 0.86 - z * 0.1) - 0.028, 0.05 - Math.abs(x)), 0.004),
+              [-0.42, 0.6, -1.2],
+              [0.42, 1.12, 1.5],
+              0.018,
+            ),
+            BIKEF,
+          ),
           'paint',
           '#2fae1c',
           0,
@@ -359,7 +427,13 @@ const KARTF = (x, y, z) => {
         f.add(
           mold(
             'bikeSeat',
-            (x, y, z) => smn(sdR(x, y - 0.94 - 0.07 * ss(-0.35, -0.85, z), z + 0.33, 0.165 - 0.05 * ss(-0.1, 0.2, z), 0.06, 0.5, 0.055), sdE(x, y - 1.07, z + 0.82, 0.13, 0.075, 0.1), 0.06) + 0.008 * hill(z, -0.32, 0.01),
+            (x, y, z) =>
+              smn(
+                sdR(x, y - 0.94 - 0.07 * ss(-0.35, -0.85, z), z + 0.33, 0.165 - 0.05 * ss(-0.1, 0.2, z), 0.06, 0.5, 0.055),
+                sdE(x, y - 1.07, z + 0.82, 0.13, 0.075, 0.1),
+                0.06,
+              ) +
+              0.008 * hill(z, -0.32, 0.01),
             [-0.24, 0.8, -1.0],
             [0.24, 1.22, 0.3],
             0.0185,
@@ -370,15 +444,15 @@ const KARTF = (x, y, z) => {
           { dark: 0.5 },
         );
         b.of('chrome')
-          .limb([0, 1.02, 0.92], [0, 1.2, 0.78], 0.03, 0.026, '#b4babc', 10)
-          .limb([-0.34, 1.23, 0.72], [0.34, 1.23, 0.72], 0.018, 0.018, '#c9cfd1', 10);
+          .limb([0, 1.02, 0.86], [0, 1.31, 0.55], 0.03, 0.026, '#b4babc', 10)
+          .limb([-0.34, 1.32, 0.5], [0.34, 1.32, 0.5], 0.018, 0.018, '#c9cfd1', 10);
         for (const s of [-1, 1])
           b.of('rubber')
-            .limb([s * 0.28, 1.23, 0.72], [s * 0.43, 1.21, 0.66], 0.027, 0.027, '#17191a', 10)
+            .limb([s * 0.28, 1.32, 0.5], [s * 0.43, 1.3, 0.44], 0.027, 0.027, '#17191a', 10)
             .of('chrome')
-            .limb([s * 0.27, 1.23, 0.74], [s * 0.4, 1.215, 0.76], 0.008, 0.007, '#c9cfd1', 6)
-            .limb([s * 0.24, 1.24, 0.72], [s * 0.36, 1.42, 0.8], 0.008, 0.008, '#c9cfd1', 6)
-            .rb(s * 0.38, 1.45, 0.8, 0.14, 0.08, 0.03, 0.014, '#aeb5b8')
+            .limb([s * 0.27, 1.32, 0.52], [s * 0.4, 1.305, 0.54], 0.008, 0.007, '#c9cfd1', 6)
+            .limb([s * 0.24, 1.33, 0.5], [s * 0.36, 1.51, 0.58], 0.008, 0.008, '#c9cfd1', 6)
+            .rb(s * 0.38, 1.54, 0.58, 0.14, 0.08, 0.03, 0.014, '#aeb5b8')
             .of('metal')
             .rb(s * 0.3, 0.58, -0.12, 0.2, 0.03, 0.34, 0.012, '#5d6568');
         // a small windshield
@@ -402,9 +476,11 @@ const KARTF = (x, y, z) => {
             .of('chrome')
             .add(new T.TorusGeometry(0.505, 0.012, 8, 48).rotateX(Math.PI / 2), 0, 0.5, z, '#c9cfd1')
             .add(new T.SphereGeometry(0.1, 18, 10).scale(1, 0.7, 1), 0, 0.52, z, '#aeb5b8');
-          for (let i = 0; i < 9; i++) b.of('metal').add(new T.BoxGeometry(0.09, 0.008, 0.3).rotateZ(0.5).translate(0, 0, 0.22), 0, 0.5, z, '#8a9194', 0, i * 0.698);
+          for (let i = 0; i < 9; i++)
+            b.of('metal').add(new T.BoxGeometry(0.09, 0.008, 0.3).rotateZ(0.5).translate(0, 0, 0.22), 0, 0.5, z, '#8a9194', 0, i * 0.698);
           b.of('light').add(new T.TorusGeometry(0.34, 0.022, 8, 44).rotateX(Math.PI / 2), 0, 0.41, z, '#bfe4ff', 2);
-          for (const s of [-1, 1]) b.of('metal').limb([s * 0.17, 0.66, z - q * 0.62], [s * 0.3, 0.53, z - q * 0.36], 0.034, 0.03, '#5d6568', 10);
+          for (const s of [-1, 1])
+            b.of('metal').limb([s * 0.17, 0.66, z - q * 0.62], [s * 0.3, 0.53, z - q * 0.36], 0.034, 0.03, '#5d6568', 10);
         }
       }
       if (id === 'ship') {
@@ -426,23 +502,48 @@ const KARTF = (x, y, z) => {
               p.setZ(q, p.getZ(q) * k);
             }
             g.computeVertexNormals();
-            b.of('cotton').add(g, 0, 0, 0, j === 5 || j === 9 || j === 1 ? (i % 2 ? '#e6dcc2' : '#dccfae') : (i + (j > 5 ? 1 : 0)) % 2 ? '#a52a20' : '#e6dcc2');
+            b.of('cotton').add(
+              g,
+              0,
+              0,
+              0,
+              j === 5 || j === 9 || j === 1 ? (i % 2 ? '#e6dcc2' : '#dccfae') : (i + (j > 5 ? 1 : 0)) % 2 ? '#a52a20' : '#e6dcc2',
+            );
           }
         // the basket is woven, with a leather edge
-        for (let i = 0; i < 7; i++) b.of('boards').rb(0, 0.12 + i * 0.13, 0, 1.4 + (i % 2) * 0.03, 0.125, 1.4 + (i % 2) * 0.03, 0.05, i % 2 ? '#a9804f' : '#94703f');
+        for (let i = 0; i < 7; i++)
+          b.of('boards').rb(0, 0.12 + i * 0.13, 0, 1.4 + (i % 2) * 0.03, 0.125, 1.4 + (i % 2) * 0.03, 0.05, i % 2 ? '#a9804f' : '#94703f');
         for (let i = 0; i < 6; i++)
           for (const s of [-1, 1])
-            b.rb(-0.6 + i * 0.24, 0.52, s * 0.715, 0.055, 0.94, 0.03, 0.012, '#7d5c36').rb(s * 0.715, 0.52, -0.6 + i * 0.24, 0.03, 0.94, 0.055, 0.012, '#7d5c36');
+            b.rb(-0.6 + i * 0.24, 0.52, s * 0.715, 0.055, 0.94, 0.03, 0.012, '#7d5c36').rb(
+              s * 0.715,
+              0.52,
+              -0.6 + i * 0.24,
+              0.03,
+              0.94,
+              0.055,
+              0.012,
+              '#7d5c36',
+            );
         b.of('leather');
         for (const s of [-1, 1])
-          b.limb([-0.72, 1.03, s * 0.72], [0.72, 1.03, s * 0.72], 0.062, 0.062, '#5b3522', 12).limb([s * 0.72, 1.03, -0.72], [s * 0.72, 1.03, 0.72], 0.062, 0.062, '#5b3522', 12);
+          b.limb([-0.72, 1.03, s * 0.72], [0.72, 1.03, s * 0.72], 0.062, 0.062, '#5b3522', 12).limb(
+            [s * 0.72, 1.03, -0.72],
+            [s * 0.72, 1.03, 0.72],
+            0.062,
+            0.062,
+            '#5b3522',
+            12,
+          );
         for (const [x, z] of [
           [-0.84, 0.35],
           [0.84, -0.3],
           [0.3, 0.84],
           [-0.35, -0.84],
         ])
-          b.of('cotton').add(new T.SphereGeometry(0.14, 16, 12).scale(0.85, 1.35, 0.85), x, 0.6, z, '#b59c6e').cyl(x, 0.76, z, 0.03, 0.05, 0.14, '#8d7447', 0, 10);
+          b.of('cotton')
+            .add(new T.SphereGeometry(0.14, 16, 12).scale(0.85, 1.35, 0.85), x, 0.6, z, '#b59c6e')
+            .cyl(x, 0.76, z, 0.03, 0.05, 0.14, '#8d7447', 0, 10);
         b.of('chrome')
           .cyl(0, 2.35, 0, 0.17, 0.21, 0.3, '#aeb5b8', 0, 20)
           .add(new T.TorusGeometry(0.2, 0.02, 8, 26).rotateX(Math.PI / 2), 0, 2.66, 0, '#c9cfd1')
@@ -455,7 +556,14 @@ const KARTF = (x, y, z) => {
           }
         for (let i = 0; i < 8; i++) {
           const a = i * 0.7854;
-          b.of('cotton').limb([Math.sin(a) * 0.24, 2.6, Math.cos(a) * 0.24], [Math.sin(a) * 0.42, 3.42, Math.cos(a) * 0.42], 0.01, 0.01, '#4a3f30', 5);
+          b.of('cotton').limb(
+            [Math.sin(a) * 0.24, 2.6, Math.cos(a) * 0.24],
+            [Math.sin(a) * 0.42, 3.42, Math.cos(a) * 0.42],
+            0.01,
+            0.01,
+            '#4a3f30',
+            5,
+          );
         }
       }
       const m = f.batch(b).mesh();
@@ -470,7 +578,22 @@ const KARTF = (x, y, z) => {
       scene.add(m);
       return m;
     };
-  for (const id in RIDE) veh[id] = mk(id);
+  // each one is built when somebody needs it, or when there is a quiet moment
+  const made = {};
+  for (const id in RIDE) {
+    Object.defineProperty(veh, id, {
+      enumerable: true,
+      get: () => {
+        if (!made[id]) {
+          made[id] = mk(id);
+          if (id !== 'ship') made[id].add(beam());
+        }
+        return made[id];
+      },
+    });
+    whenIdle(() => veh[id]);
+  }
+  veh1 = made;
 }
 const label = w =>
   w === 'clock' ? 'checkpoint' : /^block /.test(w) ? 'Solana Classic block ' + (+w.split(' ')[1]).toLocaleString('en') : w;

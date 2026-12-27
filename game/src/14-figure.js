@@ -34,7 +34,7 @@ const wTop = (x, y) => {
   // a long coat hangs from the hips, and the legs push it
   wCoat = (x, y, z) => {
     if (y > 1.02) return wTop(x, y, z);
-    const l = 0.62 * ss(1.02, 0.7, y),
+    const l = 0.82 * ss(1.04, 0.74, y),
       r = ss(0.09, -0.09, x);
     return [BN.leg, l * r, BN.leg + 1, l * (1 - r), BN.pel, 1 - l];
   },
@@ -63,11 +63,7 @@ const TRUNK = [
   sleeve = (ax, y, z, r1, r2, r3, end) => {
     const e = armP(0.29),
       w = armP(end);
-    return smn(
-      sdC(ax, y, z, 0.165, 1.592, -0.004, e[0], e[1], 0, r1, r2),
-      sdC(ax, y, z, e[0], e[1], 0, w[0], w[1], 0.004, r2, r3),
-      0.03,
-    );
+    return smn(sdC(ax, y, z, 0.165, 1.592, -0.004, e[0], e[1], 0, r1, r2), sdC(ax, y, z, e[0], e[1], 0, w[0], w[1], 0.004, r2, r3), 0.03);
   },
   // cloth gathers inside the elbow, above the cuff and above the hem
   folds = (ax, y, z, hem, amp = 1) => {
@@ -83,6 +79,35 @@ const TRUNK = [
     );
   };
 /* ---------- clothes ---------- */
+const COATF = open => (x, y, z) => {
+    const ax = Math.abs(x),
+      k = armT(ax, y),
+      an = Math.atan2(x, z);
+    const low = [
+      [0.54, 0.236, 0.19, 0],
+      [0.8, 0.208, 0.168, -0.004],
+      [1.0, 0.189, 0.146, -0.01],
+      [1.12, 0.168, 0.124, -0.002],
+    ];
+    let d = y < 1.12 ? trunk(x, y, z, low) : trunk(x, y, z) - 0.018;
+    d -= 0.011 * Math.cos(an * 8 + 0.6) * ss(1.02, 0.6, y);
+    d = smn(d, sleeve(ax, y, z, 0.079, 0.061, 0.053, 0.52), 0.07);
+    d -= folds(ax, y, z, 1.12, 0.75);
+    d += 0.007 * hill(k, 0.43, 0.006) * (k > 0.1 ? 1 : 0); // the seam of the cuff
+    if (z > 0) {
+      const v = ax - (y - 1.3) * 0.27;
+      if (y > 1.28) {
+        d -= 0.012 * ss(0.06, 0.05, v) * ss(-0.004, 0.004, v) * ss(1.29, 1.34, y);
+        d = smx(d, Math.min(0.03, -v * 0.9), 0.006); // open at the chest
+      } else d += 0.012 * Math.exp(-(((x - 0.012) / 0.007) ** 2));
+    }
+    // the collar stands up behind the neck
+    d = smn(d, Math.max(Math.abs(Math.hypot(x, (z + 0.012) * 1.02) - 0.092) - 0.011, Math.abs(y - 1.675) - 0.045, z - 0.045), 0.02);
+    // open from below, except for the people far away
+    if (open) d = smx(d, -Math.max(d + 0.03, y - 0.66), 0.01);
+    return Math.max(d, 0.55 - y, k > 0.1 && armU(ax, y) > -0.12 ? k - 0.525 : -1);
+  },
+  COAT0 = COATF(false);
 const TOPS = {
   hoodie: [
     (x, y, z) => {
@@ -118,37 +143,7 @@ const TOPS = {
     'cotton',
     wTop,
   ],
-  coat: [
-    (x, y, z) => {
-      const ax = Math.abs(x),
-        k = armT(ax, y),
-        an = Math.atan2(x, z);
-      const low = [
-        [0.54, 0.236, 0.19, 0],
-        [0.8, 0.208, 0.168, -0.004],
-        [1.0, 0.189, 0.146, -0.01],
-        [1.12, 0.168, 0.124, -0.002],
-      ];
-      let d = y < 1.12 ? trunk(x, y, z, low) : trunk(x, y, z) - 0.018;
-      d -= 0.011 * Math.cos(an * 8 + 0.6) * ss(1.02, 0.6, y);
-      d = smn(d, sleeve(ax, y, z, 0.079, 0.061, 0.053, 0.52), 0.07);
-      d -= folds(ax, y, z, 1.12, 0.75);
-      d += 0.007 * hill(k, 0.43, 0.006) * (k > 0.1 ? 1 : 0); // the seam of the cuff
-      if (z > 0) {
-        const v = ax - (y - 1.3) * 0.27;
-        if (y > 1.28) {
-          d -= 0.012 * ss(0.06, 0.05, v) * ss(-0.004, 0.004, v) * ss(1.29, 1.34, y);
-          d = smx(d, Math.min(0.03, -v * 0.9), 0.006); // open at the chest
-        } else d += 0.012 * Math.exp(-(((x - 0.012) / 0.007) ** 2));
-      }
-      // the collar stands up behind the neck
-      d = smn(d, Math.max(Math.abs(Math.hypot(x, (z + 0.012) * 1.02) - 0.092) - 0.011, Math.abs(y - 1.675) - 0.045, z - 0.045), 0.02);
-      d = smx(d, -Math.max(d + 0.03, y - 0.66), 0.01);
-      return Math.max(d, 0.55 - y, k > 0.1 && armU(ax, y) > -0.12 ? k - 0.525 : -1);
-    },
-    'cotton',
-    wCoat,
-  ],
+  coat: [COATF(true), 'cotton', wCoat],
   vest: [
     (x, y, z) => {
       const ax = Math.abs(x),
@@ -156,7 +151,7 @@ const TOPS = {
       let d = trunk(x, y, z) - 0.019 - 0.013 * w;
       d = smn(d, Math.hypot(Math.hypot(x, z + 0.012) - 0.088, (y - 1.68) * 0.7) - 0.02, 0.02);
       const e = armP(0.3);
-      d = smx(d, -(sdC(ax, y, z, 0.2, 1.6, -0.004, e[0], e[1], 0, 0.086, 0.09)), 0.016);
+      d = smx(d, -sdC(ax, y, z, 0.2, 1.6, -0.004, e[0], e[1], 0, 0.086, 0.09), 0.016);
       if (z > 0) d = smx(d, 0.024 + 0.05 * ss(1.4, 1.66, y) - ax, 0.012);
       return Math.max(d, 1.0 - y, y - 1.725);
     },
@@ -197,7 +192,11 @@ const LEGF = (x, y, z) => {
       d,
       smn(
         sdC(ax, y, z, 0.084, 0.95, 0.002, 0.083, 0.54, 0.014, 0.09, 0.063),
-        smn(sdC(ax, y, z, 0.083, 0.54, 0.014, 0.082, 0.1, -0.004, 0.063, 0.053), sdE(ax - 0.083, y - 0.42, z + 0.018, 0.055, 0.12, 0.056), 0.04),
+        smn(
+          sdC(ax, y, z, 0.083, 0.54, 0.014, 0.082, 0.1, -0.004, 0.063, 0.053),
+          sdE(ax - 0.083, y - 0.42, z + 0.018, 0.055, 0.12, 0.056),
+          0.04,
+        ),
         0.03,
       ),
       0.045,
@@ -307,7 +306,11 @@ const EYE = [0.0425, 0.004, 0.0925, 0.0245],
           0.7 * hill(ax, 0, 0.018) * hill(y, -0.04, 0.016) * ss(0.11, 0.13, z) +
           0.7 * ss(0.108, 0.118, ax) * hill(y, -0.005, 0.045),
       ),
-      lip = ss(0.0025, -0.001, Math.min(sdE(ax, y + 0.0775, z - 0.1105, 0.031, 0.0086, 0.0165), sdE(ax, y + 0.0925, z - 0.1085, 0.0275, 0.0096, 0.0165))),
+      lip = ss(
+        0.0025,
+        -0.001,
+        Math.min(sdE(ax, y + 0.0775, z - 0.1105, 0.031, 0.0086, 0.0165), sdE(ax, y + 0.0925, z - 0.1085, 0.0275, 0.0096, 0.0165)),
+      ),
       lid = ss(0.006, 0.001, Math.abs(Math.hypot(ax - EYE[0], y - EYE[1], z - EYE[2]) - EYE[3] - 0.002)) * ss(0.1, 0.106, z);
     c.r *= 1 + 0.1 * red - 0.1 * lip - 0.12 * lid;
     c.g *= 1 - 0.2 * red - 0.42 * lip - 0.24 * lid;
@@ -378,7 +381,10 @@ const HAIRL = (ax, y, z) => {
     // an afro
     (x, y, z) => {
       const ax = Math.abs(x),
-        d = sdE(x, y - 0.068, z + 0.03, 0.17, 0.158, 0.16) - 0.022 * (noise(x * 34 + 40, y * 34 + z * 21) - 0.5) - 0.02 * (noise(z * 30 + 7, y * 26 - x * 19) - 0.5);
+        d =
+          sdE(x, y - 0.068, z + 0.03, 0.17, 0.158, 0.16) -
+          0.022 * (noise(x * 34 + 40, y * 34 + z * 21) - 0.5) -
+          0.02 * (noise(z * 30 + 7, y * 26 - x * 19) - 0.5);
       return smx(smx(d, -HAIRL(ax * 0.8, y, z), 0.014), -sdE(ax, y + 0.03, z - 0.13, 0.095, 0.115, 0.07), 0.012);
     },
     // spikes
@@ -404,13 +410,17 @@ const HAIRL = (ax, y, z) => {
       const top = -0.062 + 0.045 * ss(0.05, 0.1, ax) - 0.02 * hill(ax, 0.055, 0.018); // it climbs to the ears
       d = smx(d, y - top, 0.012);
       d = smx(d, -0.02 - z + 0.02 * ss(-0.02, -0.12, y), 0.012);
-      d = smx(d, -(sdE(ax - 0.118, y + 0.0, z + 0.012, 0.024, 0.046, 0.034)), 0.008); // not over the ears
+      d = smx(d, -sdE(ax - 0.118, y + 0.0, z + 0.012, 0.024, 0.046, 0.034), 0.008); // not over the ears
       return smx(smx(d, -sdE(ax, y + 0.0855, z - 0.13, 0.034, 0.0155, 0.03), 0.006), -0.185 - y, 0.01);
     },
     tash: (x, y, z) => {
       const ax = Math.abs(x);
       return (
-        smn(sdC(ax, y, z, 0.004, -0.0655, 0.1265, 0.027, -0.0705, 0.1165, 0.0085, 0.0075), sdC(ax, y, z, 0.027, -0.0705, 0.1165, 0.047, -0.064, 0.099, 0.0075, 0.0025), 0.008) -
+        smn(
+          sdC(ax, y, z, 0.004, -0.0655, 0.1265, 0.027, -0.0705, 0.1165, 0.0085, 0.0075),
+          sdC(ax, y, z, 0.027, -0.0705, 0.1165, 0.047, -0.064, 0.099, 0.0075, 0.0025),
+          0.008,
+        ) -
         0.0012 * Math.sin(ax * 420)
       );
     },
@@ -419,7 +429,11 @@ const HAIRL = (ax, y, z) => {
 const HATS = {
   cap: (x, y, z) => {
     const an = Math.atan2(x, z + 0.012);
-    let d = Math.max(sdE(x, y - 0.056, z + 0.012, 0.133, 0.138, 0.152) + 0.0028 * hill(((an / 1.0472) % 1) - Math.sign(an) * 0.5, 0, 0.022) * ss(0.19, 0.14, y), 0.068 - z * 0.1 - y);
+    let d = Math.max(
+      sdE(x, y - 0.056, z + 0.012, 0.133, 0.138, 0.152) +
+        0.0028 * hill(((an / 1.0472) % 1) - Math.sign(an) * 0.5, 0, 0.022) * ss(0.19, 0.14, y),
+      0.068 - z * 0.1 - y,
+    );
     const yc = 0.082 - x * x * 2.6 - Math.max(0, z - 0.12) * 0.22;
     d = smn(d, Math.max(Math.abs(y - yc) - 0.0052, (Math.hypot(x / 0.104, (z - 0.105) / 0.128) - 1) * 0.1), 0.006);
     return smn(d, sdE(x, y - 0.195, z + 0.012, 0.012, 0.007, 0.012), 0.003);
@@ -428,7 +442,14 @@ const HATS = {
     const an = Math.atan2(x, z + 0.014),
       w = 0.0032 * Math.cos(an * 34),
       b = ss(0.105, 0.098, y);
-    return Math.max(smn(sdE(x, y - 0.06, z + 0.014, 0.134, 0.152 + 0.01 * ss(-0.05, 0.05, -z), 0.153) - w * 0.7, sdE(x, y - 0.06, z + 0.014, 0.142, 0.4, 0.161) - w + (1 - b) * 0.06, 0.006), 0.046 - z * 0.05 - y);
+    return Math.max(
+      smn(
+        sdE(x, y - 0.06, z + 0.014, 0.134, 0.152 + 0.01 * ss(-0.05, 0.05, -z), 0.153) - w * 0.7,
+        sdE(x, y - 0.06, z + 0.014, 0.142, 0.4, 0.161) - w + (1 - b) * 0.06,
+        0.006,
+      ),
+      0.046 - z * 0.05 - y,
+    );
   },
   pom: (x, y, z) => Math.hypot(x, y, z) - 0.036 - 0.014 * (noise(x * 130 + 9, y * 130 + z * 90) - 0.5),
   helmet: (x, y, z) => {
@@ -474,45 +495,61 @@ const eyeM = (() => {
 const IRIS = ['#5a3a1e', '#3f6b7d', '#4d6a35', '#6b4a24', '#2e2015', '#54707a'];
 /* the head with its eyes and brows. sk: skin, hc: hair, eye: which colour of the eyes */
 function face(f, sk, hc, eye, lod = 1) {
-  f.add(mold('head' + lod, HEADF, ...HBOX, 0.0064 * lod, lod > 1 ? CWD : undefined), 'skin', [sk, FACEC], wNeck, { at: headAt, dark: 0.5 });
-  const ir = new T.Color(IRIS[eye % IRIS.length]);
-  for (const s of [-1, 1]) {
-    const r = EYE[3] * HQ,
-      m = new T.Matrix4()
-        .makeRotationY(s * 0.03)
-        .scale(V(r, r, r))
-        .setPosition(s * EYE[0] * HQ, HEADY + EYE[1] * HQ, EYE[2] * HQ);
-    f.add(
-      eyeM,
-      'eye',
-      [
-        '#e6e1d8',
-        (x, y, z, c) => {
-          const a = Math.acos(Math.min(1, z > 0.9 ? Math.sqrt(1 - x * x - y * y) : z));
-          if (a < 0.205) c.set('#070504');
-          else if (a < 0.49) c.copy(ir).multiplyScalar(a > 0.42 ? 0.5 : y < 0 ? 1.45 : 0.9);
-          else if (a < 0.525) c.copy(ir).multiplyScalar(0.25);
-          else c.multiplyScalar(y > 0.12 ? 0.55 : 0.85); // the lid throws a shadow
-        },
-      ],
-      BN.head,
-      { at: m },
-    );
-  }
-  if (lod > 1) return f;
+  f.add(mold('head' + lod, HEADF, ...HBOX, 0.0076 * lod, lod > 1.55 ? CWD : undefined), 'skin', [sk, FACEC], wNeck, {
+    at: headAt,
+    dark: 0.5,
+  });
+  const ir = lod < 2.5 && new T.Color(IRIS[eye % IRIS.length]);
+  // from far away an eye is a dark dot
+  if (!ir) {
+    const e = new Batch().of('eye');
+    for (const s of [-1, 1])
+      e.add(new T.SphereGeometry(0.017, 6, 4), s * EYE[0] * HQ, HEADY + EYE[1] * HQ, (EYE[2] + 0.021) * HQ, '#17110d');
+    f.batch(e, BN.head);
+  } else
+    for (const s of [-1, 1]) {
+      const r = EYE[3] * HQ,
+        m = new T.Matrix4()
+          .makeRotationY(s * 0.03)
+          .scale(V(r, r, r))
+          .setPosition(s * EYE[0] * HQ, HEADY + EYE[1] * HQ, EYE[2] * HQ);
+      f.add(
+        eyeM,
+        'eye',
+        [
+          '#e6e1d8',
+          (x, y, z, c) => {
+            const a = Math.acos(Math.min(1, z > 0.9 ? Math.sqrt(1 - x * x - y * y) : z));
+            if (a < 0.205) c.set('#070504');
+            else if (a < 0.49) c.copy(ir).multiplyScalar(a > 0.42 ? 0.5 : y < 0 ? 1.45 : 0.9);
+            else if (a < 0.525) c.copy(ir).multiplyScalar(0.25);
+            else c.multiplyScalar(y > 0.12 ? 0.55 : 0.85); // the lid throws a shadow
+          },
+        ],
+        BN.head,
+        { at: m },
+      );
+    }
+  if (lod > 1.55) return f;
   // the lids that close when it blinks
-  const lid = new Batch().of('skin').add(new T.SphereGeometry(EYE[3] * HQ * 1.075, 18, 8, 0, Math.PI, 0.25, 1.15).rotateX(-0.25), 0, 0, 0, sk);
+  const lid = new Batch()
+    .of('skin')
+    .add(new T.SphereGeometry(EYE[3] * HQ * 1.075, 18, 8, 0, Math.PI, 0.25, 1.15).rotateX(-0.25), 0, 0, 0, sk);
   for (const s of [-1, 1]) f.batch(lid, BN.lid, new T.Matrix4().setPosition(s * EYE[0] * HQ, HEADY + EYE[1] * HQ, EYE[2] * HQ));
   f.add(
     mold(
-      'brows',
+      'brows' + (lod > 2.5),
       (x, y, z) => {
         const ax = Math.abs(x);
-        return smn(sdC(ax, y, z, 0.017, 0.0325, 0.1185, 0.043, 0.0405, 0.1105, 0.0044, 0.0045), sdC(ax, y, z, 0.043, 0.0405, 0.1105, 0.064, 0.0335, 0.091, 0.0045, 0.002), 0.004);
+        return smn(
+          sdC(ax, y, z, 0.017, 0.0325, 0.1185, 0.043, 0.0405, 0.1105, 0.0044, 0.0045),
+          sdC(ax, y, z, 0.043, 0.0405, 0.1105, 0.064, 0.0335, 0.091, 0.0045, 0.002),
+          0.004,
+        );
       },
       [-0.08, 0.01, 0.07],
       [0.08, 0.06, 0.14],
-      0.0048,
+      lod > 2.5 ? 0.009 : 0.0048,
     ),
     'hair',
     [hc, (x, y, z, c) => c.multiplyScalar(0.7)],
@@ -522,9 +559,16 @@ function face(f, sk, hc, eye, lod = 1) {
   return f;
 }
 function hairOn(f, h, c, lod = 1, under) {
-  if (under && !h) return f.add(mold('hair-flat', FLATH, ...HBOX, 0.0095), 'hair', c, BN.head, { at: headAt, dark: 0.75, under, tight: 0.004 });
+  if (under && !h)
+    return f.add(mold('hair-flat', FLATH, ...HBOX, 0.0095), 'hair', c, BN.head, { at: headAt, dark: 0.75, under, tight: 0.004 });
   if (!HAIRS[h]) return f;
-  return f.add(mold('hair' + h + lod, HAIRS[h], ...HBOX, (h === 5 ? 0.0105 : 0.0082) * lod, lod > 1 ? CWD : undefined), 'hair', c, BN.head, { at: headAt, dark: 0.75, under, tight: 0.004 });
+  return f.add(
+    mold('hair' + h + lod, HAIRS[h], ...HBOX, (h === 5 ? 0.0125 : 0.0102) * lod, lod > 1.55 ? CWD : undefined),
+    'hair',
+    c,
+    BN.head,
+    { at: headAt, dark: 0.75, under, tight: 0.004 },
+  );
 }
 const TOPBOX = [
   [-0.68, 0.5, -0.26],
@@ -532,7 +576,13 @@ const TOPBOX = [
 ];
 const topOn = (f, k, c, o, lod = 1, under) => {
   const [q, m, w] = TOPS[k];
-  return f.add(mold('top-' + k + lod, q, ...TOPBOX, 0.0165 * lod, lod > 1 ? CWD : undefined), o || m, c, w, { dark: 0.6, under });
+  return f.add(
+    mold('top-' + k + lod, lod > 1.55 && k === 'coat' ? COAT0 : q, ...TOPBOX, 0.0195 * lod, lod > 1.55 ? CWD : undefined),
+    o || m,
+    c,
+    w,
+    { dark: 0.6, under },
+  );
 };
 const atArm = s => {
   // from a hanging arm, with the elbow at zero, to the arm as it is while the shape is made
@@ -540,7 +590,7 @@ const atArm = s => {
   return new T.Matrix4().makeRotationZ(s * ARMA).setPosition(s * e[0], e[1], 0);
 };
 function handsOn(f, sk, lod = 1) {
-  const m = mold('hand' + lod, HANDF, [-0.05, -0.45, -0.07], [0.05, -0.16, 0.1], 0.0068 * lod, lod > 1 ? CWD : undefined),
+  const m = mold('hand' + lod, HANDF, [-0.05, -0.45, -0.07], [0.05, -0.16, 0.1], 0.0082 * lod, lod > 1.55 ? CWD : undefined),
     tint = (x, y, z, c) => {
       if (y < -0.4) ((c.g *= 0.9), (c.b *= 0.88));
     };
@@ -548,20 +598,27 @@ function handsOn(f, sk, lod = 1) {
   return f;
 }
 function legsOn(f, c, lod = 1) {
-  return f.add(mold('legs' + lod, LEGF, [-0.24, 0.06, -0.2], [0.24, 1.14, 0.2], 0.0165 * lod, lod > 1 ? CWD : undefined), 'denim', c, wLeg, { dark: 0.6 });
+  return f.add(
+    mold('legs' + lod, LEGF, [-0.24, 0.06, -0.2], [0.24, 1.14, 0.2], 0.0195 * lod, lod > 1.55 ? CWD : undefined),
+    'denim',
+    c,
+    wLeg,
+    { dark: 0.6 },
+  );
 }
 function shoesOn(f, high, c, sole, lod = 1) {
   const k = high ? 'high' : 'low',
-    m = mold('shoe' + k + lod, SHOES[k][0], [-0.09, -0.15, -0.12], [0.09, 0.17, 0.22], SHOES[k][1] * lod, lod > 1 ? CWD : undefined),
-    q = mold('sole' + lod, SHOES.sole[0], [-0.09, -0.17, -0.12], [0.09, -0.08, 0.22], SHOES.sole[1] * lod, lod > 1 ? CWD : undefined);
+    m = mold('shoe' + k + lod, SHOES[k][0], [-0.09, -0.15, -0.12], [0.09, 0.17, 0.22], SHOES[k][1] * lod, lod > 1.55 ? CWD : undefined),
+    q = mold('sole' + lod, SHOES.sole[0], [-0.09, -0.17, -0.12], [0.09, -0.08, 0.22], SHOES.sole[1] * lod, lod > 1.55 ? CWD : undefined);
   const lace = new Batch().of('cotton');
-  for (let i = 0; i < 4; i++) lace.limb([-0.022, -0.028 - i * 0.012, 0.036 + i * 0.017], [0.022, -0.028 - i * 0.012, 0.036 + i * 0.017], 0.0042, 0.0042, sole, 5);
+  for (let i = 0; i < 4; i++)
+    lace.limb([-0.022, -0.028 - i * 0.012, 0.036 + i * 0.017], [0.022, -0.028 - i * 0.012, 0.036 + i * 0.017], 0.0042, 0.0042, sole, 5);
   for (const s of [-1, 1]) {
     const at = new T.Matrix4().setPosition(s * 0.082, HIP - 0.88, 0),
       b = BN.foot + side(s);
     f.add(m, 'leather', c, b, { at, flip: s < 0 });
     f.add(q, 'rubber', sole, b, { at, flip: s < 0, dark: 0.3 });
-    if (lod === 1) f.batch(lace, b, at);
+    if (lod < 1.3) f.batch(lace, b, at);
   }
   return f;
 }

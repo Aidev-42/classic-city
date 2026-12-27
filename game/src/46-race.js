@@ -67,16 +67,21 @@ function raceTrack() {
   gateG = g;
 }
 /* your own best lap drives with you, as a see-through kart */
-const ghost = veh.kart.clone(true);
-ghost.children.filter(m => m.name === 'beam').forEach(m => ghost.remove(m));
-ghost.traverse(o => {
-  if (o.isMesh) {
-    o.material = new T.MeshBasicMaterial({ color: new T.Color(0.35, 1.2, 0.3), transparent: true, opacity: 0.22, depthWrite: false });
-    o.castShadow = o.receiveShadow = false;
-  }
-});
-ghost.visible = false;
-scene.add(ghost);
+let ghost = null;
+const ghostNow = () => {
+  if (ghost) return ghost;
+  ghost = veh.kart.clone(true);
+  ghost.children.filter(m => m.name === 'beam').forEach(m => ghost.remove(m));
+  ghost.traverse(o => {
+    if (o.isMesh) {
+      o.material = new T.MeshBasicMaterial({ color: new T.Color(0.35, 1.2, 0.3), transparent: true, opacity: 0.22, depthWrite: false });
+      o.castShadow = o.receiveShadow = false;
+    }
+  });
+  ghost.visible = false;
+  scene.add(ghost);
+  return ghost;
+};
 const myRace = () => (G.rc && G.rc[0] === weekNow() ? G.rc[1] : 0),
   /* this week's laps, the fastest first */
   raceBoard = () =>
@@ -209,7 +214,7 @@ async function raceStart() {
 function raceEnd(why) {
   if (!RC.on) return;
   RC.on = false;
-  ghost.visible = false;
+  if (ghost) ghost.visible = false;
   G.ride = G.tools[RC.was] ? RC.was : '';
   if (why) {
     say(why, '', 2.5);
@@ -352,7 +357,7 @@ function drawRace() {
     $('hud').classList.toggle('racing', on);
   }
   if (!on) {
-    ghost.visible = false;
+    if (ghost) ghost.visible = false;
     return;
   }
   put(h.firstChild, RC.cd > 0 ? String(Math.ceil(RC.cd)) : sec(RC.t * 1000));
@@ -372,8 +377,9 @@ function drawRace() {
   const g = G.gh?.p,
     k = RC.t / 0.2,
     i = Math.floor(k) * 2;
-  ghost.visible = !!g && RC.cd <= 0 && i + 3 < g.length;
-  if (ghost.visible) {
+  const run = !!g && RC.cd <= 0 && i + 3 < g.length;
+  if (run || ghost) ghostNow().visible = run;
+  if (run) {
     const f = k % 1,
       x = g[i] + (g[i + 2] - g[i]) * f,
       z = g[i + 1] + (g[i + 3] - g[i + 1]) * f;

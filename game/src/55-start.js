@@ -177,6 +177,11 @@ function tickFrame(n) {
     poh(raw > 2 ? 0 : Math.min(raw, 1));
     netWork();
   }
+  // people, cars and animals are finished one by one while you look at the start screen
+  if (LATER.length && frN > 5 && frN % 3 === 0) {
+    LATER.shift()();
+    slow = cnt = 0;
+  }
   music();
   nature(dt);
   frN++;
@@ -215,8 +220,7 @@ function tune(a, n) {
     else if (a > 0.025 && U.uQ.value > 0) {
       U.uQ.value = 0;
       bodyPic(0);
-    }
-    else if (a > 0.027 && sun.shadow.mapSize.x > 1024) shadowSize(1024);
+    } else if (a > 0.027 && sun.shadow.mapSize.x > 1024) shadowSize(1024);
     else if (a > 0.03 && airF > 0.4) airF = 0.35;
     else if (a > 0.034 && bloom) bloom = false;
     else if (a > 0.034 && sun.castShadow) sun.castShadow = false;
@@ -228,8 +232,7 @@ function tune(a, n) {
     if (p.q > U.uQ.value) {
       U.uQ.value = p.q;
       bodyPic(p.q);
-    }
-    else if (QL[ql] < 1 && ql > 0) {
+    } else if (QL[ql] < 1 && ql > 0) {
       ql--;
       targets();
     } else if (p.ao && !aoOn) aoOn = true;
@@ -253,6 +256,13 @@ Promise.all([fonts, loadTex().catch(e => console.error('textures', e))]).then(()
 /* for tests and for the curious: open the console and look at __y. Not on public servers */
 if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
   window.__y = {
+    avatar,
+    LATER,
+    LOOKS: LK,
+    CROWD,
+    get swimmers() {
+      return [whale, shark];
+    },
     phase1: phase,
     others1: others,
     ranking,

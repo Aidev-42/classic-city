@@ -43,18 +43,28 @@ const SNAILF = (x, y, z) => {
     }
     return d * 0.9;
   },
+  snailM = () => [
+    mold('snail', SNAILF, [-0.3, -0.04, -0.68], [0.3, 0.72, 0.88], 0.0205),
+    mold('shell', SHELLF, [-0.24, 0.02, -0.62], [0.24, 0.92, 0.36], 0.0185),
+  ],
   snailF = f => {
-    f.add(mold('snail', SNAILF, [-0.3, -0.04, -0.68], [0.3, 0.72, 0.88], 0.0175), 'wet', ['#9c8560', (x, y, z, c) => c.multiplyScalar(0.8 + 0.5 * ss(0.02, 0.2, y))]);
-    f.add(mold('shell', SHELLF, [-0.24, 0.02, -0.62], [0.24, 0.92, 0.36], 0.0165), 'paint', [
+    const [a, h] = snailM();
+    f.add(a, 'wet', ['#9c8560', (x, y, z, c) => c.multiplyScalar(0.8 + 0.5 * ss(0.02, 0.2, y))]);
+    f.add(h, 'paint', [
       '#b07a3e',
       (x, y, z, c) => c.multiplyScalar(0.62 + 0.75 * (0.5 + 0.5 * Math.sin(Math.hypot(y - 0.46, z + 0.12) * 46))),
     ]);
     for (const s of [-1, 1]) f.batch(new Batch().of('eye').ball(s * 0.102, 0.645, 0.752, 0.02, '#0d0a08', 0, 1));
     return f;
   };
-const pet = snailF(new Flesh()).mesh();
-pet.visible = false;
-scene.add(pet);
+let pet = null;
+const petNow = () => {
+  if (!pet) {
+    pet = snailF(new Flesh()).mesh();
+    scene.add(pet);
+  }
+  return pet;
+};
 /* coins and confetti */
 const cg = new T.CylinderGeometry(0.3, 0.3, 0.07, 28).rotateX(Math.PI / 2),
   coinI = new T.InstancedMesh(
@@ -98,7 +108,8 @@ const mark = new T.Group();
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
       uniforms: { k: { value: new T.Color(0.25, 1.5, 0.15) } },
-      vertexShader: 'varying float y,n;void main(){y=uv.y;n=smoothstep(9.,26.,distance((modelMatrix*vec4(0.,0.,0.,1.)).xyz,cameraPosition));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      vertexShader:
+        'varying float y,n;void main(){y=uv.y;n=smoothstep(9.,26.,distance((modelMatrix*vec4(0.,0.,0.,1.)).xyz,cameraPosition));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying float y,n;uniform vec3 k;void main(){gl_FragColor=vec4(k*pow(max(0.,1.-y),2.6)*.32*n,1.);}',
     }),
   );
