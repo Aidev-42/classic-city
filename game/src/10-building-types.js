@@ -439,6 +439,9 @@ const fresh = () => ({
   nt: [],
   rc: null,
   gh: null,
+  pr: null, // the parcel run: best, runs, parcels
+  ps: 0,
+  hu: null, // the chest of the day: day, finds
   od: 0, // the last order of the day that was paid
   lo: null,
   lt: 0,

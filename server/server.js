@@ -12,6 +12,7 @@ import { checkPlayer, checkBlocks, mostPeople, levels, HEX, isObj } from './rule
 import { audit, awake, deliver, openBook, GOODS, KNOWN } from './ledger.js';
 import { race, week, grid } from './race.js';
 import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } from './together.js';
+import { gave, lapped, played, seasonMsg, seasonOf, voted } from './season.js';
 import { watch, page as statusPage, badge } from './watch.js';
 import { ADDR, balance, checkSigned, linkText, prepare, readSeal, signedBy, submit } from './wallet.js';
 
@@ -268,6 +269,7 @@ function stamp(id) {
 }
 /* the empty city that a new browser started with, before its owner came back to the real one */
 function forget(id) {
+  delete world.season?.by[id];
   for (const k of ['players', 'saves', 'wallets', 'seals', 'late', 'race', 'visits', 'books']) delete world[k][id];
   delete world.likes.by[id];
   for (const h in world.codes) if (world.codes[h] === id) delete world.codes[h];
@@ -293,6 +295,13 @@ const passes = new Map(),
 const tellOrder = () => {
   for (const w of socks) tell(w, orderMsg(world, w.id));
 };
+const tellSeason = w => tell(w, seasonMsg(world, w.id));
+setInterval(() => {
+  const was = world.season?.w;
+  seasonOf(world, Date.now());
+  if (was !== world.season.w) dirty = true;
+  for (const w of socks) tellSeason(w);
+}, 60_000).unref();
 /* a new day, a new week */
 setInterval(() => {
   const d = world.order?.d,
@@ -332,12 +341,20 @@ async function ask(w, m) {
       world.race[w.id] = [week(), ms];
       stamp(w.id);
     }
+    if (world.players[w.id]) {
+      lapped(world, w.id, ms, Date.now());
+      dirty = true;
+      tellSeason(w);
+    }
     return { ms };
   }
   if (m.q === 'like') {
     const to = world.players[m.id];
     const r = like(world, w.id, String(m.id), !!to && w.in.has('block-' + to.k), Date.now(), netOf(w.ip));
-    if (!r.err) stamp(m.id);
+    if (!r.err) {
+      voted(world, m.id, r.n, Date.now());
+      stamp(m.id);
+    }
     return r;
   }
   if (m.q === 'away') {
@@ -702,6 +719,7 @@ function connect(w, ip) {
         hidden: world.hidden,
         chain: chainMsg(),
         order: orderMsg(world, w.id),
+        season: seasonMsg(world, w.id),
         status: WATCH ? watching.msg() : undefined,
       });
     }
@@ -786,7 +804,12 @@ function moved(w, p) {
     d = w.spot ? Math.hypot(p.x - w.spot[0], p.z - w.spot[1]) : 9;
   if (d < 0.6) return;
   const book = world.books[w.id];
-  if (book) awake(book, now, w.spot ? Math.min(4, (now - w.spot[2]) / 1000) : 0.1);
+  const step = w.spot ? Math.min(4, (now - w.spot[2]) / 1000) : 0.1;
+  if (book) awake(book, now, step);
+  if (world.players[w.id]?.b.length && played(world, w.id, step, w.in.has('block-0'), now)) {
+    dirty = true;
+    tellSeason(w);
+  }
   w.spot = [p.x, p.z, now];
 }
 // one odd message must never take the world down
@@ -852,7 +875,10 @@ function write(w, p, d) {
     };
     dirty = true;
     all({ t: 'doc', id: w.id, d: world.players[w.id] });
-    if (credit(world, w.id, old, d)) tellOrder();
+    if (credit(world, w.id, old, d)) {
+      tellOrder();
+      if (gave(world, w.id, world.order.who[w.id], Date.now())) tellSeason(w);
+    }
     return '';
   }
   if (p === `data/users/${w.id}/save`) {

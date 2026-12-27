@@ -314,6 +314,7 @@ const STEPS = [
 ];
 const LAST = STEPS.length - 1;
 function goal() {
+  if (RC.run) return { s: RC.cd > 0 ? 'Bring the parcels to the green ring' : 'Next door', at: RC.run.to };
   if (RC.on) {
     const [x, z] = TRACK[RC.n % TRACK.length];
     return {
@@ -321,6 +322,8 @@ function goal() {
       at: V(x, 0, z),
     };
   }
+  const po = postGoal();
+  if (po) return po;
   const le = lessonGoal();
   if (le) return le;
   if (!G.step && !home() && guest) return { s: `Look around in ${guest.n}'s city. Then go home and start your own.`, btn: 'hB' };

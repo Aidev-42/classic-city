@@ -3,6 +3,8 @@
 const FIRSTS = [
   ['house', 'Build your first House', () => has('house')],
   ['meet', 'Talk to somebody in your House', () => G.met > 0],
+  ['post', 'Drive a parcel run', () => !!G.pr, () => runGo()],
+  ['dig', 'Find the chest of the day', () => !!G.hu, () => huntSay()],
   ['homes', 'Build 3 homes', () => homes().filter(done).length >= 3, () => menu('build')],
   ['kart', 'Make a Kart in the Workshop', () => !!G.tools.kart, () => (has('workshop') ? menu('craft') : menu('build'))],
   ['tower', 'Contribute to the Tower of Days', () => points(G.give) > 0, () => social('give')],
@@ -28,6 +30,8 @@ const LONG = [
   ['give', 150, n => `Give ${n} to the Tower or Genesis`],
   ['build', 20, n => `Build ${n} things`],
   ['race', 6, n => `Finish ${n} laps of the slot race`],
+  ['post', 60, n => `Deliver ${n} parcels`],
+  ['dig', 4, n => `Dig up ${n} chests`],
   ['far', 12000, n => `Travel ${n.toLocaleString('en')} metres`],
   ['fix', 10, n => `Restart ${n} nodes`],
   ['help', 10, n => `Help ${n} residents`],
@@ -138,6 +142,14 @@ function opened(step) {
     );
 }
 /* ---------- the page with all of it ---------- */
+const funRow = (a, b, f) =>
+  el(
+    'li',
+    {},
+    el('b', {}, a),
+    el('span', {}, b),
+    btn('Play', () => (shutAll(), f())),
+  );
 const goalRow = (text, v, n, ok, go1) =>
   el(
     'li',
@@ -162,6 +174,22 @@ function goalsSheet() {
           el('ul', { class: 'gl' }, ...left.slice(0, 4).map(q => goalRow(q[1], 0, 1, false, q[3]))),
         ]
       : []),
+    ...(G.step > 3
+      ? [
+          el('h3', {}, 'Just for fun'),
+          el(
+            'ul',
+            { class: 'gl' },
+            funRow('Parcel run', runBest() ? `Best: ${runBest()} points` : 'How many before the time is up?', runGo),
+            goalRow(
+              huntToday() ? 'The chest of today is yours' : `Buried today. ${huntHint() || 'It is on your own block.'}`,
+              0,
+              1,
+              huntToday(),
+            ),
+          ),
+        ]
+      : []),
     el('h3', {}, 'Today'),
     el('p', { class: 'fine' }, `Each one gives up to ${PAYS.day} SOLC, and all three together ${PAYS.all} more.`),
     el(
@@ -179,6 +207,7 @@ function goalsSheet() {
           ]
         : []),
     ),
+    ...(SE.m ? [el('h3', {}, 'The season'), el('p', {}, seasonLine()), btn('Open the season', () => social('season'), false, 'go')] : []),
     el('h3', {}, 'This week'),
     el('p', { class: 'fine' }, `Each one gives up to ${PAYS.week} SOLC. New ones come every Thursday.`),
     el(
@@ -189,6 +218,7 @@ function goalsSheet() {
         return goalRow(j[2](j[1]), w.c[k] || 0, j[1], w.got.includes(k));
       }),
     ),
+    ...huntList(),
     el('p', { class: 'fine' }, 'Thin purses get the full reward. The more you hold, the less you need it.'),
   ]);
 }
@@ -202,6 +232,9 @@ function drawNext() {
     d = jobs(),
     w = weekly();
   put($('nextT'), l ? l[1] : 'All first steps done');
-  put($('nextN'), `Today ${d.got.length} of ${d.j.length} · Week ${w.got.length} of ${w.j.length}`);
+  put(
+    $('nextN'),
+    `Today ${d.got.length} of ${d.j.length} · ${SE.m?.me.i >= 0 ? `Season place ${SE.m.me.i + 1}` : `Week ${w.got.length} of ${w.j.length}`}`,
+  );
 }
 $('next').onclick = goalsSheet;

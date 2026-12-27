@@ -55,6 +55,7 @@ async function awayTick(dt) {
   L.push(...AW.gifts.map(g => g + '.'));
   if (neu) L.push(`${neu} new ${neu === 1 ? 'city' : 'cities'} on the chain.`);
   if (G.step >= 10 && OD.o) L.push(orderLine());
+  if (SE.m && G.step >= 4) L.push(seasonLine());
   save();
   publish();
   if (IN || RC.on || !L.length) return;

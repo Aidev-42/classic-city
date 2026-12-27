@@ -8,6 +8,7 @@ const JOBS = [
   ['give', 30, n => `Give ${n} to the Tower or Genesis`],
   ['build', 3, n => `Build ${n} things`],
   ['trade', 40, n => `Trade ${n} goods on the market`],
+  ['post', 6, n => `Deliver ${n} parcels`],
   ['far', 1500, n => `Travel ${n} metres`],
   ['help', 2, n => `Help ${n} residents`],
   ['shift', 2, n => `Work ${n} shifts`],

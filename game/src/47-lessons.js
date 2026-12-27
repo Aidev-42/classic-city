@@ -47,7 +47,7 @@ const LESSONS = [
 const lessonNow = () => {
   if (G.tu >= 6 || (G.step > 3 && G.tu < 3 && G.b.length > 2)) return -1;
   if (G.step < 3) return !G.b.length && home() ? (G.tu < 1 ? 0 : lack(TYPE.house.c) ? 1 : 2) : -1;
-  return LSN.wait > 0 || !G.nq || IN || RC.on || place1 ? -1 : Math.max(3, G.tu);
+  return postNew() || LSN.wait > 0 || !G.nq || IN || RC.on || place1 ? -1 : Math.max(3, G.tu);
 };
 function lessonTick(dt) {
   // every finished lesson gets a tick, a sound and a sparkle

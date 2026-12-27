@@ -42,6 +42,7 @@ function settleIn(k) {
   relicPlace();
   pagePlace();
   statusBoard();
+  seasonBoard();
   propsHere();
   falling.length = 0;
   hot1.clear();

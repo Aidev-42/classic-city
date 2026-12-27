@@ -518,6 +518,8 @@ function draw(dt) {
   drawPeers(dt);
   drawBlobs();
   drawRace();
+  drawRun(dt);
+  drawHunt(dt);
   drawAlerts(dt);
   drawPops(dt);
   drawNear(dt);

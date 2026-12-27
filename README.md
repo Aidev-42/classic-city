@@ -11,6 +11,9 @@
 - **Multiplayer in the browser.** Every player has one island on a chain of islands. Visit, trade, give, found crews.
 - **The slot race.** One lap on Genesis, alone or side by side with others who are online. Everybody has the same kart, the server times every lap, and every week starts a new board.
 - **The Tower of Days.** Every day Genesis needs one thing. When the players bring enough, the shared tower grows by a floor.
+- **The parcel run.** As soon as your first house stands you get a borrowed kart. Bring the post to your neighbours before the time is up, knock trees down on the way, beat your best.
+- **A chest every day.** Something is buried on your block. The closer you come, the faster it beeps. Twelve finds make a set.
+- **A season every week.** Points for coming back: a day of play, the order of the day, a lap, votes, and a meeting of everybody on Genesis on Sunday, 20:00 UTC. Rich and new cities start equal, and the first three get a badge.
 - **Votes for cities.** Visit a city and vote for it. The best one becomes the city of the week.
 - **Hidden relics and a lost paper.** Twelve small pieces of the history of Solana, one on every block. And four pages of the Proof of History paper, which you can try out once you have them all.
 - **One wind for everybody.** It carries the balloon, turns the turbines, bends the flight of a ball and flies the flags.
@@ -70,7 +73,7 @@ The game loads nothing from other websites, so it also works on a network withou
 
 | Folder | What is in it |
 | --- | --- |
-| `game/src` | The game, in 82 files that are joined in order |
+| `game/src` | The game, in 85 files that are joined in order |
 | `game/client` | Connection to the server and to wallets |
 | `game/build.mjs` | Makes the playable version |
 | `server` | Web server, rules, saving, Solana Classic |

@@ -214,6 +214,7 @@ async function raceStart() {
 function raceEnd(why) {
   if (!RC.on) return;
   RC.on = false;
+  runClear();
   if (ghost) ghost.visible = false;
   G.ride = G.tools[RC.was] ? RC.was : '';
   if (why) {
@@ -225,6 +226,7 @@ function raceEnd(why) {
 /* runs with every step of the world, and returns true while the kart has to wait */
 function raceStep(dt) {
   if (!RC.on) return false;
+  if (RC.run) return runStep(dt);
   if (HERE.k !== 0) return (raceEnd('You left the race.'), false);
   if (RC.cd > 0) {
     const a = Math.ceil(RC.cd);
@@ -360,6 +362,13 @@ function drawRace() {
     if (ghost) ghost.visible = false;
     return;
   }
+  if (RC.run) {
+    const [a, b] = runText();
+    put(h.firstChild, a);
+    put(h.lastChild, b);
+    return;
+  }
+  h.classList.remove('low');
   put(h.firstChild, RC.cd > 0 ? String(Math.ceil(RC.cd)) : sec(RC.t * 1000));
   const H1 = RC.heat && heatOrder(),
     n = H1?.length || 0;

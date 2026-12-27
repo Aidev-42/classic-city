@@ -677,3 +677,66 @@ test('ten cities from one connection cannot vote for the eleventh', () => {
   assert.equal(v('d', 'y').n, 4);
   assert.match(v('f', 'z').err, /after an hour/);
 });
+
+/* ---------- the season ---------- */
+test('a season counts days of play, and more hours in one day bring no more points', async () => {
+  const S = await import('../season.js'),
+    w0 = 2980,
+    t0 = w0 * 604_800_000 + 3_600_000,
+    world = { players: { a: { n: 'Ann', k: 1 }, b: { n: 'Bob', k: 2 } } };
+  assert.equal(S.played(world, 'a', 899, false, t0), false);
+  assert.equal(S.played(world, 'a', 2, false, t0), true);
+  for (let i = 0; i < 40; i++) S.played(world, 'a', 900, false, t0 + 1000 * i);
+  assert.equal(S.table(world)[0].sum, 20);
+  for (const d of [0, 1, 2]) S.played(world, 'b', 901, false, t0 + d * 86_400_000);
+  assert.deepEqual(
+    S.table(world).map(q => [q.id, q.sum, q.days]),
+    [
+      ['b', 60, 3],
+      ['a', 20, 1],
+    ],
+  );
+});
+test('the order, a lap and the meeting count once', async () => {
+  const S = await import('../season.js'),
+    w0 = 2980,
+    t0 = w0 * 604_800_000,
+    [m0, m1] = S.meeting(w0),
+    world = { players: { a: { n: 'Ann', k: 1 }, b: { n: 'Bob', k: 2 } } };
+  assert.equal(new Date(m0).toUTCString().slice(0, 3), 'Sun');
+  assert.equal(new Date(m0).getUTCHours(), 20);
+  assert.equal(S.gave(world, 'a', 9, t0), false, 'too little');
+  assert.equal(S.gave(world, 'a', 10, t0), true);
+  assert.equal(S.gave(world, 'a', 50, t0), false, 'once a day');
+  S.lapped(world, 'a', 17_000, t0);
+  S.lapped(world, 'a', 16_000, t0);
+  S.lapped(world, 'b', 15_000, t0);
+  S.played(world, 'b', 700, true, m0 - 1000); // too early
+  S.played(world, 'b', 599, true, m0);
+  const sum = id => S.table(world).find(q => q.id === id).sum;
+  assert.equal(sum('a'), 15 + 10 + 40);
+  assert.equal(sum('b'), 10 + 60 + 20);
+  S.played(world, 'b', 1, true, m1 - 1);
+  assert.equal(sum('b'), 10 + 60 + 20 + 30);
+  S.voted(world, 'a', 40, t0);
+  assert.equal(sum('a'), 65 + 50, 'votes have an end');
+});
+test('a new week starts at zero and remembers the first three', async () => {
+  const S = await import('../season.js'),
+    t0 = 2980 * 604_800_000,
+    world = { players: Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { n: id.toUpperCase(), k: i + 1 }])) };
+  ['d', 'c', 'b', 'a'].forEach((id, i) => {
+    for (let d = 0; d <= i; d++) S.played(world, id, 901, false, t0 + d * 86_400_000);
+  });
+  const m = S.seasonMsg(world, 'd', t0 + 604_800_000);
+  assert.equal(m.n, 0);
+  assert.deepEqual(
+    m.last[0].top.map(q => q.id),
+    ['a', 'b', 'c'],
+  );
+  assert.equal(m.me.won, 0);
+  assert.equal(S.seasonMsg(world, 'a', t0 + 604_800_000).me.won, 1);
+  // an empty week leaves no trace, and nobody is counted twice
+  S.seasonMsg(world, 'a', t0 + 5 * 604_800_000);
+  assert.equal(world.seasons.length, 1);
+});

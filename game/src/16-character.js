@@ -49,8 +49,16 @@ const LK = [
     o: ['Nothing', 'Backpack', 'Cape', 'Jetpack', 'Wings', 'Light cape', 'Surfboard', 'Paper scroll', 'Rack'],
     l: [0, 0, 2, 5, 7, -1, 'surf', 'paper', 4],
   },
-  { k: 'Badge', o: ['None', 'Classic C', 'Hash', 'Hourglass', 'Snail', 'Wave', '400 ms', 'PoH'] },
-  { k: 'Vehicle', c: ['#a81d16', '#178a3a', '#15191b', '#e2d6b8', '#5a35b8', '#1c68b0', '#d9781a', '#1fa79a'] },
+  {
+    k: 'Badge',
+    o: ['None', 'Classic C', 'Hash', 'Hourglass', 'Snail', 'Wave', '400 ms', 'PoH', 'Season'],
+    l: [0, 0, 0, 0, 0, 0, 0, 0, 'season'],
+  },
+  {
+    k: 'Vehicle',
+    c: ['#a81d16', '#178a3a', '#15191b', '#e2d6b8', '#5a35b8', '#1c68b0', '#d9781a', '#1fa79a', '#e8b93a'],
+    l: [0, 0, 0, 0, 0, 0, 0, 0, 'finds'],
+  },
 ];
 /* some looks come with a level, others with something you did */
 const DEEDS = {
@@ -58,6 +66,8 @@ const DEEDS = {
     ship: ['a Balloon', () => !!G.tools.ship],
     surf: ['the surfboard relic', () => G.rl.includes('surf')],
     paper: ['the lost paper', () => paperDone()],
+    finds: ['all twelve buried things', () => huntDone()],
+    season: ['a place among the first three of a season', () => !!SE.m?.me.won],
   },
   openLook = l => (typeof l === 'string' ? DEEDS[l][1]() : l < 0 ? !!G.cape : level() >= (l || 0)),
   needLook = l => (typeof l === 'string' ? DEEDS[l][0] : l < 0 ? 'cluster restart' : 'level ' + l);
@@ -149,6 +159,25 @@ function badgeM(n) {
         f('PoH', 0, -14, 122);
         c.fillStyle = '#4ae220';
         for (let i = 0; i < 6; i++) c.fillRect(-90 + i * 32, 62, 20, 20);
+      }
+      if (n === 8) {
+        // a gold star between two green branches
+        c.fillStyle = '#ffd24a';
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI) / 5 - Math.PI / 2,
+            r = i % 2 ? 26 : 62;
+          c.lineTo(Math.cos(a) * r, Math.sin(a) * r - 6);
+        }
+        c.fill();
+        c.fillStyle = '#4ae220';
+        for (const s of [-1, 1])
+          for (let i = 0; i < 6; i++) {
+            const a = Math.PI / 2 - s * (0.35 + i * 0.4);
+            c.beginPath();
+            c.ellipse(Math.cos(a) * 94, Math.sin(a) * 94, 22, 10, a + s * 1.1 + Math.PI / 2, 0, 7);
+            c.fill();
+          }
       }
     }),
   }));

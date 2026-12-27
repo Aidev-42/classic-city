@@ -71,7 +71,7 @@ function rankTab(B) {
       ),
     ),
     el('ol', { class: 'lb' }, ...L.slice(0, 50).map(row), ...(i >= 50 ? [row(L[i], i)] : [])),
-    el('p', { class: 'fine' }, `${i < 0 ? '' : why + ' '}Points are only for fun: they have no value and win no prizes.`),
+    el('p', { class: 'fine' }, `${i < 0 ? '' : why + ' '}These points are only for fun and win no prizes. The season has its own points.`),
   );
 }
 /* a word when you pass somebody, at most once in five minutes */

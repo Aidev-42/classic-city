@@ -50,8 +50,15 @@ function findAct() {
       },
     ];
   if (RC.on)
-    return RC.t > 1 || (RC.heat && RC.cd > 4) ? [0, RC.cd > 0 ? 'Leave the start' : 'Give up', () => raceEnd('Race stopped.')] : null;
+    return RC.t > 1 || (RC.heat && RC.cd > 4)
+      ? [
+          0,
+          RC.cd > 0 ? 'Leave the start' : 'Give up',
+          () => (RC.run ? (RC.cd > 0 ? raceEnd('Another time, then.') : runDone()) : raceEnd('Race stopped.')),
+        ]
+      : null;
   if (G.ride === 'ship' || place1) return null;
+  if (HU.near > 3) return [0, 'Dig here', dig];
   if (firstHouse()) return [0, 'Build your House here', quickHouse];
   if (!HERE.k) {
     add(Math.hypot(TRACK[0][0] - p.x, TRACK[0][1] - p.z), 8, 'Start the race', raceAsk, 9, {
@@ -103,6 +110,7 @@ function findAct() {
         add(d, 4.9, `Enter the ${TYPE[b.id].n}`, () => enterB(b), G0?.enter === b ? 1 : -0.4, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.6 });
       else if (OUT[b.id]) add(d, 4.4, OUT[b.id][0], () => OUT[b.id][1](b), -1.6, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.2 });
     }
+  if (HERE.k) add(postNear(), 2.6, 'Start a parcel run', runStart, 1.5, PO.at && { x: PO.at.x, z: PO.at.z, r: 1.1, h: 2 });
   for (const c of old)
     add(Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)), 4.6, 'Knock on the door', () => knock(c), -1, {
       x: c.x,

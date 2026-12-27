@@ -450,6 +450,20 @@ try {
   assert.ok(
     await c.evaluate(() => __y.weekly().got.includes(window.wk) && __y.G.res.solc > window.solc && __y.G.lg.at(-1)[3] === 'for a goal'),
   );
+  // the parcel run: a borrowed kart, a parcel on the first door, and a page with the points at the end
+  await c.evaluate(() => {
+    __y.shutAll();
+    __y.runGo();
+  });
+  await until('a parcel run begins', () => c.evaluate(() => !!__y.RC.run && __y.G.ride === 'kart' && __y.RC.cd <= 0));
+  await c.evaluate(() => __y.P.p.copy(__y.RC.run.to));
+  await until('a parcel is delivered', () => c.evaluate(() => __y.RC.run?.n > 0));
+  await c.evaluate(() => (__y.RC.run.left = 0.01));
+  await until('the run ends with points', () =>
+    c.evaluate(() => !__y.RC.on && __y.G.pr?.[0] > 0 && /point/.test(document.querySelector('#insH').textContent)),
+  );
+  await c.evaluate(() => __y.shutAll());
+  assert.ok(await c.evaluate(() => __y.G.ride !== 'kart' || !!__y.G.tools.kart), 'the kart was only borrowed');
   await c.evaluate(() => __y.gain1('wood', 5, 'from trees'));
   await c.evaluate(() => __y.gain1('wood', 7, 'from trees'));
   await c.click('#ecoB');
@@ -458,6 +472,9 @@ try {
   await until('the chain section knows what the server does', async () => /Dry run/.test(await c.textContent('#chn')));
   assert.match(await c.textContent('#rankB'), /place \d+ of \d+/);
   await c.click('#rankB');
+  await until('the season is there, and everybody starts at zero', () =>
+    c.evaluate(() => window.__season?.me.i === -1 && window.__season.me.sum === 0),
+  );
   assert.ok(await c.evaluate(() => __y.ranking('all').every((q, i, a) => !i || a[i - 1][1] >= q[1])));
   assert.match(await c.textContent('#soc'), /City score: place \d+ of \d+/);
   for (const n of ['People', 'Genesis', 'Race', 'Votes']) await c.click(`#soc .sw button:text-is("${n}")`);

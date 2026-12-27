@@ -41,6 +41,8 @@ function restore(s) {
   G = { ...fresh(), ...s, b: [] };
   AW.from = Math.max(AW.from, +s.t || 0);
   if (!Array.isArray(G.rl)) G.rl = [];
+  if (!Array.isArray(G.pr)) G.pr = null;
+  if (!isO(G.hu) || !Array.isArray(G.hu.g)) G.hu = null;
   G.pg = num(G.pg, 0, 4) | 0;
   if (!Array.isArray(G.lg)) G.lg = [];
   if (!isO(G.fd) || !isO(G.fd.hand)) G.fd = null;
@@ -270,6 +272,13 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     others1: others,
     ranking,
     rankTick,
+    seasonTick,
+    PO,
+    HU,
+    runStart,
+    runGo,
+    dig,
+    postNew,
     RK,
     wireOf: () => wire,
     netSlot,
