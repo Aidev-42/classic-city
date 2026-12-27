@@ -294,7 +294,8 @@ async function publish() {
   } catch (e) {
     if (e?.code === 'refused' && publish.e !== e.message) {
       publish.e = e.message;
-      say('The server refused this change', e.message + '.', 5);
+      if (e.message.startsWith('start here')) unknownCity();
+      else say('The server refused this change', e.message + '.', 5);
     }
     if (e?.code === 'invalid_argument' || e?.code === 'revoked') {
       N.write = false;
@@ -302,6 +303,17 @@ async function publish() {
     }
   }
   busy = false;
+}
+/* a grown city that this server never saw before: nothing is lost, but only the host can let it in */
+function unknownCity() {
+  sheet('The others cannot see your city yet', [
+    para(
+      'It grew without a connection to this server, so the server cannot check it. Your city is safe in this browser and you can play on.',
+    ),
+    para('To show it to everybody, send this code to the host of the game:'),
+    el('code', { class: 'root code' }, N.uid.slice(0, 8)),
+    btn('Close', shutAll, false, 'go'),
+  ]);
 }
 async function cloudSave() {
   if (!N.db || !N.uid || !N.ready || !N.write) return;
@@ -316,8 +328,12 @@ async function cloudSave() {
 async function netStart() {
   const C = window.claude;
   if (!C?.use) return;
-  const get = k => C.use(k).catch(() => null),
+  const lone =
+      window.__server &&
+      setTimeout(() => say('No connection to the other players', 'You play alone for now. The game joins them by itself.', 6), 9000),
+    get = k => C.use(k).catch(() => null),
     [user, db, room] = await Promise.all(['user', 'db', 'room'].map(get));
+  clearTimeout(lone);
   N.uid = (await user?.id?.().catch(() => null)) || null;
   N.own = (await user?.isOwner?.().catch(() => false)) || false;
   N.db = db;
@@ -338,11 +354,7 @@ async function netStart() {
     );
     enter();
   }
-  if (!db) {
-    if (window.__server)
-      setTimeout(() => say('No connection to the other players', 'You play alone for now. Reload the page to try again.', 6), 4000);
-    return;
-  }
+  if (!db) return;
   if (N.uid) {
     try {
       const q = await db.doc(`data/users/${N.uid}/save`).get(),

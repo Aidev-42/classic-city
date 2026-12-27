@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import { worldMemo, heads, memoOf, merklePath, noteLine } from './proof.js';
 import { follow, publishProof, readProof, status, PRACTICE } from './chain.js';
-import { checkPlayer, checkBlocks, mostPeople, HEX, isObj } from './rules.js';
+import { checkPlayer, checkBlocks, mostPeople, levels, HEX, isObj } from './rules.js';
 import { audit, awake, deliver, openBook, GOODS, KNOWN } from './ledger.js';
 import { race, week, grid } from './race.js';
 import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } from './together.js';
@@ -41,7 +41,13 @@ const EVERY = Math.max(1, +(env.ANCHOR_MINUTES || 60)) * 60_000;
 const BOOKS = ['off', 'watch'].includes(env.ANTI_CHEAT) ? env.ANTI_CHEAT : 'on';
 const MAX_PLAYERS = +(env.MAX_PLAYERS || 5000),
   MAX_PER_IP = +(env.MAX_PER_IP || 24),
-  MAX_NEW = +(env.MAX_NEW || 12); // new cities an hour from one connection
+  MAX_NEW = +(env.MAX_NEW || 12), // new cities an hour from one connection
+  // the first letters of players whose grown city may join, see "A city that nobody knows" in docs/DEPLOY.md
+  ADMIT = (env.ADMIT || '')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(s => /^[0-9a-f]{8,64}$/.test(s)),
+  admitted = id => ADMIT.some(a => id.startsWith(a));
 
 fs.mkdirSync(DATA, { recursive: true });
 // inside a container only a mounted disk survives a restart
@@ -749,6 +755,17 @@ setInterval(() => {
 const GIFTS = [...GOODS, 'solc'],
   NEWER = 'there is a new version, reload the page',
   told = new Map();
+function refused(id, e, d) {
+  const k = id + e;
+  if (Date.now() - (told.get(k) || 0) < 600_000) return;
+  if (told.size > 5000) told.clear();
+  told.set(k, Date.now());
+  // enough to recognize an honest player who asks for help
+  const more = e.startsWith('start here')
+    ? ` name ${JSON.stringify(d.n)}, ${levels(d.b)} building levels, ${d.len} entries, ${Math.round(d.hold)} SOLC, ${Math.round(d.pn / 6e4)} minutes of hashes`
+    : '';
+  console.warn('refused', id.slice(0, 8), e + more);
+}
 function suspect(id, q) {
   const what = q.err || 'more than the books allow: ' + Object.keys(q.short).join(', '),
     k = id + what;
@@ -788,14 +805,16 @@ function write(w, p, d) {
     if (!world.players[w.id] && !within('new:' + w.ip, MAX_NEW)) return 'many new cities came from your connection, try again in an hour';
     if (JSON.stringify(d)?.length > 48_000) return 'too large';
     const book = { ...world.books[w.id] },
-      e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, world.players, Date.now(), book, BOOKS === 'on');
+      e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, world.players, Date.now(), book, BOOKS === 'on', admitted(w.id));
     if (e) {
-      console.warn('refused', w.id.slice(0, 8), e);
+      refused(w.id, e, d);
       return e;
     }
     const old = world.players[w.id];
     if (BOOKS !== 'off') {
-      const q = d.r ? audit(w.id, d, world.players, Date.now(), book, w.since, mostPeople) : { err: old ? NEWER : '', short: {} };
+      const q = d.r
+        ? audit(w.id, d, world.players, Date.now(), book, w.since, mostPeople, admitted(w.id))
+        : { err: old ? NEWER : '', short: {} };
       if (q.err || Object.keys(q.short).length) suspect(w.id, q);
       if (BOOKS === 'on') {
         if (q.err) return q.err;

@@ -23,7 +23,7 @@ export const mostIncome = (b, hold) =>
   (60 * (1 - Math.exp(-mostPeople(b) / 60)) * 0.03 * 60 * 2.8) / (1 + hold / 2500) +
   (b.some(q => q[0] === 'faucet') ? 18 : 0) +
   hold * 0.0006;
-const levels = b => b.reduce((a, [id, , , l]) => a + (DECOR.has(id) ? 0 : l), 0);
+export const levels = b => b.reduce((a, [id, , , l]) => a + (DECOR.has(id) ? 0 : l), 0);
 const ROOM = { hold: 2500, give: 3000, gift: 600, fee: 60, hash: 16_000, built: 40 };
 export function roomFor(book, old, now) {
   const min = Math.max(0, Math.min(1440, (now - (book.t || old.at || now)) / 60_000)),
@@ -34,7 +34,8 @@ export function roomFor(book, old, now) {
 }
 
 /* book is what the server remembers about the pace of this player. It changes only when everything is fine */
-export function checkPlayer(id, d, all, now = Date.now(), book = {}, books = false) {
+// known: the host has let this newcomer in, although the city grew somewhere else
+export function checkPlayer(id, d, all, now = Date.now(), book = {}, books = false, known = false) {
   if (!isObj(d)) return 'not an object';
   const old = all[id];
   if (typeof d.n !== 'string' || d.n.length > 16) return 'bad name';
@@ -205,7 +206,8 @@ export function checkPlayer(id, d, all, now = Date.now(), book = {}, books = fal
     for (const k in ROOM) book[k] = Math.min(Math.max(ROOM[k], book[k] ?? 0), room[k] - use[k]);
     book.t = now;
     return '';
-  } else if (d.hold > 5000 || sumRes(d.give) > 3000 || d.len > 40 || levels(d.b) > 40) return 'start here, not with a finished city';
+  } else if (!known && (d.hold > 5000 || sumRes(d.give) > 3000 || d.len > 40 || levels(d.b) > 40))
+    return 'start here, not with a finished city';
   return checkHistory(d, old);
 }
 

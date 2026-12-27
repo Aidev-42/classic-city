@@ -631,6 +631,25 @@ test('trades pay what the pool says, and leave the right mark', () => {
   assert.equal(step(books({}, {}), { r: {}, tr: { wood: [50, 40, 0, 0] } }).err, 'that wood was never gathered');
   assert.match(step(books({ tr: { wood: [50, 40, 0, 0] } }, {}), { tr: {} }).err, /taken back/);
 });
+test('a grown city that nobody knows joins only when the host lets it in', () => {
+  const d = p(60, {
+    b: Array.from({ length: 30 }, (_, i) => ['house', (i % 6) + 1, ((i / 6) | 0) + 1, 2]),
+    hold: 9000,
+    r: { wood: 300, crystal: 80 },
+  });
+  assert.match(checkPlayer('n', d, {}), /start here/);
+  assert.equal(checkPlayer('n', d, {}, Date.now(), {}, true, true), '');
+  const book = {},
+    q = audit('n', structuredClone(d), {}, Date.now(), book, 0, mostPeople, true);
+  assert.equal(q.err, '');
+  assert.equal(q.hold, 5000, 'no fortune comes along');
+  assert.equal(book.a.crystal, 80);
+  assert.equal(
+    audit('n', structuredClone(d), {}, Date.now(), {}, 0, mostPeople).hold < 5000,
+    true,
+    'without the host the purse is that of a beginner',
+  );
+});
 test('coins of players give back what they are worth', () => {
   const q = books({ tt: { c: [50, -3e8] } });
   assert.match(step(q, { tt: { c: [-5000, -2e8] } }).err, /not worth/);

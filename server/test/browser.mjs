@@ -38,7 +38,7 @@ const browser = await chromium.launch({
   ],
 });
 const bad = [];
-async function player(name, path = '/', old = false) {
+async function player(name, path = '/', old = false, unlucky = false) {
   const page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage();
   page.on('pageerror', e => bad.push(name + ': ' + e.message));
   page.on('console', m => m.type() === 'error' && bad.push(name + ': ' + m.text()));
@@ -49,6 +49,19 @@ async function player(name, path = '/', old = false) {
   if (old)
     await page.addInitScript(() => {
       crypto.subtle.generateKey = () => Promise.reject(new DOMException('no Ed25519 here', 'NotSupportedError'));
+    });
+  if (unlucky)
+    await page.addInitScript(() => {
+      // a private window without a database, and a server that does not answer the first two times
+      Object.defineProperty(window, 'indexedDB', { get: () => undefined });
+      const W = window.WebSocket;
+      let n = 0;
+      window.WebSocket = function (...a) {
+        if (n++ > 1) return new W(...a);
+        const s = { readyState: 3, close() {}, send() {} };
+        setTimeout(() => s.onclose?.(), 50);
+        return s;
+      };
     });
   await page.goto(URL0 + path);
   await page.waitForSelector('#play:not([disabled])', { timeout: 90_000 });
@@ -507,6 +520,14 @@ try {
   await until('the link works only once', async () => /No city/.test(await again.textContent('#backN')));
   await again.close();
   await c.close();
+  const u = await player('Dora', '/', false, true);
+  await until('a player joins by herself after two failed tries', () =>
+    u.evaluate(() => __y.N.ready && !!__y.N.uid && __y.N.all.has(__y.N.uid)),
+  );
+  const uid = await u.evaluate(() => __y.N.uid);
+  await u.reload();
+  await until('and keeps her key without a database', () => u.evaluate(i => window.__y?.N.uid === i, uid).catch(() => false));
+  await u.close();
   const h = 'ab'.repeat(32),
     post = await fetch(URL0 + '/stamp', { method: 'POST', body: JSON.stringify({ sha256: h }) });
   assert.equal((await post.json()).pending, true);
@@ -516,7 +537,7 @@ try {
   server = start();
   await until('the server comes back', up);
   assert.equal((await (await fetch(`${URL0}/receipt/${h}`)).json()).pending, true);
-  assert.equal((await (await fetch(URL0 + '/health')).json()).players, 3);
+  assert.equal((await (await fetch(URL0 + '/health')).json()).players, 4);
   await until('the player is back by himself', () => b.evaluate(() => __y.N.state !== 'alone' && __y.N.lobby.length === 1));
   assert.deepEqual(
     bad.filter(x => !/WebSocket|ERR_CONNECTION/.test(x)),

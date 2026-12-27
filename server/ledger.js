@@ -220,20 +220,21 @@ export function awake(book, now, step) {
     book.mv = now;
   }
 }
-export function audit(id, d, all, now, book, since, people) {
+export function audit(id, d, all, now, book, since, people, known = false) {
   const old = all[id],
     short = {};
   if (!old || !book.a) {
     // the first page of a newcomer
-    if (!old) {
+    if (!old && !known) {
       const [c] = works({ b: [] }, d);
       if (pos(c.crystal) + pos(c.chips) > 60 || pos(c.solc) > 600) return { err: 'start here, not with a finished city' };
     }
-    openBook(book, d, old ? d.r : Object.fromEntries(GOODS.map(k => [k, Math.min(START[k], pos(d.r?.[k]))])), !old);
-    if (!old && d.hold > START.solc) {
+    openBook(book, d, old || known ? d.r : Object.fromEntries(GOODS.map(k => [k, Math.min(START[k], pos(d.r?.[k]))])), !old);
+    if (!old && !known && d.hold > START.solc) {
       short.solc = d.hold - START.solc;
       book.a.solc = START.solc;
     }
+    if (!old && known) book.a.solc = Math.min(5000, d.hold);
     book.at = now;
     book.g = structuredClone(d.gift || {});
     return { err: '', hold: Math.floor(book.a.solc), short };

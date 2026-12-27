@@ -42,6 +42,16 @@ In your fork open **Settings, Pages** and choose **GitHub Actions** as the sourc
 - Restart once and check that your city is still there. A line in the log warns you if no permanent disk is found.
 - Backups of the last seven days and of the last ten starts are in `backups` inside the data folder. They are on the same disk, so copy them elsewhere from time to time.
 
+## A city that nobody knows
+
+A newcomer starts small. If somebody arrives with a city that is already grown, the server refuses it, because it cannot know how it grew. That can be a cheat, but also an honest player whose connection did not work for the first hour. The city stays safe in that browser.
+
+The log shows the name, the size and the first letters of the player, and the player sees the same letters. If you trust them, put the letters into `ADMIT` and start the server again:
+
+```
+ADMIT=1a2b3c4d
+```
+
 ## Settings
 
 All settings are optional and explained in [.env.example](../.env.example). On a host, set them as environment variables.

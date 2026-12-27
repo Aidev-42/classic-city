@@ -11,6 +11,24 @@
       r.onerror = () => n(r.error);
     });
   async function identity() {
+    try {
+      return await stored();
+    } catch {
+      // some private windows have no database: the key lives in the simple store of this page then
+      const K = 'classic-city-seed',
+        old = localStorage.getItem(K),
+        seed = /^[0-9a-f]{64}$/.test(old || '')
+          ? Uint8Array.from(old.match(/../g), h => parseInt(h, 16))
+          : crypto.getRandomValues(new Uint8Array(32));
+      localStorage.setItem(K, hex(seed));
+      return signer(seed);
+    }
+  }
+  async function signer(seed) {
+    const lib = await import('./vendor/ed25519.js');
+    return { pub: hex(await lib.getPublicKeyAsync(seed)), sign: async b => hex(await lib.signAsync(b, seed)) };
+  }
+  async function stored() {
     // the private key never leaves this browser and cannot be exported. A recovery code lets another key open the same city
     const db = await idb(),
       ask = q =>
@@ -27,10 +45,7 @@
       }
       await ask(db.transaction('k', 'readwrite').objectStore('k').put(k, 'me'));
     }
-    if (k.seed) {
-      const lib = await import('./vendor/ed25519.js');
-      return { pub: hex(await lib.getPublicKeyAsync(k.seed)), sign: async b => hex(await lib.signAsync(b, k.seed)) };
-    }
+    if (k.seed) return signer(k.seed);
     return {
       pub: hex(await crypto.subtle.exportKey('raw', k.publicKey)),
       sign: async b => hex(await crypto.subtle.sign('Ed25519', k.privateKey, b)),
@@ -112,6 +127,7 @@
           });
         } else if (m.t === 'world') {
           tries = 0;
+          S.joined();
           S.id = m.id;
           S.admin = m.admin;
           S.save = m.save;
@@ -234,14 +250,13 @@
       send({ ...more, t: 'ask', q, n });
     });
   let lobby = null;
-  const start = (S.ready = open());
+  // a first try can fail, for example while the server starts again. The game then joins as soon as one works:
+  // who builds alone for hours has a city that the server never saw grow
+  const start = (S.ready = new Promise(y => (S.joined = y)));
+  open().catch(() => {});
   window.claude = {
     use: async k => {
-      try {
-        await start;
-      } catch {
-        return null;
-      }
+      await start;
       return { db, user: { id: async () => S.id, isOwner: async () => S.admin }, room: (lobby ??= room('lobby')) }[k] || null;
     },
   };
