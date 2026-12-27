@@ -443,6 +443,13 @@ try {
   assert.match(await c.textContent('#actv'), /\+12 wood ?from trees/);
   assert.match(await c.textContent('#resv'), /of 10,000,000 SOLC/);
   await until('the chain section knows what the server does', async () => /Dry run/.test(await c.textContent('#chn')));
+  assert.match(await c.textContent('#rankB'), /place \d+ of \d+/);
+  await c.click('#rankB');
+  assert.ok(await c.evaluate(() => __y.ranking('all').every((q, i, a) => !i || a[i - 1][1] >= q[1])));
+  assert.match(await c.textContent('#soc'), /City score: place \d+ of \d+/);
+  for (const n of ['People', 'Genesis', 'Race', 'Votes']) await c.click(`#soc .sw button:text-is("${n}")`);
+  await c.evaluate(() => __y.shutAll());
+  await c.click('#ecoB');
   await c.click('#goalB');
   assert.match(await c.textContent('#insB'), /First steps[\s\S]*Today[\s\S]*This week/);
   await c.evaluate(() => __y.settingsSheet());

@@ -120,6 +120,7 @@ $('moB').onclick = () => {
         has('workshop') && ['Craft', () => menu('craft'), 'cB'],
         has('amm') && ['Trade', () => menu('trade'), 'tB'],
         G.step > 3 && ['Goals', goalsSheet],
+        ['Leaderboard', () => social('rank')],
         ['Chat', () => $('gB').onclick()],
         ['Your look', dress],
         ['Map', bigMap],

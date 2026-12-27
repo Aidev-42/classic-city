@@ -249,6 +249,9 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
   window.__y = {
     phase1: phase,
     others1: others,
+    ranking,
+    rankTick,
+    RK,
     wireOf: () => wire,
     netSlot,
     netWork,

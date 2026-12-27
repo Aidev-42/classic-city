@@ -343,6 +343,8 @@ function panel(end) {
   $('chn').replaceChildren(...chainRows());
   $('stuck').onclick = toSquare;
   put($('ledS'), savedLine());
+  const pl = myPlace('all');
+  put($('rankB'), pl ? `Leaderboard: place ${pl} of ${ranking('all').length}` : 'Leaderboard');
   $('rel').replaceChildren(...relicList());
   $('safe').replaceChildren(...keepCard());
   $('safe').hidden = !window.__server;
@@ -352,6 +354,7 @@ function panel(end) {
 }
 $('ecoB').onclick = () => panel();
 $('goalB').onclick = goalsSheet;
+$('rankB').onclick = () => social('rank');
 $('actB').onclick = activitySheet;
 $('chnB').onclick = () => social('real');
 $('photo').onclick = photoOn;

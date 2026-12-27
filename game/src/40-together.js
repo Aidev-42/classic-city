@@ -10,6 +10,7 @@ let tab = 'people';
 /* name, and how far a city has to be before the page shows up by itself */
 const TABS = {
   people: ['People', 0],
+  rank: ['Leaderboard', 0],
   best: ['Best cities', 0],
   race: ['Race', 0],
   crew: ['Community', 4],
@@ -68,6 +69,7 @@ function drawSoc() {
           ? ''
           : 'You can look around, but this page only lets invited editors save to the common world.',
     );
+  if (tab === 'rank') return rankTab(B);
   if (tab === 'race') return raceTab(B);
   if (tab === 'best') return bestTab(B);
   if (tab === 'chain') return chainTab(B);

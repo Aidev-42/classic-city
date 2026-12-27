@@ -386,6 +386,7 @@ function tail1x(dt) {
   nameTick(dt);
   lessonTick(dt);
   goalTick(dt);
+  rankTick(dt);
   didTick(dt);
   runTick(dt);
   visitTick(dt);
