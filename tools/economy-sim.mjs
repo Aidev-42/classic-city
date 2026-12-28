@@ -1,7 +1,8 @@
 // The same formulas as the game, for a whole world over a long time. Takes a few minutes.
 //   node tools/economy-sim.mjs                       the usual worlds
-//   node tools/economy-sim.mjs 10000 60 0.35 0 30    cities, days, part of the day they are played, part of them that
-//                                                    stops after some days, days until everybody has joined
+//   node tools/economy-sim.mjs 10000 60 0.35 0 30 170    cities, days, part of the day they are played, part of them that
+//                                                    stops after some days, days until everybody has joined,
+//                                                    and how many people live in an ordinary large city
 import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../game/src/18-economy-model.js', import.meta.url), 'utf8');
 const { EC, keepOf, localPart, circuit, throttle, stakeYield, aided, aid, awayMost, kindness, rewardPart } = new Function(
@@ -11,7 +12,7 @@ const SUPPLY = 1e7,
   DAY = 86_400,
   dt = 60;
 const H = c => c.hh + c.purse + c.st;
-export function world(N, days, { active = 0.35, frugal = 0.3, quit = 0, joined = 1 } = {}, show = () => {}) {
+export function world(N, days, { active = 0.35, frugal = 0.3, quit = 0, joined = 1, most = 170 } = {}, show = () => {}) {
   let R = SUPPLY, // what no city that is awake has in its hands
     want = 0,
     playing = 1,
@@ -95,7 +96,7 @@ export function world(N, days, { active = 0.35, frugal = 0.3, quit = 0, joined =
       const fix = (c.lv / 2) * keepOf(2),
         all = jobs * EC.wage + fix,
         due = Math.min(all * dt, c.purse),
-        out = ((due * fix) / all) * (1 - localPart(hold, g));
+        out = ((due * fix) / all) * (1 - localPart(hold, g, c.pop));
       c.purse -= due;
       c.hh += due - out;
       // goods sold on the shared market, contracts and restarts
@@ -103,7 +104,7 @@ export function world(N, days, { active = 0.35, frugal = 0.3, quit = 0, joined =
       c.purse += m;
       R += (f.leak + f.fee * 0.5) * r + out - f.basic * dt - m;
       // most players build with what they have, frugal ones only save
-      if (c.purse > 60 + c.pop * 2 && !(c.fr && c.pop > 80) && c.pop < 170 * (0.4 + c.q)) {
+      if (c.purse > 60 + c.pop * 2 && !(c.fr && c.pop > 80) && c.pop < most * (0.4 + c.q)) {
         const x = c.purse * 0.7;
         c.pop += x / (14 + c.pop * 0.3);
         c.lv += x / (25 + c.lv * 1.5);
@@ -145,9 +146,9 @@ export function world(N, days, { active = 0.35, frugal = 0.3, quit = 0, joined =
   }
   return { lowest };
 }
-const [n, d, active, quit, joined] = process.argv.slice(2).map(Number);
+const [n, d, active, quit, joined, most] = process.argv.slice(2).map(Number);
 for (const [N, days, o] of n
-  ? [[n, d || 30, { active: active || 0.35, quit: quit || 0, joined: joined || 1 }]]
+  ? [[n, d || 30, { active: active || 0.35, quit: quit || 0, joined: joined || 1, most: most || 170 }]]
   : [
       [65, 60, {}],
       [1500, 60, { joined: 40 }],

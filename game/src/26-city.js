@@ -51,7 +51,7 @@ function lists() {
       l = lvl(b),
       bo = b.bo > 0 ? 2 : 1;
     if (q.pop && b.pop) L.rent.push([b, b.pop * (rp.some(r => near3(r, b)) ? 1.15 : 1) * (1 + 0.07 * (b.co || 0))]);
-    if (b.id === 'farm' || b.id === 'cafe') L.food.push([b, q.food * l]);
+    if (q.food) L.food.push([b, q.food * l]);
     const s = (SELLS[b.id] || 0) * l * bo * (b.pr === 1 ? 0.8 : b.pr === -1 ? 1.15 : 1);
     if (s) {
       shop += s;
@@ -66,6 +66,8 @@ function lists() {
     b.nap = idle(b);
     if (q.w && !b.nap) w.push([b, q.w * l]);
   }
+  // trees and parks are nice to look at, but somebody has to sell something, or the money is spent elsewhere
+  if (!L.fun.length) fun = 0;
   for (const k in L) L[k].s = L[k].reduce((a, q) => a + q[1], 0) || 1;
   EL = { L, w, shop, fun };
 }
@@ -76,7 +78,7 @@ function owing(n, dt) {
   OWE.t = OWE.r * 60 > 5 ? OWE.t + dt : 0;
   if (OWE.t > 20 && city.pop > 30 && t - OWE.said > 900 && play && home() && !IN) {
     OWE.said = t;
-    say('Your purse is empty', `Not everybody gets paid. ${touch ? 'Tap your SOLC' : 'Press I'} to see what to do.`, 6);
+    say('Not everybody gets paid', `Your tills and your purse are empty. ${touch ? 'Tap your SOLC' : 'Press I'} to see what to do.`, 6);
   }
 }
 /* enough for ten minutes, in round numbers. n is what is missing a minute */
@@ -118,7 +120,7 @@ function economy(dt) {
     hh: G.hh,
     pop,
     hold: holdings(),
-    food: city.food,
+    food: EL.L.food.length ? city.food : 0,
     shop: EL.shop,
     fun: EL.fun,
     mood: city.mood,
@@ -168,7 +170,7 @@ function economy(dt) {
     G.hh += full;
   }
   let fix1 = 0;
-  const lp = localPart(holdings(), gv);
+  const lp = localPart(holdings(), gv, pop);
   for (const b of G.b) {
     if (TYPE[b.id].g === 'deco' || !up1(b)) continue;
     const full = keepOf(lvl(b)) * dt * slow,
@@ -182,13 +184,17 @@ function economy(dt) {
   {
     const all = open1 + fix1,
       tills = all > 0 ? G.b.reduce((a, b) => a + b.st, 0) : 0,
-      a = Math.min(all, tills);
-    if (a > 0) for (const b of G.b) b.st *= 1 - a / tills;
-    // repairs leave you the last five coins, wages do not
+      last = lastCoins(pop),
+      mine = all > tills ? Math.min(tills * OWNER, Math.max(0, last - G.res.solc)) : 0,
+      a = Math.min(all, tills - mine);
+    if (a + mine > 0) for (const b of G.b) b.st *= 1 - (a + mine) / tills;
+    G.res.solc += mine;
+    G.total += mine;
+    // repairs leave you the last five coins, wages do not. In a large city both leave you a little more
     const rest = all - a,
       w = rest * (all ? open1 / all : 0),
-      c = Math.min(w, Math.max(0, G.res.solc)),
-      e = Math.min(rest - w, Math.max(0, G.res.solc - c - 5)),
+      c = Math.min(w, Math.max(0, G.res.solc - last)),
+      e = Math.min(rest - w, Math.max(0, G.res.solc - c - Math.max(5, last))),
       short = w - c,
       left = rest - w - e;
     G.res.solc -= c + e;

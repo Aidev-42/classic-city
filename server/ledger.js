@@ -3,6 +3,7 @@
 //   Spending what was never earned is refused: a building, a gift, a trade.
 //   Money that nobody can explain does not count: the others see only the part that the books allow.
 import { COST } from './costs.js';
+import { support } from './rules.js';
 export const GOODS = ['wood', 'stone', 'crystal', 'chips'];
 const ALL = [...GOODS, 'solc'],
   WT = { wood: 1, stone: 1, crystal: 3, chips: 3, solc: 0.5 };
@@ -186,10 +187,7 @@ export function kindnessOf(all, now = Date.now()) {
 export function income(d, all, people, g = 1) {
   const mates = d.in ? Object.values(all).filter(p => p.in === d.in && p.ac).length - (d.ac ? 1 : 0) : 0,
     perk = (1 + 0.04 * worldLevel(all) + 0.04 * Math.max(0, Math.min(5, mates))) * 1.1 * 1.2;
-  return (
-    1.15 * (((60 * (1 - Math.exp(-people / 60)) + 25 * (1 - Math.exp(-people / 400))) * 1.8 * perk) / (1 + d.hold / (2500 * g + 400))) +
-    (d.b.some(q => q[0] === 'faucet') ? 18 : 0)
-  );
+  return 1.15 * support(people, d.hold, g) * perk + (d.b.some(q => q[0] === 'faucet') ? 18 : 0);
 }
 /* stake pays once in every day of the game, about ten minutes, also while you are away */
 const stakePay = (d, all, id) =>

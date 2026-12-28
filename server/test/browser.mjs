@@ -574,13 +574,52 @@ try {
     y.booksSheet();
     const text = document.querySelector('#insB').textContent;
     [...document.querySelectorAll('#insB button')].find(b => b.textContent === 'Unlock 600 SOLC')?.click();
-    const after = [y.G.res.solc, y.G.staked, /Your purse is empty/.test(document.querySelector('#insB').textContent)];
+    const after = [y.G.res.solc, y.G.staked, /Not everybody gets paid/.test(document.querySelector('#insB').textContent)];
     [y.G.res.solc, y.G.staked] = was;
     return { text, after };
   });
-  assert.match(purse.text, /Your purse is empty60\.0 a minute stays unpaid/);
+  assert.match(purse.text, /Not everybody gets paid60\.0 a minute stays unpaid/);
   assert.doesNotMatch(purse.text, /You are rich/);
   assert.deepEqual(purse.after, [600, 400, false]);
+  // a large city that cannot pay everybody still leaves its owner the last coins, a small one pays with all it has
+  const last = await c.evaluate(() => {
+    const y = __y,
+      G = y.G,
+      was = [G.res.solc, G.staked, G.hh, y.city.pop, G.b.map(b => b.st)],
+      left = pop => {
+        Object.assign(G, { staked: 5e6, hh: 0 }); // so rich that no support comes in
+        G.b.forEach(b => (b.st = 0));
+        G.res.solc = 100;
+        y.city.pop = pop;
+        for (let i = 0; i < 50; i++) y.econ(20);
+        return Math.round(G.res.solc);
+      },
+      r = [left(1000), left(20)];
+    [G.res.solc, G.staked, G.hh, y.city.pop] = was;
+    G.b.forEach((b, i) => (b.st = was[4][i]));
+    y.OWE.r = 0;
+    return r;
+  });
+  // everything that feeds people also gets their money: a greenhouse did not for a while
+  const fed = await c.evaluate(() => {
+    const y = __y,
+      G = y.G,
+      b = G.b.find(q => q.id === 'house'),
+      was = [G.hh, y.city.food, b.st];
+    return ['farm', 'green', 'cafe', 'surf'].filter(id => {
+      b.id = id;
+      G.hh = 100;
+      y.city.food = 100;
+      y.econ(1.1);
+      const ok = y.EL.L.food.some(q => q[0] === b) && b.rate > 0;
+      b.id = 'house';
+      [G.hh, y.city.food, b.st] = was;
+      y.econ(1.1);
+      return ok;
+    });
+  });
+  assert.deepEqual(fed, ['farm', 'green', 'cafe', 'surf']);
+  assert.ok(last[0] >= 100 && last[0] <= 150 && last[1] < 100, String(last));
   await c.evaluate(() => {
     const y = __y;
     y.shutAll();

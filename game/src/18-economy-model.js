@@ -10,9 +10,11 @@
 const EC = {
   basic: 0.03,
   aidPop: 60,
-  more: 25, // and what a large city gets on top, slowly, so that growing is worth it
-  morePop: 400,
+  more: 22, // and what a large city gets on top, slowly but without an end, so that growing is always worth it
+  morePop: 300,
   aidHold: 2500,
+  big: 5, // a large city needs a larger purse for its wages: up to six times as much before it counts as rich
+  bigPop: 2500,
   start: 400, // a young city needs about this much to begin, however little the reserve holds
   wage: 0.011,
   keep: 0.006,
@@ -29,15 +31,17 @@ const EC = {
 const SELLS = { shop: 16, cafe: 10 },
   FUNS = { arena: 44, gallery: 16, cafe: 6, school: 10, clinic: 12, docs: 8, launch: 20, museum: 14, surf: 10, hall: 4 };
 /* small cities get support for everybody, large ones for about the first sixty and a little for the others.
-   The more you hold, the less you need it. The server knows the same numbers (income in server/ledger.js) */
-const aided = pop => EC.aidPop * (1 - Math.exp(-pop / EC.aidPop)) + EC.more * (1 - Math.exp(-pop / EC.morePop)),
+   The more you hold, the less you need it. The server knows the same numbers (support in server/rules.js) */
+const aided = pop => EC.aidPop * (1 - Math.exp(-pop / EC.aidPop)) + EC.more * Math.log(1 + pop / EC.morePop),
+  /* how much more a city of this size needs in its purse than a village */
+  sizeOf = pop => 1 + EC.big * (1 - Math.exp(-pop / EC.bigPop)),
   /* 1 while the reserve is full, and quickly less when it is not. full is the part of all SOLC that is in it */
   kindness = full => Math.max(0.01, Math.min(1, Math.max(0, full)) ** 3),
-  aid = (hold, g = 1, pop = 1e4) => 1 / (1 + Math.max(0, hold) / (EC.aidHold * g + EC.start * Math.exp(-pop / 40)));
+  aid = (hold, g = 1, pop = 1e4) => 1 / (1 + Math.max(0, hold) / (EC.aidHold * sizeOf(pop) * g + EC.start * Math.exp(-pop / 40)));
 /* repairs of one building a second */
 const keepOf = l => EC.keep * (1 + EC.keepUp * (l - 1)),
   /* the part of it that stays in town */
-  localPart = (hold, g = 1) => 0.5 + 0.5 / (1 + Math.max(0, hold) / (EC.local * g));
+  localPart = (hold, g = 1, pop = 0) => 0.5 + 0.5 / (1 + Math.max(0, hold) / (EC.local * sizeOf(pop) * g));
 /* what people spend their money on: the larger the city, the more of it goes to shops, farms and places to go */
 function shares(pop) {
   const rent = EC.rent + (EC.w.rent - EC.rent) * Math.exp(-pop / 80),
@@ -70,5 +74,9 @@ const throttle = (reserve, wanted) => Math.min(1, (reserve * EC.out) / Math.max(
 const stakeYield = (reserve, staked, mix = 1) => Math.min(EC.yield * mix, (reserve * EC.stake * mix) / Math.max(1, staked));
 /* what a city can earn at most while nobody plays: enough to help a small one, and next to nothing for a rich one */
 const awayMost = (hold, fl, g, pop) => 150 * aid(hold, g, pop) * fl;
+/* the last coins of a large city stay with its owner, so that there is always enough for the building that is missing.
+   Then a part of what lies in the tills goes there first, before wages and repairs */
+const lastCoins = pop => (pop > 30 ? Math.min(150, pop / 4) : 0),
+  OWNER = 0.2;
 /* rewards: a full purse gets a quarter of them at least, as long as the reserve is full */
 const rewardPart = (hold, g = 1, pop = 1e4) => 0.25 * g + 0.75 * aid(hold, g, pop);

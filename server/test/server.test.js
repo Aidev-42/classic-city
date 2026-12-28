@@ -660,13 +660,13 @@ test('coins of players give back what they are worth', () => {
 });
 test('a large city that offers its people what they need earns money, and the server allows it', () => {
   const src = fs.readFileSync(new URL('../../game/src/18-economy-model.js', import.meta.url), 'utf8'),
-    { EC, keepOf, localPart, circuit, aided, aid, kindness } = new Function(
-      src + ';return{EC,keepOf,localPart,circuit,aided,aid,kindness}',
+    { EC, keepOf, localPart, circuit, aided, aid, kindness, sizeOf, lastCoins } = new Function(
+      src + ';return{EC,keepOf,localPart,circuit,aided,aid,kindness,sizeOf,lastCoins}',
     )(),
     left = (pop, serve, hold) => {
-      // 83 buildings with 212 levels and 200 people at work, until the money goes round evenly
-      const wages = 200 * EC.wage,
-        fix = 83 * keepOf(212 / 83);
+      // for 450 people 83 buildings with 212 levels and 200 at work, for others in proportion, until the money goes round evenly
+      const wages = (200 / 450) * pop * EC.wage,
+        fix = (83 / 450) * pop * keepOf(212 / 83);
       let hh = 0,
         f;
       for (let i = 0; i < 4000; i++) {
@@ -683,11 +683,20 @@ test('a large city that offers its people what they need earns money, and the se
           perk: 1.2,
           fl: 1,
         });
-        hh += f.basic + wages + fix * localPart(hold) - f.spend;
+        hh += f.basic + wages + fix * localPart(hold, 1, pop) - f.spend;
       }
       return (f.rent + f.food + f.shop + f.fun + f.fee / 2 - wages - fix) * 60;
     };
   assert.ok(left(450, 1, 4000) > 5, 'it pays off');
+  // growing never makes a good city poorer, and not even a very large one loses money with an ordinary purse
+  for (const hold of [300, 1000, 3600])
+    for (const pop of [30, 60, 120, 250, 500, 1000, 2000]) {
+      const [small, large] = [left(pop, 1, hold), left(pop * 2, 1, hold)];
+      assert.ok(large > small * 0.97, `${pop} people with ${hold} SOLC: ${small}, twice as many: ${large}`);
+    }
+  assert.ok(left(4000, 1, 60_000) < 0, 'nor does the fortune of a large city');
+  assert.ok(sizeOf(6) < 1.02 && sizeOf(1e6) <= 6);
+  assert.deepEqual([6, 30, 100, 5000].map(lastCoins), [0, 0, 25, 150]);
   assert.ok(left(450, 0.3, 4000) < left(450, 1, 4000) - 15, 'shops and places to go are worth it');
   assert.ok(left(450, 1, 40_000) < 0, 'a fortune does not grow by itself');
   // the server lets through what the game pays, for a full reserve and for one that ten thousand cities share
@@ -696,8 +705,8 @@ test('a large city that offers its people what they need earns money, and the se
       g = kindness(1 - (n * 800) / 1e7),
       G1 = kindnessOf(all, NOW);
     assert.ok(G1 >= g && G1 < g * 1.2 + 0.02, `${n} cities: ${g}, ${G1}`);
-    for (const pop of [5, 60, 450, 2000])
-      for (const hold of [0, 300, 4000]) {
+    for (const pop of [5, 60, 450, 2000, 5000, 60_000])
+      for (const hold of [0, 300, 4000, 20_000]) {
         const most = income(city({ hold }), {}, pop, G1),
           pays = aided(pop) * aid(hold, g, pop) * EC.basic * 60 * 1.32;
         assert.ok(pays < most, `${pays} of ${most}`);
@@ -709,10 +718,10 @@ test('a large city that offers its people what they need earns money, and the se
 });
 test('a rich city gets less support, and time away counts a quarter', () => {
   const all = { a: city() };
-  assert.ok(income(city({ hold: 25_000 }), all, 100) < income(city(), all, 100) / 8);
+  assert.ok(income(city({ hold: 25_000 }), all, 100) < income(city(), all, 100) / 6);
   const q = books({ b: Array.from({ length: 20 }, (_, i) => ['tower', i, 0, 4]) });
   q.book.at = T0 - 1440 * MIN;
-  assert.ok(step(q, { hold: 9000 }, 0.01).hold < 3000);
+  assert.ok(step(q, { hold: 9000 }, 0.01).hold < 4000);
 });
 test('ten cities from one connection cannot vote for the eleventh', () => {
   const home = { b: [['house', 1, 1, 1]], pop: 4, n: 'A', born: 1 },
