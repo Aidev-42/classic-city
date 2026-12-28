@@ -34,6 +34,7 @@ const share = `<meta property="og:type" content="website">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A small city with houses, trees and a river">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PlayClassicCity">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#06120e">
 `;
