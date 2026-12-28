@@ -564,6 +564,23 @@ try {
     'low',
   ]);
   await c.click('#insB .sw button:nth-child(1)');
+  // everything at stake and an empty purse: the accounts say so, and one tap helps
+  const purse = await c.evaluate(() => {
+    const y = __y,
+      was = [y.G.res.solc, y.G.staked];
+    y.G.res.solc = 0;
+    y.G.staked = 1000;
+    y.OWE.r = 1;
+    y.booksSheet();
+    const text = document.querySelector('#insB').textContent;
+    [...document.querySelectorAll('#insB button')].find(b => b.textContent === 'Unlock 600 SOLC')?.click();
+    const after = [y.G.res.solc, y.G.staked, /Your purse is empty/.test(document.querySelector('#insB').textContent)];
+    [y.G.res.solc, y.G.staked] = was;
+    return { text, after };
+  });
+  assert.match(purse.text, /Your purse is empty60\.0 a minute stays unpaid/);
+  assert.doesNotMatch(purse.text, /You are rich/);
+  assert.deepEqual(purse.after, [600, 400, false]);
   await c.evaluate(() => {
     const y = __y;
     y.shutAll();

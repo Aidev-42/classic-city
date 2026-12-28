@@ -262,6 +262,8 @@ Promise.all([fonts, loadTex().catch(e => console.error('textures', e))]).then(()
 /* for tests and for the curious: open the console and look at __y. Not on public servers */
 if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
   window.__y = {
+    OWE,
+    booksSheet,
     avatar,
     LATER,
     LOOKS: LK,

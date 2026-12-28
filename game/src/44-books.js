@@ -62,6 +62,31 @@ function booksHelp(o) {
         ? 'After six hours of play in one day it works at a quarter until midnight UTC. It earns less, and it also pays less.'
         : 'You have not moved for a while. Take a step and it goes on.',
     ]);
+  // empty already, or in less than five minutes. The tills count too: wages come out of them first
+  const owe = OWE.r * 60,
+    lasts = o.net < -5 ? (Math.max(0, G.res.solc) + o.wait) / -o.net : 99,
+    dry = owe > 0.5 || (lasts < 5 && city.pop > 30);
+  if (dry) {
+    const st = Math.floor(G.staked || 0),
+      lp = Math.floor(lpHeld()),
+      n = tideOver(Math.max(owe, -o.net)),
+      m = Math.floor(lasts);
+    L.push([
+      owe > 0.5 ? 'Your purse is empty' : 'Your purse is almost empty',
+      `${
+        owe > 0.5
+          ? `${owe.toFixed(1)} a minute stays unpaid.`
+          : `It lasts for ${m < 1 ? 'less than a minute' : m === 1 ? 'about a minute' : `about ${m} minutes`}. After that not everybody gets paid.`
+      } Then people spend less, and your tills stay low. ${
+        st >= 20
+          ? `You have ${st.toLocaleString('en')} SOLC at stake. Unlock some of it, so that everybody gets paid.`
+          : lp >= 20
+            ? `You have about ${lp.toLocaleString('en')} SOLC in the market. Take some of it out in Trade.`
+            : 'Sell goods in Trade, or take down what costs most.'
+      }`,
+      st >= 20 && [`Unlock ${n.toLocaleString('en')} SOLC`, () => (stake(-n, false), booksSheet())],
+    ]);
+  }
   if (o.full)
     L.push([
       `${o.full} ${o.full === 1 ? 'till is' : 'tills are'} full`,
@@ -96,7 +121,7 @@ function booksHelp(o) {
       'More jobs than workers',
       `${city.jobs} jobs for ${city.crew} workers. New workshops cost repairs, but nobody is there to run them. Build homes first.`,
     ]);
-  if (h > 2500 * gv && aid(h, gv, city.pop) < 0.5)
+  if (!dry && h > 2500 * gv && aid(h, gv, city.pop) < 0.5)
     L.push([
       'You are rich',
       `You hold ${Math.round(h).toLocaleString('en')} SOLC. The reserve supports thin purses first, so your people get ${Math.round(aid(h, gv, city.pop) * 100)}% of the support. The rest your city has to earn.`,
@@ -129,7 +154,9 @@ function booksSheet(sort = 'n') {
       el('b', {}, `${Math.floor(o.wait).toLocaleString('en')} SOLC wait in your buildings`),
       el('em', {}, 'It is yours when you walk past. Wages and repairs are paid out of these tills first, and only then out of your purse.'),
     ),
-    ...booksHelp(o).map(([a, b]) => el('div', { class: 'cd want' }, el('b', {}, a), el('em', {}, b))),
+    ...booksHelp(o).map(([a, b, go]) =>
+      el('div', { class: 'cd want' }, el('b', {}, a), el('em', {}, b), ...(go ? [btn(go[0], go[1], false, 'go')] : [])),
+    ),
     el('h3', {}, 'What comes in'),
     list1(
       line('Rent', o.sum.homes, `${city.pop} people. Better neighbours bring more of them.`),

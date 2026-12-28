@@ -8,7 +8,8 @@ let fl = 1,
   flT = 0,
   FW = null,
   EL = null,
-  X = { basic: 0, leak: 0, fees: 0, wages: 0, upkeep: 0, build: 0, back: 0, grant: 0, t: 0 };
+  X = { basic: 0, leak: 0, fees: 0, wages: 0, upkeep: 0, build: 0, back: 0, grant: 0, t: 0 },
+  OWE = { r: 0, t: 0, said: -1e9 }; // wages and repairs that nobody could pay, a second, and for how long already
 const flow = () => fl,
   perkAll = () => perk() * (final1() ? 1.1 : 1) * (lawOf('mix') === 1 ? 1.2 : lawOf('mix') === 2 ? 0.85 : 1),
   askRate = () => aided(city.pop) * aid(holdings(), gv, city.pop) * EC.basic * perkAll() + (has('faucet') ? 0.1 : 0),
@@ -68,6 +69,18 @@ function lists() {
   for (const k in L) L[k].s = L[k].reduce((a, q) => a + q[1], 0) || 1;
   EL = { L, w, shop, fun };
 }
+/* unpaid wages keep a city small: people get less, spend less, and the tills stay empty. Say so, but not for a few coins,
+   and not to a small city that has just spent its last SOLC on a building */
+function owing(n, dt) {
+  OWE.r += (n - OWE.r) * Math.min(1, dt / 4);
+  OWE.t = OWE.r * 60 > 5 ? OWE.t + dt : 0;
+  if (OWE.t > 20 && city.pop > 30 && t - OWE.said > 900 && play && home() && !IN) {
+    OWE.said = t;
+    say('Your purse is empty', `Not everybody gets paid. ${touch ? 'Tap your SOLC' : 'Press I'} to see what to do.`, 6);
+  }
+}
+/* enough for ten minutes, in round numbers. n is what is missing a minute */
+const tideOver = n => Math.min(Math.floor(G.staked || 0), Math.ceil(n / 10) * 100);
 function economy(dt) {
   fairTick(dt);
   if ((flT -= dt) <= 0) {
@@ -184,6 +197,7 @@ function economy(dt) {
     X.wages -= short;
     X.upkeep -= left;
     X.back -= left * (1 - lp);
+    owing((short + left) / dt, dt);
     for (const [b] of EL.w) {
       const k = b.full > 0 && open1 > 0 ? 1 - (b.due * (short / open1)) / b.full : 1;
       b.ok = (b.ok ?? 1) + (k - (b.ok ?? 1)) * Math.min(1, dt);

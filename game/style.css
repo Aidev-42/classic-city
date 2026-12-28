@@ -341,6 +341,9 @@ button:focus-visible {
   padding: 8px;
   font-size: 14px;
 }
+.two .all {
+  grid-column: 1 / -1;
+}
 .two button:disabled {
   opacity: 0.45;
 }

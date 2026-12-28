@@ -132,6 +132,7 @@ function inspect(b) {
             { class: 'two' },
             btn('Lock 50', () => stake(50), G.res.solc < 50),
             btn('Unlock 50', () => stake(-50), G.staked < 1),
+            btn('Unlock all', () => stake(-G.staked), G.staked < 1, 'all'),
           ),
         ]
       : []),
@@ -158,7 +159,7 @@ function inspect(b) {
     else $('insR').textContent = 'Really remove it?';
   };
 }
-function stake(n) {
+function stake(n, show = true) {
   if (n > 0) {
     if (G.res.solc < n) return;
     G.res.solc -= n;
@@ -169,8 +170,9 @@ function stake(n) {
     G.staked -= x;
     G.res.solc += x;
     logged('solc', x, 'out of Staking');
+    OWE.r = 0; // it counts again from here
   }
   entry(`${n > 0 ? 'stake' : 'unstake'} ${Math.abs(n)}`);
-  inspect(G.b.find(b => b.id === 'stake'));
+  if (show) inspect(G.b.find(b => b.id === 'stake'));
   save();
 }

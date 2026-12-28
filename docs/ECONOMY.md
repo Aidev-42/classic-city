@@ -11,7 +11,7 @@ There are 10,000,000 SOLC of play money and none is ever made up. Every coin is 
 - In a large city people spend less of their money on rent, and more in shops, on food and on going out. A large city that offers all of it earns money.
 - While nobody plays, a city earns a little: at most 150 SOLC, and less the more its owner holds. The daily order, goals and votes are paid from the reserve too, and less when the reserve is low or the player already holds a lot.
 - Goals give up to 15 SOLC for each first step, 40 for each goal of the day, 40 more for all three, and 120 for each goal of the week.
-- **City accounts** (press I, or tap the SOLC number) shows what comes in and what goes out a minute, for the city and for each building, and what to do about it.
+- **City accounts** (press I, or tap the SOLC number) shows what comes in and what goes out a minute, for the city and for each building, and what to do about it. It also says when the purse is empty, or soon will be, and wages stay unpaid, and unlocks enough SOLC from staking for ten minutes with one tap.
 - After six hours of play in a day, or while the player rests, the city works at a quarter: it earns a quarter, and pays a quarter of the wages and repairs.
 - **Your city** shows where goods and SOLC came from and where they went, and how full the reserve is.
 - Players can lend to the market and earn its fees, stake or delegate, and vote on the market fee, on who gets more support and on the Genesis bonus.
