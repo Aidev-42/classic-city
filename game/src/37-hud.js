@@ -77,6 +77,8 @@ function hud(dt) {
     $('hud').classList.toggle('new', G.step < 3 && G.b.length < 2);
     $('talk').hidden = !N.room || !!place1 || W < 821;
     put($('togN'), N.lobby.length > 1 ? `${N.lobby.length} online` : N.db ? 'Shared world' : 'Solo');
+    put($('topN'), topLine());
+    $('topB').hidden = !!place1;
     const L = wbLeft(),
       m = Math.ceil((WBP - (Date.now() % WBP)) / 60000);
     put($('ev'), L > 0 && G.wb !== wbNow() ? 'Cluster restart on Genesis now' : `Cluster restart in ${m} min`);

@@ -524,7 +524,32 @@ try {
     c.evaluate(() => window.__season?.me.clock === 10 && window.__season.me.sum >= 10),
   );
   assert.ok(await c.evaluate(() => __y.ranking('all').every((q, i, a) => !i || a[i - 1][1] >= q[1])));
-  assert.match(await c.textContent('#soc'), /City score: place \d+ of \d+/);
+  assert.match(await c.textContent('#soc'), /Buildings: place \d+ of \d+/);
+  // the game and the server have the same leaderboard, and a finished building moves the city up
+  const ranks = async () => (await (await fetch(URL0 + '/leaderboard.json')).json()).top.map(q => `${q.block} ${q.levels}`).join(),
+    inGame = () =>
+      c.evaluate(() =>
+        __y
+          .ranking('all')
+          .map(q => `${q[0].k} ${q[1]}`)
+          .join(),
+      );
+  await until('the leaderboard is the same everywhere', async () => (await ranks()) === (await inGame()));
+  const lv0 = await c.evaluate(() => __y.ranking('all').find(q => q[0].me)[1]);
+  await c.evaluate(() => {
+    const y = __y;
+    Object.assign(y.G.res, { wood: y.G.res.wood + 40, stone: y.G.res.stone + 40 });
+    const free = [];
+    for (let i = -8; i < 9; i++) for (let j = -8; j < 9; j++) if (!y.canAt('house', i, j)) free.push([i, j]);
+    y.build('house', ...free[0]);
+    // without a graphics card the game runs slower than the clock, so the builders and the post are sent off at once
+    y.finish(y.G.b.at(-1));
+    return y.publish();
+  });
+  await until('a new building counts on the server', async () => {
+    const n = await c.evaluate(() => __y.ranking('all').find(q => q[0].me)[1]);
+    return n > lv0 && (await ranks()) === (await inGame());
+  });
   for (const n of ['People', 'Genesis', 'Race', 'Votes']) await c.click(`#soc .sw button:text-is("${n}")`);
   await c.evaluate(() => __y.shutAll());
   // every part of every look makes a whole figure, and nobody in the street or in the water is missing

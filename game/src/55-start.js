@@ -43,6 +43,7 @@ function restore(s) {
   if (!Array.isArray(G.rl)) G.rl = [];
   if (!Array.isArray(G.pr)) G.pr = null;
   if (!Array.isArray(G.iq)) G.iq = null;
+  if (!Array.isArray(G.rk)) G.rk = null;
   if (!isO(G.hu) || !Array.isArray(G.hu.g)) G.hu = null;
   G.pg = num(G.pg, 0, 4) | 0;
   if (!Array.isArray(G.lg)) G.lg = [];

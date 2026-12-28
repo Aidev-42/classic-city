@@ -9,6 +9,7 @@ import { audit, awake, deliver, openBook, costOf, income, kindnessOf, DAY as FAI
 import { COST } from '../costs.js';
 import { costs } from '../../tools/costs.mjs';
 import { race, grid, TRACK, WAIT, week } from '../race.js';
+import { DECO, boardOf, cityLevels, since } from '../board.js';
 import { credit, like, likes, orderMsg, orderOf, visited, whileAway, DAY } from '../together.js';
 import { watch, page, badge } from '../watch.js';
 import { memoOf, merkleRoot, merklePath, climb } from '../proof.js';
@@ -666,6 +667,36 @@ test('coins of players give back what they are worth', () => {
   assert.match(step(q, { tt: { c: [-5000, -2e8] } }).err, /not worth/);
   assert.match(step(books(), { tt: { c: [0, 5e8] } }).err, /without having/);
   assert.match(step(books(), { hold: 0, tt: { c: [1, -9e8] } }).err, /never earned/);
+});
+test('the leaderboard counts building levels, and a tie goes to the city that was there first', () => {
+  const b = (...L) => L.map(([id, l], i) => [id, i, 0, l]),
+    P = (n, k, up, ...L) => ({ n, k, up, born: 1, b: b(...L) });
+  assert.equal(cityLevels(b(['house', 3], ['road', 1], ['gate', 1], ['flag', 1], ['farm', 1])), 4, 'decoration does not count');
+  const all = {
+      a: P('late', 2, 50, ['house', 4]),
+      b: P('early', 9, 20, ['farm', 2], ['shop', 2]),
+      c: P('big', 5, 99, ['house', 4], ['shop', 1]),
+      d: P('empty', 7, 1, ['road', 1]),
+      e: P('hidden', 8, 1, ['house', 4], ['tower', 4]),
+      f: P('same time', 1, 50, ['house', 4]),
+      g: { ...P('old', 3, 0, ['house', 1]), up: undefined }, // saved before the leaderboard counted
+    },
+    L = boardOf(all, ['e']);
+  assert.deepEqual(
+    L.map(q => q.name),
+    ['big', 'early', 'same time', 'late', 'old'],
+  );
+  assert.deepEqual([L[0].place, L[0].levels, L[0].buildings], [1, 5, 2]);
+  // the time changes only when the number changes, up or down
+  const old = { b: b(['house', 2]), born: 5, up: 30 };
+  assert.equal(since(undefined, [], 100), 100);
+  assert.equal(since(old, b(['house', 2], ['road', 1]), 100), 30);
+  assert.equal(since({ ...old, up: undefined }, old.b, 100), 5, 'a city from before keeps its first day');
+  assert.equal(since(old, b(['house', 3]), 100), 100);
+  assert.equal(since(old, b(['house', 1]), 100), 100);
+  // the same things are decoration in the game
+  const src = fs.readFileSync(new URL('../../game/src/10-building-types.js', import.meta.url), 'utf8');
+  assert.deepEqual([...src.matchAll(/^  (\w+): \{ n: '[^']+', g: 'deco'/gm)].map(m => m[1]).sort(), [...DECO].sort());
 });
 test('a large city that offers its people what they need earns money, and the server allows it', () => {
   const src = fs.readFileSync(new URL('../../game/src/18-economy-model.js', import.meta.url), 'utf8'),

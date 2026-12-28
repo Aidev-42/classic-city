@@ -11,6 +11,7 @@
 ![A city by day](docs/images/day.jpg)
 
 - **Multiplayer in the browser.** Every player has one island on a chain of islands. Visit, trade, give, found crews.
+- **The city leaderboard.** One number: building levels. A new building counts one, every upgrade counts one more, roads and decoration count nothing. The server counts it, you see your place, who is ahead and by how much, and you can visit every city on the list. No wallet needed, and burning real $SOLC changes nothing. The data is at `/leaderboard.json`.
 - **The slot race.** One lap on Genesis, alone or side by side with others who are online. Everybody has the same kart, the server times every lap, and every week starts a new board.
 - **The Tower of Days.** Every day Genesis needs one thing. When the players bring enough, the shared tower grows by a floor.
 - **The parcel run.** As soon as your first house stands you get a borrowed kart. Bring the post to your neighbours before the time is up, knock trees down on the way, beat your best.

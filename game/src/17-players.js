@@ -74,6 +74,7 @@ function clean(id, d) {
     ac: d.ac ? 1 : 0, // has played for an hour, says the server
     li: Array.isArray(d.li) ? [num(d.li[0], 0, 1e5) | 0, num(d.li[1], 0, 1e5) | 0] : null,
     n0: num(d.pn, 0, 1e13),
+    up: num(d.up || d.born, 0, 9e15), // since when it has as many building levels, says the server
     at: num(d.at, 0, 9e15), // when the server last heard of it
     tail: null,
   };

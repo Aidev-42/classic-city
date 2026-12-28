@@ -53,6 +53,8 @@ async function awayTick(dt) {
   if (who.length) L.push(`${names3(who)} came to visit.`);
   if (AW.votes) L.push(`${AW.votes} ${AW.votes === 1 ? 'player' : 'players'} voted for your city: ${AW.votes * 5} SOLC.`);
   L.push(...AW.gifts.map(g => g + '.'));
+  const rank1 = rankLine();
+  if (rank1) L.push(rank1);
   if (neu) L.push(`${neu} new ${neu === 1 ? 'city' : 'cities'} on the chain.`);
   if (G.step >= 10 && OD.o) L.push(orderLine());
   if (SE.m && G.step >= 4) L.push(seasonLine());
@@ -66,7 +68,8 @@ async function awayTick(dt) {
       'div',
       { class: 'two' },
       btn('Keep building', shutAll, false, 'go'),
-      ...(G.step >= 10 && OD.o && !OD.o.done ? [btn("Today's order", () => social('give'))] : []),
+      ...(rank1 ? [btn('Leaderboard', () => $('topB').onclick())] : []),
+      ...(!rank1 && G.step >= 10 && OD.o && !OD.o.done ? [btn("Today's order", () => social('give'))] : []),
     ),
   ]);
 }

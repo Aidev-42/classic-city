@@ -354,7 +354,10 @@ function panel(end) {
 }
 $('ecoB').onclick = () => panel();
 $('goalB').onclick = goalsSheet;
-$('rankB').onclick = () => social('rank');
+$('rankB').onclick = $('topB').onclick = () => {
+  rankBy = 'all';
+  social('rank');
+};
 $('actB').onclick = () => activitySheet();
 $('chnB').onclick = () => social('real');
 $('photo').onclick = photoOn;

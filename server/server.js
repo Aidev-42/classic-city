@@ -15,6 +15,7 @@ import { credit, like, likes, likesOf, orderMsg, orderOf, visited, whileAway } f
 import { LEARN, clockPage, longClock, markPage, wordsOf } from './clock.js';
 import { gave, lapped, played, proved, seasonMsg, seasonOf, voted } from './season.js';
 import { watch, page as statusPage, badge } from './watch.js';
+import { boardOf, since } from './board.js';
 import { ADDR, balance, checkSigned, linkText, prepare, readSeal, signedBy, submit } from './wallet.js';
 
 const env = process.env;
@@ -39,6 +40,7 @@ const ADMINS = new Set(
 );
 const MODE = env.ANCHOR_MODE === 'send' ? 'send' : 'dry-run';
 const EVERY = Math.max(1, +(env.ANCHOR_MINUTES || 60)) * 60_000;
+const board = { t: 0, L: [] };
 /* on: the server's own books decide. watch: they only write down what they would refuse. off: for trying things out */
 const BOOKS = ['off', 'watch'].includes(env.ANTI_CHEAT) ? env.ANTI_CHEAT : 'on';
 const MAX_PLAYERS = +(env.MAX_PLAYERS || 5000),
@@ -638,6 +640,16 @@ const server = http.createServer((q, r) => {
       'application/json',
       JSON.stringify({ ok: true, players: Object.keys(world.players).length, online: socks.size, chain: chainMsg() }),
     );
+  // the leaderboard as data: the same order as in the game, from what the server knows
+  if (url.pathname === '/leaderboard.json') {
+    if (Date.now() - board.t > 5000) Object.assign(board, { t: Date.now(), L: boardOf(world.players, world.hidden) });
+    return send(
+      200,
+      'application/json',
+      JSON.stringify({ counts: 'building levels', updated: board.t, cities: board.L.length, top: board.L.slice(0, 100) }),
+      open,
+    );
+  }
   if (!WATCH && /^\/(status(\.json)?|badge\.svg)$/.test(url.pathname)) return send(404, 'text/plain', 'Not here');
   if (url.pathname === '/status') return send(200, 'text/html; charset=utf-8', statusPage(watching.json()));
   if (url.pathname === '/status.json') return send(200, 'application/json', JSON.stringify(watching.json()), open);
@@ -939,6 +951,7 @@ function write(w, p, d) {
       ac: BOOKS === 'off' || (book.all || 0) >= KNOWN ? 1 : 0,
       born: old?.born || Date.now(),
       at: Date.now(),
+      up: since(old, d.b, Date.now()),
       wa: world.wallets[w.id],
       sl: world.seals[w.id],
       rc: world.race[w.id] || null,
