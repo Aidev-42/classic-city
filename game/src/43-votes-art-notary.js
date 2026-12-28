@@ -171,7 +171,8 @@ function receipt(r) {
       solanaClassicSlot: r.s,
       slotIsEstimated: !liveNow() || undefined,
       entry: { number: r.e, previous: r.p, hashes: r.d, text: 'notary ' + r.h, hash: r.x },
-      howToCheck: 'Take "previous", apply SHA-256 "hashes" times to the raw 32 bytes, then SHA-256 of "<hex>|<text>". The result must be "hash".',
+      howToCheck:
+        'Take "previous", apply SHA-256 "hashes" times to the raw 32 bytes, then SHA-256 of "<hex>|<text>". The result must be "hash".',
       ...(a && a.path ? { proof: a } : {}),
     },
     u = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })),
@@ -284,7 +285,8 @@ function noteTab(B) {
 /* where the money of your city goes, minute by minute */
 function worldMoney() {
   const o = others(),
-    hold = holdings() + o.reduce((a, p) => a + p.hold, 0),
+    hold = inHands(),
+    lent = o.reduce((a, p) => a + (asleep(p) ? p.hold : 0), 0),
     pl = pools(),
     R1 = Math.max(0, SUPPLY - hold - pl),
     L = [
@@ -299,7 +301,8 @@ function worldMoney() {
     pairs(L.map(([a, b]) => [a, Math.round(b).toLocaleString('en')])),
     pairs([
       ['Support right now', fl >= 0.999 ? 'full' : `${Math.round(fl * 100)}%`],
-      ['Your share, by what you hold', `${Math.round(aid(holdings()) * 100)}%`],
+      ['Your share, by what you hold', `${Math.round(aid(holdings(), gv, city.pop) * 100)}%`],
+      ...(lent >= 1 ? [['Lent by cities that sleep, back when they wake up', Math.round(lent).toLocaleString('en')]] : []),
       ['At stake', Math.round(allStaked()).toLocaleString('en')],
       ['Yield on stake', `${(dayYield() * 100).toFixed(2)}% a day`],
     ]),

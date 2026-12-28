@@ -15,7 +15,7 @@ function books() {
     if (q.g === 'deco') continue;
     const r = (b.rate || 0) * 60 + (b.id === 'val' && up1(b) ? val : 0),
       w = pay.get(b) || 0,
-      f = up1(b) ? EC.keep * lvl(b) * 60 * slow : 0;
+      f = up1(b) ? keepOf(lvl(b)) * 60 * slow : 0;
     wait1 += b.st;
     if (b.st >= stCap(b) - 0.5 && r > 0.05) full++;
     sum[q.pop ? 'homes' : b.id === 'val' ? 'net' : b.id === 'faucet' ? 'tap' : b.id === 'farm' ? 'food' : SELLS[b.id] ? 'shop' : 'fun'] +=
@@ -49,6 +49,11 @@ function booksHelp(o) {
           .filter(q => q[0] !== 'rent' && q[1] * 60 > 0.4)
           .sort((a, b) => b[1] - a[1])[0]
       : null,
+    // only what still fits: there is one Museum, but as many Surf clubs as you like
+    fun1 = ['museum', 'gallery', 'surf', 'clinic', 'school']
+      .filter(k => !TYPE[k].one || !count(k))
+      .map(k => TYPE[k].n)
+      .slice(0, 3),
     h = holdings();
   if (o.slow < 1)
     L.push([
@@ -62,6 +67,11 @@ function booksHelp(o) {
       `${o.full} ${o.full === 1 ? 'till is' : 'tills are'} full`,
       `A full till takes no more, so that money is lost for you. Walk past to collect it, or build a Wallet: it collects from everything within 3 tiles.`,
     ]);
+  if (city.pop > 6 && miss)
+    L.push([
+      `${(miss[1] * 60).toFixed(1)} a minute leaves town`,
+      `People spend it elsewhere on ${{ food: 'food. Build a Farm or a Greenhouse', shop: 'shopping. Build a Shop or a Cafe', fun: `going out. Build or upgrade a ${fun1.join(', a ')}`, fee: 'network fees. Build a Validator' }[miss[0]]}.`,
+    ]);
   if (o.net < -0.5) {
     const w = o.rows
       .filter(r => r.n < -0.3 && r.w > 0)
@@ -71,24 +81,25 @@ function booksHelp(o) {
     L.push([
       'It pays more than it earns',
       w.length
-        ? `The most expensive ones: ${w.join(', ')}. They pay off when people use them, or when you sell what they make.`
+        ? `The most expensive ones: ${w.join(', ')}. What they pay stays in your city as long as people can spend it here. Sell what they make, or take down what nobody needs.`
         : 'Build more homes: people who live here pay rent.',
     ]);
   }
-  if (city.pop > 6 && miss)
+  const nap = o.rows.filter(r => r.b.nap === 'full');
+  if (nap.length)
     L.push([
-      `${(miss[1] * 60).toFixed(1)} a minute leaves town`,
-      `People spend it elsewhere on ${{ food: 'food. Build a Farm or a Greenhouse', shop: 'shopping. Build a Shop or a Cafe', fun: 'going out. Build a Museum, a Surf club or a Gallery', fee: 'network fees. Build a Validator' }[miss[0]]}.`,
+      `${nap.length} ${nap.length === 1 ? 'workshop rests' : 'workshops rest'}`,
+      'Your stock is full, so they make nothing and cost no wages. Sell goods in Trade or build a Warehouse, and they start again.',
     ]);
   if (city.jobs > city.crew * 1.15 && city.crew)
     L.push([
       'More jobs than workers',
       `${city.jobs} jobs for ${city.crew} workers. New workshops cost repairs, but nobody is there to run them. Build homes first.`,
     ]);
-  if (h > 2500)
+  if (h > 2500 * gv && aid(h, gv, city.pop) < 0.5)
     L.push([
       'You are rich',
-      `You hold ${Math.round(h).toLocaleString('en')} SOLC. The reserve supports thin purses first, so your people get ${Math.round(aid(h) * 100)}% of the support. The rest your city has to earn.`,
+      `You hold ${Math.round(h).toLocaleString('en')} SOLC. The reserve supports thin purses first, so your people get ${Math.round(aid(h, gv, city.pop) * 100)}% of the support. The rest your city has to earn.`,
     ]);
   if (city.mood < 45) L.push(['People are unhappy', 'They spend less when the mood is low. Parks, Shops and a Town hall help.']);
   if (!L.length) L.push(['All is well', 'Your city pays for itself. More people and more to do for them means more income.']);
@@ -135,7 +146,11 @@ function booksSheet(sort = 'n') {
         o.sum.wages,
         `${Math.min(city.jobs, city.crew)} people at work, ${(EC.wage * 60 * o.slow).toFixed(2)} each. They spend it again in your city.`,
       ),
-      line('Repairs', o.sum.fix, `${(EC.keep * 60 * o.slow).toFixed(2)} for each building and level.`),
+      line(
+        'Repairs',
+        o.sum.fix,
+        `${(EC.keep * 60 * o.slow).toFixed(2)} for each building, a bit more for every level. ${Math.round(localPart(holdings(), gv) * 100)}% goes to builders who live here.`,
+      ),
     ),
     el('h3', {}, 'Building by building'),
     el(
@@ -164,7 +179,11 @@ function booksSheet(sort = 'n') {
           'li',
           { class: r.n < -0.05 ? 'dn' : 'up' },
           el('b', {}, `${nameOf(r.b)}${r.b.lv > 1 ? ' ' + LVN[r.b.lv] : ''}`),
-          el('em', {}, `Earns ${r.r.toFixed(1)}, pays ${(r.w + r.f).toFixed(1)}${also ? `. Also gives ${also}` : ''}`),
+          el(
+            'em',
+            {},
+            `Earns ${r.r.toFixed(1)}, pays ${(r.w + r.f).toFixed(1)}${r.b.nap ? `. Resting without pay: ${r.b.nap === 'full' ? 'the stock is full' : 'something it needs is missing'}` : also ? `. Also gives ${also}` : ''}`,
+          ),
           el('span', {}, signed(r.n)),
         );
       }),

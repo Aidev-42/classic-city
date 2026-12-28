@@ -4,17 +4,18 @@ const cap1k = () => 250 + 250 * G.b.filter(b => b.id === 'store' && done(b)).red
   near3 = (a, b) => Math.abs(a.i - b.i) <= 3 && Math.abs(a.j - b.j) <= 3;
 const rateOf = () => G.b.reduce((a, b) => a + (b.rate || 0), 0) * 60;
 let fl = 1,
+  gv = 1, // how generous the reserve is towards full purses, see kindness
   flT = 0,
   FW = null,
   EL = null,
   X = { basic: 0, leak: 0, fees: 0, wages: 0, upkeep: 0, build: 0, back: 0, grant: 0, t: 0 };
 const flow = () => fl,
   perkAll = () => perk() * (final1() ? 1.1 : 1) * (lawOf('mix') === 1 ? 1.2 : lawOf('mix') === 2 ? 0.85 : 1),
-  askRate = () => aided(city.pop) * aid(holdings()) * EC.basic * perkAll() + (has('faucet') ? 0.1 : 0),
+  askRate = () => aided(city.pop) * aid(holdings(), gv, city.pop) * EC.basic * perkAll() + (has('faucet') ? 0.1 : 0),
   rawRate = () => askRate() * 60;
 /* money from the reserve: thin purses get all of it, full ones less */
 const grant = (n, why = 'from the reserve') => {
-  const g = Math.round(n * (0.25 + 0.75 * aid(holdings())) * 10) / 10;
+  const g = Math.round(n * rewardPart(holdings(), gv, city.pop) * 10) / 10;
   G.res.solc += g;
   G.total += g;
   X.grant += g;
@@ -27,6 +28,14 @@ const paid = n => {
   G.hh += h;
   X.build += h;
   X.back += n - h;
+};
+/* a workplace that can make nothing: the stock is full, or something is missing. Its people go home, and nobody pays them */
+const idle = b => {
+  const q = TYPE[b.id];
+  if (!q.out) return '';
+  const lim = cap1k();
+  if (Object.keys(q.out).every(k => G.res[k] >= lim - 0.01)) return 'full';
+  return q.use && Object.keys(q.use).some(k => G.res[k] < 0.01) ? 'empty' : '';
 };
 /* who sells what, worked out once a second */
 function lists() {
@@ -53,7 +62,8 @@ function lists() {
       L.fun.push([b, f]);
     }
     if (q.good) fun += 4 * l;
-    if (q.w) w.push([b, q.w * l]);
+    b.nap = idle(b);
+    if (q.w && !b.nap) w.push([b, q.w * l]);
   }
   for (const k in L) L[k].s = L[k].reduce((a, q) => a + q[1], 0) || 1;
   EL = { L, w, shop, fun };
@@ -62,7 +72,11 @@ function economy(dt) {
   fairTick(dt);
   if ((flT -= dt) <= 0) {
     flT = 1;
-    fl = throttle(treasury(), others().reduce((a, p) => a + p.rate, 0) / 60 + askRate());
+    const r = treasury(),
+      now = Date.now();
+    gv = kindness(r / SUPPLY);
+    // only cities that somebody plays right now ask for support
+    fl = throttle(r, others().reduce((a, p) => a + (p.at && now - p.at > 3_600_000 ? 0 : p.rate), 0) / 60 + askRate());
     lists();
     lpTick();
   }
@@ -99,6 +113,7 @@ function economy(dt) {
     live: NW.vals.length > 0,
     perk: perkAll(),
     fl,
+    g: gv,
   });
   const slow = easy();
   FW.basic *= slow;
@@ -140,15 +155,16 @@ function economy(dt) {
     G.hh += full;
   }
   let fix1 = 0;
+  const lp = localPart(holdings(), gv);
   for (const b of G.b) {
     if (TYPE[b.id].g === 'deco' || !up1(b)) continue;
-    const full = EC.keep * lvl(b) * dt * slow,
+    const full = keepOf(lvl(b)) * dt * slow,
       a = Math.min(full, b.st);
     b.st -= a;
     fix1 += full - a;
     X.upkeep += full;
-    X.back += full * 0.5;
-    G.hh += full * 0.5;
+    X.back += full * (1 - lp);
+    G.hh += full * lp;
   }
   {
     const all = open1 + fix1,
@@ -164,10 +180,10 @@ function economy(dt) {
       left = rest - w - e;
     G.res.solc -= c + e;
     RUN.pay += c + e;
-    G.hh -= short + left * 0.5;
+    G.hh -= short + left * lp;
     X.wages -= short;
     X.upkeep -= left;
-    X.back -= left * 0.5;
+    X.back -= left * (1 - lp);
     for (const [b] of EL.w) {
       const k = b.full > 0 && open1 > 0 ? 1 - (b.due * (short / open1)) / b.full : 1;
       b.ok = (b.ok ?? 1) + (k - (b.ok ?? 1)) * Math.min(1, dt);
@@ -176,7 +192,7 @@ function economy(dt) {
   if (has('faucet'))
     for (const b of G.b)
       if (b.id === 'faucet') {
-        const y = 0.1 * slow * fl * b.lv * aid(holdings()) * dt,
+        const y = 0.1 * slow * fl * b.lv * aid(holdings(), gv, city.pop) * dt,
           put = Math.min(y, Math.max(0, stCap(b) - b.st));
         b.st += put;
         b.rate += y / dt;
@@ -184,7 +200,7 @@ function economy(dt) {
       }
   for (const b of G.b) {
     const q = TYPE[b.id];
-    if (!q.out || (b.t > 0 && b.lv < 2)) continue;
+    if (!q.out || b.nap || (b.t > 0 && b.lv < 2)) continue;
     for (const k in q.out) {
       let n = ((q.out[k] * b.lv) / 60) * dt * ef * city.pw * bo * (b.ok ?? 1) * (b.bo > 0 ? 2 : 1) * slow;
       if (q.use)

@@ -67,7 +67,7 @@ const reserveCard = () => {
     el(
       'em',
       {},
-      `${Math.round(treasury()).toLocaleString('en')} of ${SUPPLY.toLocaleString('en')} SOLC. ${s >= 100 ? 'It supports every city in full right now.' : `It is careful now and pays ${s}% of the usual support.`} What people spend out of town flows back into it.`,
+      `${Math.round(treasury()).toLocaleString('en')} of ${SUPPLY.toLocaleString('en')} SOLC. ${s >= 100 ? 'It supports every city in full right now.' : `It is careful now and pays ${s}% of the usual support.`} What people spend out of town flows back into it. The less it holds, the more it helps small purses first.`,
     ),
   );
 };

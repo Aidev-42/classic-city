@@ -6,7 +6,7 @@ function catchUp(sec) {
   const s = Math.min(sec, 28800),
     r = { solc: 0, built: 0, goods: {} },
     lim = cap1k();
-  let left = awayMost(holdings(), fl);
+  let left = awayMost(holdings(), fl, gv, city.pop);
   for (const b of G.b.slice()) {
     if (b.t > 0 && (b.t -= s) <= 0) {
       finish(b);

@@ -173,11 +173,23 @@ export const worldLevel = all => {
   const p = Object.values(all).reduce((a, q) => a + ALL.reduce((s, k) => s + (q.give?.[k] || 0) * WT[k], 0), 0);
   return Math.min(10, Math.floor((p / 80) ** (1 / 1.7) + 1e-9));
 };
+/* how generous the reserve is towards full purses. The same as kindness in game/src/18-economy-model.js, a little kinder,
+   because the browser may know older numbers. Cities that nobody has played for two weeks lend their SOLC to the reserve */
+let kind = { all: null, t: 0, g: 1 };
+export function kindnessOf(all, now = Date.now()) {
+  if (kind.all === all && Math.abs(now - kind.t) < 10_000) return kind.g;
+  let held = 0;
+  for (const id in all) if (!all[id].at || now - all[id].at < 14 * 86_400_000) held += pos(all[id].hold);
+  return (kind = { all, t: now, g: Math.max(0.02, Math.min(1, 1.03 * Math.max(0, 1 - held / 1e7)) ** 3) }).g;
+}
 /* the most SOLC a minute that a city gets from the reserve, with every bonus there is */
-export function income(d, all, people) {
+export function income(d, all, people, g = 1) {
   const mates = d.in ? Object.values(all).filter(p => p.in === d.in && p.ac).length - (d.ac ? 1 : 0) : 0,
     perk = (1 + 0.04 * worldLevel(all) + 0.04 * Math.max(0, Math.min(5, mates))) * 1.1 * 1.2;
-  return 1.15 * ((60 * (1 - Math.exp(-people / 60)) * 1.8 * perk) / (1 + d.hold / 2500)) + (d.b.some(q => q[0] === 'faucet') ? 18 : 0);
+  return (
+    1.15 * (((60 * (1 - Math.exp(-people / 60)) + 25 * (1 - Math.exp(-people / 400))) * 1.8 * perk) / (1 + d.hold / (2500 * g + 400))) +
+    (d.b.some(q => q[0] === 'faucet') ? 18 : 0)
+  );
 }
 /* stake pays once in every day of the game, about ten minutes, also while you are away */
 const stakePay = (d, all, id) =>
@@ -254,7 +266,8 @@ export function audit(id, d, all, now, book, since, people, known = false) {
   for (const k of ALL) io.in[k] = io.out[k] = 0;
 
   // what the city could have made and earned
-  const rate = Math.max(income({ ...old, in: d.in }, all, people(old.b)), income({ ...d, hold: old.hold }, all, people(d.b))),
+  const g = kindnessOf(all, now),
+    rate = Math.max(income({ ...old, in: d.in }, all, people(old.b), g), income({ ...d, hold: old.hold }, all, people(d.b), g)),
     made = making(d.b.length > old.b.length ? d.b : old.b);
   io.in.solc +=
     rate * (full + (play - full) * 0.25) +

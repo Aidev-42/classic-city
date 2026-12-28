@@ -1,64 +1,80 @@
-// The same formulas as the game, for a whole world over a long time. Takes about two minutes.
-// Change the last line to try other numbers of cities, days, savers (frugal) or the hour at which a newcomer joins.
+// The same formulas as the game, for a whole world over a long time. Takes a few minutes.
+//   node tools/economy-sim.mjs                       the usual worlds
+//   node tools/economy-sim.mjs 10000 60 0.35 0 30    cities, days, part of the day they are played, part of them that
+//                                                    stops after some days, days until everybody has joined
 import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../game/src/18-economy-model.js', import.meta.url), 'utf8');
-const { EC, circuit, throttle, stakeYield, aided, aid, awayMost } = new Function(
-  src + ';return{EC,circuit,throttle,stakeYield,aided,aid,awayMost}',
+const { EC, keepOf, localPart, circuit, throttle, stakeYield, aided, aid, awayMost, kindness, rewardPart } = new Function(
+  src + ';return{EC,keepOf,localPart,circuit,throttle,stakeYield,aided,aid,awayMost,kindness,rewardPart}',
 )();
-const SUPPLY = 1e7;
-export function world(N, hours, { active = 0.35, frugal = 0, join = 0 } = {}) {
-  let R = SUPPLY;
-  const mk = i => ({
+const SUPPLY = 1e7,
+  DAY = 86_400,
+  dt = 60;
+const H = c => c.hh + c.purse + c.st;
+export function world(N, days, { active = 0.35, frugal = 0.3, quit = 0, joined = 1 } = {}, show = () => {}) {
+  let R = SUPPLY, // what no city that is awake has in its hands
+    want = 0,
+    playing = 1,
+    lowest = 1;
+  const C = Array.from({ length: N }, (_, i) => {
+    const born = (joined * DAY * i) / N;
+    return {
       pop: 6,
       hh: 0,
       purse: 0,
       st: 0,
       lv: 3,
-      q: 0.3 + (0.7 * ((i * 37) % 100)) / 100,
-      fr: ((i * 13) % 100) / 100 < frugal ? 1 : 0,
-      born: 0,
-    }),
-    C = Array.from({ length: N }, (_, i) => mk(i)),
-    log = [],
-    dt = 30;
-  let emT = 0,
-    lkT = 0,
-    h = 0,
-    day = 0,
-    newbie = null;
-  const H = c => c.hh + c.purse + c.st;
-  for (let s = 0; s < hours * 3600; s += dt) {
-    const on = i => (i * 0.618 + s / 86400) % 1 < active;
-    if (join && s === join * 3600) {
-      newbie = mk(70);
-      newbie.born = s;
-      newbie.nb = 1;
-      C.push(newbie);
-    }
-    let want = 0,
-      n = 0;
-    C.forEach((c, i) => {
-      if (c.nb || on(i)) {
-        want += aided(c.pop) * aid(H(c)) * EC.basic * 1.2;
-        n++;
+      q: 0.3 + (0.7 * ((i * 37) % 100)) / 100, // how well it is built
+      fr: ((i * 13) % 100) / 100 < frugal, // stops building and only saves
+      ph: (i * 0.618) % 1,
+      born,
+      end: ((i * 71) % 100) / 100 < quit ? born + DAY * (1 + ((i * 29) % 10)) : Infinity,
+      last: born,
+      off: true,
+      till: 0,
+      t30: 0,
+    };
+  });
+  const steps = Math.round((days * DAY) / dt);
+  for (let n = 0; n < steps; n++) {
+    const s = n * dt,
+      g = kindness(R / SUPPLY),
+      fl = throttle(Math.max(0, R), want),
+      stakes = Math.floor(s / 640) > Math.floor((s - dt) / 640);
+    lowest = Math.min(lowest, R / SUPPLY);
+    let on = 0,
+      staked = 0;
+    if (n % 60 === 0)
+      for (const c of C)
+        if (!c.asleep && s - c.last > 14 * DAY) {
+          c.asleep = true; // lent to the reserve
+          R += H(c);
+        }
+    if (stakes) for (const c of C) staked += c.st;
+    want = 0;
+    const y = stakes ? stakeYield(R, staked) : 0;
+    for (const c of C) {
+      if (s < c.born || s > c.end) continue;
+      if (s - c.born > 7200 && (c.ph + s / DAY) % 1 > active) {
+        c.off = true;
+        continue;
       }
-    });
-    const fl = throttle(R, want);
-    C.forEach((c, i) => {
-      if (!(c.nb || on(i))) return void (c.off = true);
+      on++;
+      c.last = s;
       if (c.off) {
         // coming back: what the city earned meanwhile, the order of the day (60), and everybody finishes
         // all goals: three a day (160 together) and three a week (360, so 51 a day)
-        const x = Math.min((c.till || 0) * 28800, awayMost(H(c), fl)) + (60 + 160 + 51) * fl * (0.25 + 0.75 * aid(H(c)));
+        const x = c.till ? Math.min(c.till * 28800, awayMost(H(c), fl, g, c.pop)) + 271 * fl * rewardPart(H(c), g, c.pop) : 0;
         c.off = false;
         c.purse += x;
         R -= x;
       }
-      const jobs = c.pop * 0.5 * c.q,
+      const hold = H(c),
+        jobs = c.pop * 0.5 * c.q,
         f = circuit({
           hh: c.hh,
           pop: c.pop,
-          hold: H(c),
+          hold,
           food: c.pop * 1.1 * c.q,
           shop: c.pop * c.q,
           fun: c.pop * c.q * 0.7,
@@ -67,88 +83,82 @@ export function world(N, hours, { active = 0.35, frugal = 0, join = 0 } = {}) {
           live: c.pop > 30,
           perk: 1.2,
           fl,
-        }),
-        k = dt;
-      const sp = Math.min(c.hh + f.basic * k, f.spend * k),
-        r = f.spend > 0 ? sp / (f.spend * k) : 0;
-      c.hh += f.basic * k - sp;
-      R -= f.basic * k;
-      emT += f.basic * k;
-      const till = (f.rent + f.food + f.shop + f.fun + f.fee * 0.5) * k * r,
-        lk = (f.leak + f.fee * 0.5) * k * r;
-      R += lk;
-      lkT += lk;
+          g,
+        });
+      want += aided(c.pop) * aid(hold, g, c.pop) * EC.basic * 1.2;
+      const sp = Math.min(c.hh + f.basic * dt, f.spend * dt),
+        r = f.spend > 0 ? sp / f.spend : 0,
+        till = (f.rent + f.food + f.shop + f.fun + f.fee * 0.5) * r;
+      c.hh += f.basic * dt - sp;
       c.purse += till;
-      c.till = till / k;
-      const due = Math.min((jobs * EC.wage + c.lv * EC.keep) * k, c.purse),
-        mat = (due * c.lv * EC.keep * 0.5) / (jobs * EC.wage + c.lv * EC.keep);
+      c.till = till / dt;
+      const fix = (c.lv / 2) * keepOf(2),
+        all = jobs * EC.wage + fix,
+        due = Math.min(all * dt, c.purse),
+        out = ((due * fix) / all) * (1 - localPart(hold, g));
       c.purse -= due;
-      c.hh += due - mat;
-      R += mat;
-      lkT += mat;
+      c.hh += due - out;
       // goods sold on the shared market, contracts and restarts
-      const m = (0.47 / Math.max(1, n)) * k * (c.pop > 30 ? 1 : 0.3),
-        g = (0.02 + 0.017) * k * aid(H(c));
-      c.purse += m + g;
-      R -= m + g;
+      const m = (0.47 / playing) * dt * (c.pop > 30 ? 1 : 0.3) + 0.037 * dt * aid(hold, g, c.pop);
+      c.purse += m;
+      R += (f.leak + f.fee * 0.5) * r + out - f.basic * dt - m;
       // most players build with what they have, frugal ones only save
-      if (c.purse > 60 + c.pop * 2 && !(c.fr && c.pop > 80)) {
+      if (c.purse > 60 + c.pop * 2 && !(c.fr && c.pop > 80) && c.pop < 170 * (0.4 + c.q)) {
         const x = c.purse * 0.7;
-        if (c.pop < 170 * (0.4 + c.q)) {
-          c.pop += x / (14 + c.pop * 0.3);
-          c.lv += x / (25 + c.lv * 1.5);
-          c.purse -= x;
-          c.hh += x * EC.build;
-          R += x * (1 - EC.build);
-        }
+        c.pop += x / (14 + c.pop * 0.3);
+        c.lv += x / (25 + c.lv * 1.5);
+        c.purse -= x;
+        c.hh += x * EC.build;
+        R += x * (1 - EC.build);
       }
       if (c.purse > 400) {
         const x = (c.purse - 400) * 0.02;
         c.purse -= x;
         c.st += x;
       }
-    });
-    if (s / 640 >= day) {
-      day++;
-      const T = C.reduce((a, c) => a + c.st, 0),
-        y = stakeYield(R, T);
-      C.forEach((c, i) => {
-        if (c.nb || on(i)) {
-          const r = c.st * y * 0.95;
-          c.st += r;
-          R -= r;
-        }
-      });
+      if (stakes) {
+        const v = c.st * y * 0.95;
+        c.st += v;
+        R -= v;
+      }
+      if (!c.t30 && c.pop >= 30) c.t30 = (s - c.born) / 60;
     }
-    if (newbie && !newbie.t30 && newbie.pop >= 30) newbie.t30 = (s - newbie.born) / 60;
-    if (newbie && !newbie.t90 && newbie.pop >= 90) newbie.t90 = (s - newbie.born) / 60;
-    if (s / 3600 >= h || s + dt >= hours * 3600) {
-      h += hours / 6;
-      const a = C.map(H).sort((a, b) => a - b),
-        held = a.reduce((x, y) => x + y, 0);
-      log.push({
-        day: +(s / 86400).toFixed(1),
-        reserve: Math.round(R),
-        held: Math.round(held),
+    playing = Math.max(1, on);
+    if ((n + 1) % Math.floor(steps / 6) === 0) {
+      const awake = C.filter(c => s >= c.born && s <= c.end),
+        a = awake.map(H).sort((p, q) => p - q),
+        held = C.reduce((p, c) => p + (c.asleep ? 0 : H(c)), 0),
+        fresh = C.filter(c => c.t30 && c.born > s - (days * DAY) / 6);
+      show({
+        day: Math.round(s / DAY),
+        cities: C.filter(c => s >= c.born).length,
+        played: awake.length,
+        online: on,
+        reserve: `${((R / SUPPLY) * 100).toFixed(1)}%`,
         sum: Math.round(R + held),
-        support: +fl.toFixed(3),
-        people: Math.round(C.reduce((a, c) => a + c.pop, 0) / C.length),
-        middle: Math.round(a[a.length >> 1]),
-        richest: Math.round(a.at(-1)),
+        support: `${Math.round(fl * 100)}%`,
+        middle: Math.round(a[a.length >> 1] || 0),
+        richest: Math.round(a.at(-1) || 0),
+        'minutes to 30 people': fresh.length ? Math.round(fresh.reduce((p, c) => p + c.t30, 0) / fresh.length) : '',
       });
     }
   }
-  return { log, emT, lkT, newbie };
+  return { lowest };
 }
-for (const [n, d, o] of [
-  [1, 30, {}],
-  [20, 180, { frugal: 0.3, join: 170 * 24 }],
-  [300, 180, { frugal: 0.3, join: 170 * 24 }],
-  [1500, 60, { frugal: 0.3, join: 50 * 24 }],
-]) {
-  const r = world(n, d * 24, o);
+const [n, d, active, quit, joined] = process.argv.slice(2).map(Number);
+for (const [N, days, o] of n
+  ? [[n, d || 30, { active: active || 0.35, quit: quit || 0, joined: joined || 1 }]]
+  : [
+      [65, 60, {}],
+      [1500, 60, { joined: 40 }],
+      [10_000, 60, { joined: 40 }],
+      [20_000, 180, { active: 0.08, quit: 0.8, joined: 160 }],
+    ]) {
   console.log(
-    `\n${n} cities, ${d} days: support paid ${(r.emT / 1e6).toFixed(2)}M, back to the reserve ${(r.lkT / 1e6).toFixed(2)}M${r.newbie ? `. A newcomer reaches 30 people after ${r.newbie.t30?.toFixed(0)} min, 90 after ${r.newbie.t90?.toFixed(0)}` : ''}`,
+    `\n${N} cities, ${days} days, played ${Math.round((o.active || 0.35) * 24)} hours a day, ${Math.round((o.quit || 0) * 100)}% stop`,
   );
-  console.table(r.log);
+  const rows = [],
+    r = world(N, days, o, q => rows.push(q));
+  console.table(rows);
+  console.log(`The reserve never held less than ${(r.lowest * 100).toFixed(1)}%.`);
 }

@@ -2,9 +2,13 @@
 
 There are 10,000,000 SOLC of play money and none is ever made up. Every coin is in the reserve, in a player's hands or in a pool.
 
-- The reserve supports people while a city is small and its purse is thin. It gives at most a fixed part of what it holds, so it cannot run dry.
+- The reserve supports people while a city is small and its purse is thin, and gives a little more as a city grows. It gives at most a fixed part of what it holds, so it cannot run dry.
+- There are 10,000,000 SOLC for ten cities or for fifty thousand. The emptier the reserve, the more it looks after thin purses first: at half of it a full purse counts eight times as much. A young city always gets what it needs to begin.
+- A city that nobody has played for two weeks lends its SOLC to the reserve. When its owner is back, all of it is there.
 - People spend what they have. What the city's own homes, farms, shops and venues offer stays in town. The rest goes back to the reserve.
-- Wages and repairs are paid out of the tills of the whole city first, and only when those are empty out of the player's purse. Wages go to the people. Building work pays local builders. Half of the repairs and network fees go back to the reserve.
+- Wages and repairs are paid out of the tills of the whole city first, and only when those are empty out of the player's purse. Wages go to the people. Building work pays local builders. So do the repairs of a small purse. The fuller the purse, the more of them goes to builders from outside, back to the reserve: a quarter at 7,000 SOLC, and never more than half. Half of the network fees go back too.
+- A level more costs 60% of a new building in repairs. A workshop that can make nothing, because the stock is full or something is missing, rests and pays no wages.
+- In a large city people spend less of their money on rent, and more in shops, on food and on going out. A large city that offers all of it earns money.
 - While nobody plays, a city earns a little: at most 150 SOLC, and less the more its owner holds. The daily order, goals and votes are paid from the reserve too, and less when the reserve is low or the player already holds a lot.
 - Goals give up to 15 SOLC for each first step, 40 for each goal of the day, 40 more for all three, and 120 for each goal of the week.
 - **City accounts** (press I, or tap the SOLC number) shows what comes in and what goes out a minute, for the city and for each building, and what to do about it.
@@ -12,7 +16,16 @@ There are 10,000,000 SOLC of play money and none is ever made up. Every coin is 
 - **Your city** shows where goods and SOLC came from and where they went, and how full the reserve is.
 - Players can lend to the market and earn its fees, stake or delegate, and vote on the market fee, on who gets more support and on the Genesis bonus.
 
-A simulation with the same formulas ran for 300 cities over 180 days and 1,500 cities over 60 days. The reserve settled at about 66% and 4.4% of the supply. At 1,500 cities, support was still at 55%. Everybody finished all goals in it. It assumes that a third of the players are online at any time. Real players may behave differently, so watch **Together, Economy** after the launch.
+A simulation with the same formulas ran for many worlds. Everybody finishes all goals in it.
+
+| Cities | Played                                  | Days | Reserve at the end | Support | A newcomer has 30 people after |
+| ------ | --------------------------------------- | ---- | ------------------ | ------- | ------------------------------ |
+| 1,500  | 8 hours a day, nobody stops             | 40   | 46%                | 100%    | 21 minutes                     |
+| 10,000 | 8 hours a day, nobody stops             | 42   | 14%                | 100%    | 23 minutes                     |
+| 20,000 | 2 hours a day, 80% stop after some days | 180  | 46%                | 100%    | 22 minutes                     |
+| 50,000 | 1 hour a day, 85% stop after some days  | 60   | 26%                | 100%    | 23 minutes                     |
+
+With many cities each one holds less: 10,000,000 SOLC are 1,000 for each of 10,000. If very many owners came back on the same day, support would drop until the money is back in the reserve. Real players may behave differently, so watch **Together, Economy**.
 
 Run it yourself with `npm run simulate`. The formulas are in `game/src/18-economy-model.js`, and the limits that the server enforces are in `server/rules.js`.
 

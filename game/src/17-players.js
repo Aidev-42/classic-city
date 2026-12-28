@@ -74,6 +74,7 @@ function clean(id, d) {
     ac: d.ac ? 1 : 0, // has played for an hour, says the server
     li: Array.isArray(d.li) ? [num(d.li[0], 0, 1e5) | 0, num(d.li[1], 0, 1e5) | 0] : null,
     n0: num(d.pn, 0, 1e13),
+    at: num(d.at, 0, 9e15), // when the server last heard of it
     tail: null,
   };
   if (d.tk && /^[A-Z0-9]{2,8}$/.test(d.tk.n)) o.tk = { n: d.tk.n, t: num(d.tk.t, 0, 9e15), s: 100 };
@@ -130,7 +131,9 @@ const holdings = () =>
     NW.pot +
     G.br.reduce((a, q) => a + (q.k === 'solc' ? q.n : 0), 0) +
     G.b.reduce((a, b) => a + b.st, 0),
-  inHands = () => others().reduce((a, p) => a + p.hold, 0) + holdings(),
+  /* nobody has played this city for two weeks: its SOLC works in the reserve until the owner is back, and then it is all there */
+  asleep = p => p.at > 0 && Date.now() - p.at > 14 * 86_400_000,
+  inHands = () => others().reduce((a, p) => a + (asleep(p) ? 0 : p.hold), 0) + holdings(),
   treasury = () => Math.max(0, SUPPLY - inHands() - pools());
 const WT = { wood: 1, stone: 1, crystal: 3, chips: 3, solc: 0.5 },
   points = g => Object.keys(WT).reduce((a, k) => a + (g[k] || 0) * WT[k], 0),

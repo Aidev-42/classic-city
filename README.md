@@ -6,7 +6,7 @@
 
 ### [Play now](https://classic-city-production.up.railway.app) · [News on X](https://x.com/PlayClassicCity)
 
-@PlayClassicCity is the only official account of the game. There is no token.
+@PlayClassicCity is the only official account of the game. There is no token, and none is planned.
 
 ![A city by day](docs/images/day.jpg)
 
@@ -88,7 +88,7 @@ The game loads nothing from other websites, so it also works on a network withou
 | `npm test` | Tests the server |
 | `npm run test:browser` | Plays with two real browsers (first run `npx playwright install chromium`) |
 | `npm run lint` | Checks the code for mistakes |
-| `npm run simulate` | Runs the economy with hundreds of cities |
+| `npm run simulate` | Runs the economy with up to 20,000 cities |
 | `npm run build:single` | Puts the whole game in one HTML file, for one player |
 
 More: [how it uses Solana Classic](docs/CHAIN.md), [the economy](docs/ECONOMY.md), [security](SECURITY.md).

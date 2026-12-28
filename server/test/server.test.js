@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { MOST, checkPlayer, checkBlocks, link, mostIncome, mostPeople } from '../rules.js';
-import { audit, awake, deliver, openBook, costOf, income, DAY as FAIR } from '../ledger.js';
+import { audit, awake, deliver, openBook, costOf, income, kindnessOf, DAY as FAIR } from '../ledger.js';
 import { COST } from '../costs.js';
 import { costs } from '../../tools/costs.mjs';
 import { race, grid, TRACK, WAIT, week } from '../race.js';
@@ -657,6 +657,55 @@ test('coins of players give back what they are worth', () => {
   assert.match(step(q, { tt: { c: [-5000, -2e8] } }).err, /not worth/);
   assert.match(step(books(), { tt: { c: [0, 5e8] } }).err, /without having/);
   assert.match(step(books(), { hold: 0, tt: { c: [1, -9e8] } }).err, /never earned/);
+});
+test('a large city that offers its people what they need earns money, and the server allows it', () => {
+  const src = fs.readFileSync(new URL('../../game/src/18-economy-model.js', import.meta.url), 'utf8'),
+    { EC, keepOf, localPart, circuit, aided, aid, kindness } = new Function(
+      src + ';return{EC,keepOf,localPart,circuit,aided,aid,kindness}',
+    )(),
+    left = (pop, serve, hold) => {
+      // 83 buildings with 212 levels and 200 people at work, until the money goes round evenly
+      const wages = 200 * EC.wage,
+        fix = 83 * keepOf(212 / 83);
+      let hh = 0,
+        f;
+      for (let i = 0; i < 4000; i++) {
+        f = circuit({
+          hh,
+          pop,
+          hold,
+          food: pop * serve,
+          shop: pop * serve,
+          fun: pop * serve,
+          mood: 85,
+          net: 1,
+          live: true,
+          perk: 1.2,
+          fl: 1,
+        });
+        hh += f.basic + wages + fix * localPart(hold) - f.spend;
+      }
+      return (f.rent + f.food + f.shop + f.fun + f.fee / 2 - wages - fix) * 60;
+    };
+  assert.ok(left(450, 1, 4000) > 5, 'it pays off');
+  assert.ok(left(450, 0.3, 4000) < left(450, 1, 4000) - 15, 'shops and places to go are worth it');
+  assert.ok(left(450, 1, 40_000) < 0, 'a fortune does not grow by itself');
+  // the server lets through what the game pays, for a full reserve and for one that ten thousand cities share
+  for (const n of [1, 65, 10_000]) {
+    const all = Object.fromEntries(Array.from({ length: n }, (_, i) => ['c' + i, { hold: 800, at: NOW, give: {}, b: [] }])),
+      g = kindness(1 - (n * 800) / 1e7),
+      G1 = kindnessOf(all, NOW);
+    assert.ok(G1 >= g && G1 < g * 1.2 + 0.02, `${n} cities: ${g}, ${G1}`);
+    for (const pop of [5, 60, 450, 2000])
+      for (const hold of [0, 300, 4000]) {
+        const most = income(city({ hold }), {}, pop, G1),
+          pays = aided(pop) * aid(hold, g, pop) * EC.basic * 60 * 1.32;
+        assert.ok(pays < most, `${pays} of ${most}`);
+      }
+  }
+  // a city that nobody has played for two weeks lends its SOLC to the reserve
+  const old = { a: { hold: 5e6, at: NOW - 15 * 86_400_000, give: {} }, b: { hold: 5e6, at: NOW, give: {} } };
+  assert.ok(Math.abs(kindnessOf(old, NOW) - 0.515 ** 3) < 1e-9);
 });
 test('a rich city gets less support, and time away counts a quarter', () => {
   const all = { a: city() };
