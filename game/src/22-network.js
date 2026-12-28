@@ -252,6 +252,19 @@ const netState = () =>
         : NW.h < 0.8
           ? ['Slow', 1]
           : ['Healthy', 0];
+/* what to do about a slow network, in one line. People send most at night, that is when it has to be enough.
+   A block takes in up to 50 transactions a second for each level of the Validator that leads, see netSlot */
+function netFix() {
+  const peak = NW.base * 1.7,
+    more = Math.ceil((peak - NW.cap) / (city.pw < 1 ? 8.4 : 14)),
+    lv = Math.min(TYPE.val.max, Math.ceil(peak / 50)),
+    weak = NW.vals.filter(b => lvl(b) < lv).length,
+    L = [];
+  if (city.pw < 1) L.push('RPC nodes are slow without enough power.');
+  if (more > 0) L.push(`Build or upgrade RPC nodes, ${more} more ${more === 1 ? 'level' : 'levels'} in all.`);
+  if (weak) L.push(`Upgrade ${NW.vals.length === 1 ? 'your Validator' : 'all Validators'} to level ${lv}.`);
+  return L.join(' ');
+}
 /* what the network needs most, if anything */
 function netNeed() {
   if (!NW.vals.length) return null;

@@ -3,17 +3,39 @@
 (() => {
   window.__server = true;
   const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  const wait = ms => new Promise(y => setTimeout(y, ms));
   const idb = () =>
     new Promise((y, n) => {
       const r = indexedDB.open('classic-city-id', 1);
+      setTimeout(() => n(new Error('no answer')), 4000);
       r.onupgradeneeded = () => r.result.createObjectStore('k');
       r.onsuccess = () => y(r.result);
       r.onerror = () => n(r.error);
     });
-  async function identity() {
+  /* The key is who you are: with another one the server sees a stranger, and refuses a city that is already grown. So a
+     database that does not answer for a moment is asked again, and a key that worked before is never replaced silently. */
+  const HAS = 'classic-city-has-key';
+  const had = () => {
     try {
-      return await stored();
+      return localStorage.getItem(HAS);
     } catch {
+      return null;
+    }
+  };
+  async function identity() {
+    for (let i = 0; ; i++)
+      try {
+        const k = await stored();
+        try {
+          localStorage.setItem(HAS, k.pub);
+        } catch {}
+        return k;
+      } catch (e) {
+        if (typeof indexedDB !== 'undefined' && indexedDB && i < 3) await wait(300 * 2 ** i);
+        else if (had()) throw Object.assign(new Error('the key cannot be read'), { key: e });
+        else break;
+      }
+    {
       // some private windows have no database: the key lives in the simple store of this page then
       const K = 'classic-city-seed',
         old = localStorage.getItem(K),
@@ -38,6 +60,7 @@
         });
     let k = await ask(db.transaction('k').objectStore('k').get('me'));
     if (!k) {
+      if (had()) window.__newKey = true; // the browser has thrown the old one away, see unknownCity
       try {
         k = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
       } catch {
@@ -45,6 +68,7 @@
       }
       await ask(db.transaction('k', 'readwrite').objectStore('k').put(k, 'me'));
     }
+    navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clean it up
     if (k.seed) return signer(k.seed);
     return {
       pub: hex(await crypto.subtle.exportKey('raw', k.publicKey)),
@@ -111,9 +135,20 @@
     if (m.t === 'order' || m.t === 'status' || m.t === 'season' || m.t === 'clock') window['__' + m.t] = m; // it can come before the game is ready to listen
     window.dispatchEvent(new CustomEvent('classic-' + m.t, { detail: m }));
   };
-  let tries = 0;
+  let tries = 0,
+    mine = null; // read once: the key stays the same for as long as the page is open
+  const again = () => setTimeout(() => open().catch(() => {}), Math.min(20000, 800 * 2 ** tries++) + Math.random() * 600);
   async function open() {
-    const key = await identity();
+    let key;
+    try {
+      key = mine ??= await identity();
+    } catch (e) {
+      window.__noKey = true;
+      window.dispatchEvent(new Event('classic-nokey'));
+      again();
+      throw e;
+    }
+    window.__noKey = false;
     return new Promise((done, fail) => {
       const ws = (S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'));
       ws.onmessage = async e => {
@@ -185,7 +220,7 @@
         }
         fail(new Error('offline'));
         if (S.moved) return;
-        setTimeout(() => open().catch(() => {}), Math.min(20000, 800 * 2 ** tries++) + Math.random() * 600);
+        again();
       };
     });
   }

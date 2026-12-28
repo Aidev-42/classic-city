@@ -51,6 +51,7 @@ function tipOf(k) {
       G.b.some(b => b.off > 0)
         ? 'Follow the red arrow and restart the node.'
         : `${Math.round(NW.h * 100)}% of what people send gets through.`,
+      ...(G.b.some(b => b.off > 0) || !NW.vals.length ? [] : [netFix() || 'Enough for busy nights too.']),
     ],
   }[k]?.();
 }

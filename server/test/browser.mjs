@@ -649,6 +649,36 @@ try {
   await u.reload();
   await until('and keeps her key without a database', () => u.evaluate(i => window.__y?.N.uid === i, uid).catch(() => false));
   await u.close();
+  // a database that fails for a moment, or for good, never turns a player into a stranger
+  const v = await player('Eva');
+  await until('Eva joins', () => v.evaluate(() => __y.N.ready && !!__y.N.uid));
+  const eva = await v.evaluate(() => __y.N.uid);
+  await v.addInitScript(() => {
+    const real = window.indexedDB.open.bind(window.indexedDB),
+      left = +(window.sessionStorage.fails || 0);
+    let n = 0;
+    window.IDBFactory.prototype.open = function (...a) {
+      if (n++ >= left) return real(...a);
+      throw new DOMException('busy', 'UnknownError');
+    };
+  });
+  await v.evaluate(() => (window.sessionStorage.fails = 2));
+  await v.reload();
+  await until('she keeps her key when the database is busy', () => v.evaluate(i => window.__y?.N.uid === i, eva).catch(() => false));
+  await v.evaluate(() => (window.sessionStorage.fails = 1e6));
+  await v.reload();
+  await until('no new key when it stays closed', () => v.evaluate(() => window.__noKey === true).catch(() => false));
+  assert.deepEqual(await v.evaluate(() => [window.__y?.N.uid ?? null, localStorage.getItem('classic-city-seed')]), [null, null]);
+  // and a slow network says what to build
+  const tip = await v.evaluate(() => {
+    const y = __y;
+    y.NW.base = 95;
+    y.NW.cap = 50;
+    y.NW.vals = [{ id: 'val', lv: 1, t: 0 }];
+    return y.netFix();
+  });
+  assert.equal(tip, 'Build or upgrade RPC nodes, 8 more levels in all. Upgrade your Validator to level 3.');
+  await v.close();
   const h = 'ab'.repeat(32),
     post = await fetch(URL0 + '/stamp', { method: 'POST', body: JSON.stringify({ sha256: h }) });
   assert.equal((await post.json()).pending, true);
@@ -658,7 +688,7 @@ try {
   server = start();
   await until('the server comes back', up);
   assert.equal((await (await fetch(`${URL0}/receipt/${h}`)).json()).pending, true);
-  assert.equal((await (await fetch(URL0 + '/health')).json()).players, 4);
+  assert.equal((await (await fetch(URL0 + '/health')).json()).players, 5);
   await until('the player is back by himself', () => b.evaluate(() => __y.N.state !== 'alone' && __y.N.lobby.length === 1));
   assert.deepEqual(
     bad.filter(x => !/WebSocket|ERR_CONNECTION/.test(x)),

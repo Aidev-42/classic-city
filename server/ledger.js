@@ -7,8 +7,10 @@ import { support } from './rules.js';
 export const GOODS = ['wood', 'stone', 'crystal', 'chips'];
 const ALL = [...GOODS, 'solc'],
   WT = { wood: 1, stone: 1, crystal: 3, chips: 3, solc: 0.5 };
-/* a minute of gathering. Only minutes in which the player really moved count, see server.js */
-const GATHER = { wood: 300, stone: 300, crystal: 90, chips: 90 };
+/* a minute of gathering, as fast as the game allows: a truck hits every 0.14 seconds, and good tools take two of wood or
+   stone at once (hitT in game/src/31-art.js). Only minutes in which the player really moved count, see server.js.
+   A heap is empty after some seconds, so nobody keeps this up. What one day can bring is limited by DAY.hand */
+const GATHER = { wood: 860, stone: 860, crystal: 430, chips: 430 };
 /* ---------- what one day can bring ----------
    A program that never sleeps must not get more than somebody who really plays. So a day has an end: after this much the
    rest of the day brings a quarter, or nothing. The game knows the same numbers (game/src/26-fair.js) and tells the player. */

@@ -553,6 +553,15 @@ test('a building is paid once: as a site, not again when it stands', () => {
     '',
   );
 });
+test('eight seconds at a heap with a truck are honest, and the day still has an end', () => {
+  // one chip every 0.14 seconds, and no small extras left that could hide a wrong number
+  const q = books({}, { chips: 100 });
+  Object.assign(q.book, { x: { solc: 0, wood: 0, stone: 0, crystal: 0, chips: 0 } });
+  const r = step(q, { r: { chips: 157 } }, 8 / 60, 8);
+  assert.deepEqual([r.err, r.short], ['', {}]);
+  const all = step(books({}, {}), { r: { chips: 4000 } }, 60, 3600);
+  assert.ok(all.short.chips > 4000 - FAIR.hand.chips - 200, String(all.short.chips));
+});
 test('standing still gathers nothing', () => {
   const q = books({}, {}),
     r = step(q, { r: { wood: 500 } }, 60);

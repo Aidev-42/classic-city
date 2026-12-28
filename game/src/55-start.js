@@ -263,6 +263,7 @@ Promise.all([fonts, loadTex().catch(e => console.error('textures', e))]).then(()
 if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
   window.__y = {
     OWE,
+    netFix,
     booksSheet,
     avatar,
     LATER,

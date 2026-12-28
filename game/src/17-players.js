@@ -311,11 +311,12 @@ async function publish() {
 function unknownCity() {
   sheet('The others cannot see your city yet', [
     para(
-      'It grew without a connection to this server, so the server cannot check it. Your city is safe in this browser and you can play on.',
+      window.__newKey
+        ? 'Your browser has lost the key of your city, so the server does not recognize you. Your city is safe in this browser and you can play on.'
+        : 'The server does not know it, so it cannot check it. Your city is safe in this browser and you can play on.',
     ),
     para('To show it to everybody, send this code to the host of the game:'),
     el('code', { class: 'root code' }, N.uid.slice(0, 8)),
-    btn('Close', shutAll, false, 'go'),
   ]);
 }
 async function cloudSave() {
