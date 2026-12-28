@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { checkPlayer, checkBlocks, link, mostIncome, mostPeople } from '../rules.js';
+import { MOST, checkPlayer, checkBlocks, link, mostIncome, mostPeople } from '../rules.js';
 import { audit, awake, deliver, openBook, costOf, income, DAY as FAIR } from '../ledger.js';
 import { COST } from '../costs.js';
 import { costs } from '../../tools/costs.mjs';
@@ -802,4 +802,13 @@ test('words for the Long Clock: no links, no addresses, no hate, no tricks', asy
   ])
     assert.ok(wordsOf(x).err, x);
   assert.equal(wordsOf('Ünï çødé 数字 is fine').err, undefined);
+});
+
+test('a big city with many roads and trees is welcome, up to a limit', () => {
+  const city = n => ({
+    ...p(),
+    b: Array.from({ length: n }, (_, i) => ['road', (i % 45) - 22, ((i / 45) | 0) - 22, 1]),
+  });
+  for (const n of [200, 201, 420, MOST]) assert.equal(checkPlayer('a'.repeat(64), city(n), {}, Date.now(), {}, true, true), '', n);
+  assert.match(checkPlayer('a'.repeat(64), city(MOST + 1), {}, Date.now(), {}, true, true), /room for 600/);
 });

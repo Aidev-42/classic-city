@@ -622,10 +622,13 @@ function addB(b, anim) {
     }
   show(b, anim);
 }
+/* what fits into one city, roads and trees included. The server has the same limit (server/rules.js) */
+const MOST = 600;
 const canAt = (id, i, j) => {
   const x = i * TS,
     z = j * TS;
   if (!home()) return 'You can only build on your own block.';
+  if (G.b.length >= MOST) return `A city has room for ${MOST} things. Take something down first.`;
   if (!i && !j) return 'The square stays open.';
   if (at(i, j)) return 'Something is already here.';
   if (Math.abs(Math.abs(x) - GATE) < 12 && Math.abs(z) < 9) return 'Keep the link to the next block free.';

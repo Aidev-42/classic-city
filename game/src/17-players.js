@@ -95,7 +95,7 @@ function clean(id, d) {
   for (const [k, v] of Object.entries(d.co || {}).slice(0, 40)) o.co[k] = num(v, 0, 9e15);
   if (Array.isArray(d.b)) {
     const seen = new Set();
-    for (const q of d.b.slice(0, 200)) {
+    for (const q of d.b.slice(0, MOST)) {
       if (!Array.isArray(q) || !Object.hasOwn(TYPE, q[0])) continue;
       const i = num(q[1], -22, 22) | 0,
         j = num(q[2], -22, 22) | 0;

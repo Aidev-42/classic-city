@@ -5,6 +5,8 @@ import { COST } from './costs.js';
 export const HEX = /^[0-9a-f]{64}$/,
   RES = ['wood', 'stone', 'crystal', 'chips', 'solc'];
 export const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+/* roads, trees and lamps count too, so a grown city needs a lot of room. The game stops at the same number (MOST) */
+export const MOST = 600;
 const sumRes = g => RES.reduce((a, k) => a + (g?.[k] || 0), 0);
 const okRes = g => isObj(g) && Object.entries(g).every(([k, v]) => RES.includes(k) && Number.isFinite(v) && v >= 0 && v <= 1e7);
 const grows = (a, b) => RES.every(k => (b?.[k] || 0) >= (a?.[k] || 0));
@@ -41,9 +43,9 @@ export function checkPlayer(id, d, all, now = Date.now(), book = {}, books = fal
   if (typeof d.n !== 'string' || d.n.length > 16) return 'bad name';
   if (!Number.isInteger(d.k) || d.k < 1 || d.k > 1e5) return 'bad block';
   for (const [o, p] of Object.entries(all)) if (o !== id && p.k === d.k) return 'block taken';
+  if (Array.isArray(d.b) && d.b.length > MOST) return `a city has room for ${MOST} things`;
   if (
     !Array.isArray(d.b) ||
-    d.b.length > 200 ||
     !d.b.every(
       q =>
         Array.isArray(q) &&
