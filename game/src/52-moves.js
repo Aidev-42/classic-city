@@ -57,7 +57,7 @@ ringI.count = 0;
 for (let i = 0; i < RGN; i++) ringI.setColorAt(i, col.set('#000'));
 scene.add(ringI);
 let ringN = 0;
-const ripple = (x, z, r = 1.6, a = 1, y = -0.975) => {
+const ripple = (x, z, r = 1.6, a = 1, y = -0.94) => {
   rings[ringN++ % RGN] = { x, y, z, r, a, l: 1 };
 };
 function drawRings(dt) {

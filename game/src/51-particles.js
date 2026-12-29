@@ -389,6 +389,57 @@ function siteFx(x, y, z, r, done) {
     );
   }
 }
+/* what you gathered: a few sparks in its colour that rise around you */
+let gotT = 0;
+function gotFx(k) {
+  if (t - gotT < 0.1 || IN) return;
+  gotT = t;
+  const c = k === 'solc' ? '#ffd76a' : RES[k].k;
+  for (let i = few(k === 'crystal' ? 9 : 5, P.p.x, P.p.z); i-- > 0;) {
+    const a = rand(0, 6.28);
+    mote(
+      BIT.spark,
+      P.p.x + Math.cos(a) * 0.65,
+      P.p.y + rand(0.7, 1.4),
+      P.p.z + Math.sin(a) * 0.65,
+      P.v.x * 0.6 - Math.cos(a) * 0.5,
+      rand(1.3, 2.4),
+      P.v.z * 0.6 - Math.sin(a) * 0.5,
+      rand(0.2, 0.34),
+      i % 3 ? c : '#ffffff',
+      1,
+      rand(0.35, 0.6),
+      2,
+    );
+  }
+}
+/* a node that is starting again: sparks run up its walls, faster and faster. p goes from 0 to 1 */
+let chT = 0;
+function chargeFx(b, p, dt) {
+  const h = b.top || 5;
+  for (let i = few(dt * (14 + 46 * p), b.x, b.z); i-- > 0;) {
+    const s = rand(-1.9, 1.9),
+      q = Math.random() < 0.5 ? 1 : -1,
+      w = Math.random() < 0.5;
+    mote(
+      BIT.spark,
+      b.x + (w ? s : q * 2),
+      b.y + rand(0.1, h * 0.35),
+      b.z + (w ? q * 2 : s),
+      0,
+      3 + 7 * p,
+      0,
+      rand(0.26, 0.44),
+      p > 0.6 ? '#b8ff8f' : '#ffd27a',
+      1,
+      rand(0.3, 0.6),
+      3,
+    );
+  }
+  if ((chT -= dt) > 0) return;
+  chT = 0.3 - 0.17 * p;
+  playSound('charge', b, 0.8, 0.8 + 0.9 * p);
+}
 /* something new in your hands */
 function craftFx(p) {
   for (let i = few(26, p.x, p.z); i-- > 0;) {

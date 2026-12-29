@@ -42,6 +42,8 @@ let hlK = 0,
   hlN = '';
 function drawNear(dt) {
   HL.visible = HL2.visible = false;
+  const h1 = U.uHi.value;
+  h1[0].w = h1[1].w = 0;
   const key = $('key');
   const ok = play && !paused && !dressing && !PHOTO.on && !IN && !place1 && !RC.on,
     at = ok && near1 ? near1[3] : null;
@@ -59,20 +61,17 @@ function drawNear(dt) {
       w: at.sq ? 0.07 : 0.2,
       f: 0.12,
     });
+    h1[0].set(at.x, at.z, (at.r || 1) * 0.95, (0.35 + 0.3 * b) * hlK);
+    U.uHc.value[0].set('#8dff62');
     if (!touch) place(key, A.set(at.x, y, at.z), at.h || 2.6);
   }
   if (!at || touch) key.hidden = true;
   if (!ok || G.ride === 'ship' || P.hold) return;
   const n = near(P.p.x, P.p.z, 6.5, n => alive(n, 0));
-  if (n)
-    setZone(
-      HL2,
-      n.x,
-      n.y + 0.12,
-      n.z,
-      1.35 + b * 0.06,
-      KIND[n.kind] === 'crystal' && !G.tools.pick ? '#ffb43c' : '#ffffff',
-      0.35 + 0.25 * b,
-      { w: 0.14, f: 0.05 },
-    );
+  if (n) {
+    const k = KIND[n.kind] === 'crystal' && !G.tools.pick ? '#ffb43c' : '#ffffff';
+    h1[1].set(n.x, n.z, 1.7, 0.2 + 0.2 * b);
+    U.uHc.value[1].set(k);
+    setZone(HL2, n.x, n.y + 0.12, n.z, 1.35 + b * 0.06, k, 0.35 + 0.25 * b, { w: 0.14, f: 0.05 });
+  }
 }

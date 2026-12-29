@@ -47,6 +47,16 @@ const SOUNDS = {
     tone(1560, 0.5, 'sine', 0.03, 0.16);
   },
   coin1: () => sfx.coin(3),
+  // something goes into your bag
+  collect: () => {
+    tone(620, 0.07, 'triangle', 0.07, 0, 930);
+    tone(1240, 0.1, 'sine', 0.035, 0.045, 1400);
+  },
+  // one step of a node that starts again
+  charge: () => {
+    tone(300, 0.09, 'triangle', 0.08, 0, 390);
+    rustle(3000, 0.03, 0.05, 2);
+  },
   // a node without power
   crackle: () => {
     for (let i = 0; i < 4; i++) rustle(rand(2600, 4200), 0.07, 0.025, 3);
@@ -109,7 +119,9 @@ setTimeout(() => bake().catch(() => {}), 1200);
 const VOX = touch ? 10 : 22,
   FAR = 80,
   voices = [],
-  lastAt = {};
+  lastAt = {},
+  // seconds until the same sound may come again. Everything else: 0.045
+  GAP = { error: 0.4, collect: 0.16, splash: 0.09, boost: 0.12, goal: 0.35, tower: 0.6, craft: 0.2, talk: 0.12, crackle: 0.1 };
 const seat3 = (p, x, y, z) => {
   if (p.positionX) {
     p.positionX.value = x;
@@ -132,7 +144,7 @@ function playSound(name, at = null, vol = 1, rate = 1) {
   if (!sound || !ac || !gain || ac.state !== 'running' || document.hidden) return false;
   const n = now(),
     far = at ? Math.hypot(at.x - EAR.x, at.z - EAR.z) : 0;
-  if (far > FAR || n - (lastAt[name] ?? -1) < 0.045) return false; // the same sound twice in one moment is only louder
+  if (far > FAR || n - (lastAt[name] ?? -1) < (GAP[name] || 0.045)) return false; // the same sound twice in one moment is only louder
   const b = BANK[name];
   if (!b?.length) {
     if (far < 20) SOUNDS[name]?.();

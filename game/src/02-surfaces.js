@@ -210,7 +210,13 @@ const U = {
   uCl: { value: 0.2 }, // clouds, wet ground, wind: 51-sky.js
   uWt: { value: 0 },
   uWi: { value: 1 },
+  // what you can use or gather right now shines a little: x, z, how far it reaches, how strong. See drawNear
+  uHi: { value: [new T.Vector4(), new T.Vector4()] },
+  uHc: { value: [new T.Color(), new T.Color()] },
 };
+const HIGHF = `uniform vec4 uHi[2];uniform vec3 uHc[2];
+vec3 shine(vec3 n,vec3 v,float k){vec3 o=vec3(0.);for(int i=0;i<2;i++){vec4 h=uHi[i];if(h.w>0.){vec2 q=abs(vW.xz-h.xy);o+=uHc[i]*h.w*smoothstep(h.z*1.04,h.z,max(q.x,q.y))*(k+pow(1.-abs(dot(n,v)),2.5)*.8);}}return o;}
+`;
 const ENVF = T.ShaderChunk.envmap_physical_pars_fragment.replace(/\* envMapIntensity/g, '* envMapIntensity * uE');
 const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB,uWt,uQ;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
 float hs1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -297,6 +303,7 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
         '#include <common>\nvarying float vG,vS;varying vec3 vO,vQ;varying mat3 vM;uniform mediump sampler2DArray uA,uX;const float SC[16]=float[16](.17,.17,.16,.15,.22,.34,.2,.36,.4,.42,.16,.55,.3,.12,.3,2.1);\n' +
           (bod ? 'uniform mediump sampler2DArray uDt;float ccK=0.,shK=0.,skK=0.,bdN=0.;\n' : '') +
           HEAD +
+          (occ && !bod ? HIGHF : '') +
           (occ ? ROOMF : 'vec3 roomAt(vec3 a,vec3 b,out float c){c=0.;return a;}'),
       )
       .replace('#include <envmap_physical_pars_fragment>', ENVF)
@@ -324,6 +331,7 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
         '#include <emissivemap_fragment>',
         `if(rmA>.5){float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);totalEmissiveRadiance+=rmC*(1.-.85*fr);}else if(si==16)totalEmissiveRadiance+=vec3(1.,.62,.3)*vG*uN*(.35+.5*vn(vO.xz*1.7+vO.yy*1.3+vO.x));else totalEmissiveRadiance+=vColor.rgb*vG*(si==17?mix(.35,1.,uN):uN);` +
           LAMPS +
+          (occ && !bod ? 'totalEmissiveRadiance+=shine(normal,normalize(vViewPosition),.018)*.7;' : '') +
           // a thin bright edge from the sky, so that people stand out from what is behind them
           (bod
             ? 'if(si>19&&uQ>.5){float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),rm=pow(1.-nv,3.);totalEmissiveRadiance+=(diffuseColor.rgb*.75+.03)*uE*rm*(si==26||si>27?.25:.75);if(si==20)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.22,.05,.02)*uE*(.4+.6*rm);}'
@@ -376,19 +384,21 @@ function leafMat() {
       )
       .replace('#include <project_vertex>', WPOS);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HEAD)
+      .replace('#include <common>', '#include <common>\n' + HEAD + HIGHF)
       .replace('#include <envmap_physical_pars_fragment>', ENVF)
       .replace('#include <clipping_planes_fragment>', OCC)
       .replace(
         '#include <color_fragment>',
-        'float dy=smoothstep(1.12,1.4,vColor.r/max(vColor.g,.01));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),dy);\n#include <color_fragment>\nif(uB==13.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),smoothstep(.45,.95,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*2.+vW.y)-.5)*.7)*.8);\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.82)*1.22*cloud();',
+        // a twig seen from the side would be a long smear: it fades out, except on firs, where the branches lie flat
+        'if(vMapUv.x>.5||vMapUv.y<.5)diffuseColor.a*=smoothstep(.10,.36,abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),normalize(cameraPosition-vW))));float dy=smoothstep(1.12,1.4,vColor.r/max(vColor.g,.01));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),dy);\n#include <color_fragment>\nif(uB==13.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),smoothstep(.45,.95,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*2.+vW.y)-.5)*.7)*.8);\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.82)*1.22*cloud();',
       )
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace(
         '#include <emissivemap_fragment>',
         '{vec3 wn=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*diffuseColor.rgb*uSc*vec3(1.3,1.25,.5)*max(0.,.35-dot(wn,uSd))*.5*(1.-uN*.8);}' +
           SKYL +
-          LAMPS,
+          LAMPS +
+          'totalEmissiveRadiance+=shine(normal,normalize(cameraPosition-vW),.03)*.22;',
       );
   };
   return m;

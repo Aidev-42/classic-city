@@ -1,13 +1,13 @@
 /* ================= Renderer ================= */
-/* Shadows that are sharp where they touch and soft far away. First a look around for what stands in the way, then twelve
-   samples as wide as the distance asks for. A radius below 10 means the plain soft shadow, for simple devices. */
+/* Shadows that are sharp where they touch and soft far away. First a look around for what stands in the way, closest right
+   here so that a thin thing is never missed, then twelve samples as wide as the distance asks for. A radius below 10 means the plain soft shadow, for simple devices. */
 T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment
   .replace(
     'bool frustumTest = inFrustum && shadowCoord.z <= 1.0;',
     `bool frustumTest = inFrustum && shadowCoord.z <= 1.0;
 #if defined( SHADOWMAP_TYPE_PCF_SOFT )
  if(frustumTest&&shadowRadius>=10.){vec2 tz=1./shadowMapSize;float w=(shadowRadius-10.)/76.,an=6.2832*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),bz=0.,bn=0.;
-  for(int i=0;i<9;i++){float k=sqrt((float(i)+.5)/9.),a=an+float(i)*2.39996;float z=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*k*w*1.6));if(z<shadowCoord.z-.0004){bz+=z;bn+=1.;}}
+  for(int i=0;i<14;i++){float k=(float(i)+.3)/14.,a=an+float(i)*2.39996;k*=sqrt(k);float z=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*k*w*1.3));if(z<shadowCoord.z-.0004){bz+=z;bn+=1.;}}
   if(bn<.5)return 1.;float r=clamp((shadowCoord.z-bz/bn)*169.*.055/76.,tz.x*1.15,w*1.8),s=0.;
   for(int i=0;i<12;i++){float k=sqrt((float(i)+.5)/12.),a=an+float(i)*2.39996;s+=shLerp(shadowMap,shadowMapSize,shadowCoord.xy+vec2(cos(a),sin(a))*k*r,shadowCoord.z-r*.35);}
   return s/12.;}

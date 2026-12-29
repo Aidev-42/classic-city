@@ -363,6 +363,7 @@ function generate(i) {
     cw.magFilter = cw.minFilter = T.LinearFilter;
     cw.needsUpdate = true;
     U.uW.value = cw;
+    seaBed();
     const gd = GROUND[F.b.n];
     U.uB.value = gd[0];
     U.uBT.value.set(gd[1]);

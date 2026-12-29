@@ -104,7 +104,7 @@ function tree(sp, sd, tint) {
         b.limb([c.x * 0.8, c.y - 0.1, c.z * 0.8], [c.x + R(-0.8, 0.8), c.y + R(0.3, 1.1), c.z + R(-0.8, 0.8)], 0.04, 0.012, '#8f8377', 5);
   }
   const cen = V(top[0], H + (flat ? 0.5 : 1.15), top[2]),
-    n = Math.round((sp === 'bare' ? 5 : flat ? 110 : 190) * few);
+    n = Math.round((sp === 'bare' ? 5 : flat ? 120 : 215) * few);
   for (let i = 0; i < n; i++) {
     const [c, rad] = bl[i % bl.length],
       d = V(R(-1, 1), R(flat ? -0.35 : -0.75, 1), R(-1, 1)).normalize(),
@@ -127,7 +127,7 @@ function tree(sp, sd, tint) {
     const hi = ss(H - 0.4, H + 3.1, p.y),
       o = p.distanceTo(cen);
     k.set(tint).multiplyScalar((0.5 + 0.35 * hi + 0.22 * Math.min(1, o / 1.9)) * R(0.86, 1.16));
-    L.card(p, 0, q, nr, k, (flat ? 1.2 : 1.28) * (touch ? 1.3 : 1) * R(0.75, 1.2), [0, 1, 3][(r() * 3) | 0]);
+    L.card(p, 0, q, nr, k, (flat ? 1.15 : 1.19) * (touch ? 1.3 : 1) * R(0.75, 1.2), [0, 1, 3][(r() * 3) | 0]);
   }
   return [b, L.geo()];
 }

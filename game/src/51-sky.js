@@ -152,13 +152,13 @@ const AIRN = touch ? 220 : 900,
           s: { value: new T.Vector2(0.1, 0.1) },
           k: { value: new T.Color() },
           a: { value: 0 },
-          y: { value: 0 }, // 0 streak, 1 flake, 2 leaf, 3 firefly
+          y: { value: 0 }, // 0 streak, 1 flake, 2 leaf, 3 firefly, 4 pollen in the sun
         },
         vertexShader: `attribute vec4 seed;uniform float t,y;uniform vec3 c,box,v,o;uniform vec2 s;varying vec2 q;varying float f;
 void main(){q=position.xy;f=1.;float sp=.75+.5*seed.w;vec3 p=seed.xyz*box+o*sp;if(y>.5){float w=t*(.6+seed.w)+seed.x*40.;p.x+=sin(w)*(y>2.5?1.8:.7);p.z+=cos(w*.8)*(y>2.5?1.8:.6);if(y>2.5)p.y=seed.y*3.6+.4+sin(w*.7)*.5;}
  vec3 e=c-box*.5;p=mod(p-e,box)+e;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
  if(y<.5){u=normalize(v);r=normalize(cross(u,cameraPosition-p));}else if(y>1.5&&y<2.5){float a=t*(1.5+seed.w*2.)+seed.x*30.,b=t*1.3+seed.y*20.;vec3 r2=r*cos(a)+u*sin(a);u=(u*cos(a)-r*sin(a))*(.35+.65*abs(sin(b)));r=r2;}
- if(y>2.5)f=pow(.5+.5*sin(t*2.4+seed.x*60.),3.);p+=(r*position.x*s.x+u*position.y*s.y)*(.7+.6*seed.z);
+ if(y>3.5){p.y=seed.y*8.+.3+sin(t*.5+seed.x*20.)*.6;f=.55+.45*sin(t*.9+seed.x*60.);}else if(y>2.5)f=pow(.5+.5*sin(t*2.4+seed.x*60.),3.);p+=(r*position.x*s.x+u*position.y*s.y)*(.7+.6*seed.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: `uniform vec3 k;uniform float a,y;varying vec2 q;varying float f;
 void main(){float d=length(q)*2.,o;if(y<.5)o=(1.-abs(q.x)*2.)*(1.-abs(q.y)*1.6);else if(y<1.5)o=smoothstep(1.,.35,d);else if(y<2.5)o=step(length(q*vec2(1.9,1.)),.5);else o=pow(max(0.,1.-d),2.)*f;
@@ -195,6 +195,8 @@ function drawAir() {
   else if (WX.rain > 0.08) set(0, [WIND.x * 0.9, -25, WIND.z * 0.9], 0.022, 1.25, '#c3d4e4', 0.34 * WX.rain, 0.95 - 0.5 * mix);
   else if (AIRS[n]) set(2, [WIND.x * 0.4, -0.9, WIND.z * 0.4], AIRS[n][1], AIRS[n][1] * 1.5, AIRS[n][0], 0.95, 1 - 0.75 * mix);
   else if (mix > 0.6 && n === 'Meadow') set(3, [0, 0, 0], 0.3, 0.3, '#c8ff5a', (mix - 0.6) * 2.2, 2.6);
+  else if (mix < 0.4 && WX.rain < 0.02)
+    set(4, [WIND.x * 0.22, 0, WIND.z * 0.22], 0.13, 0.13, '#fff3cf', 0.5 * (1 - mix * 2.5) * (1 - WX.cloud * 0.6), 1.5);
   air.visible = y >= 0 && a > 0.01;
   if (!air.visible) return;
   u.t.value = t;
@@ -207,7 +209,7 @@ function drawAir() {
     .copy(look)
     .addScaledVector(CD, camD * 0.24)
     .setY(Math.max(0, look.y) + u.box.value.y * (y > 2.5 ? 0.5 : 0.42));
-  air.geometry.instanceCount = Math.round(AIRN * airF * (y === 0 ? 1 : y === 1 ? 0.6 : y === 2 ? 0.16 : 0.08));
+  air.geometry.instanceCount = Math.round(AIRN * airF * (y === 0 ? 1 : y === 1 ? 0.6 : y === 2 ? 0.16 : y === 3 ? 0.08 : 0.2));
 }
 
 /* chimneys smoke, cafes steam, factories work */

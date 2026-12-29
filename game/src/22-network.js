@@ -210,6 +210,7 @@ function netTick(dt) {
       }
       b.off -= dt;
       b.fx = Math.max(0, (b.fx || 0) + (near ? dt * near * (has('snap') ? 2 : 1) : -dt * 0.5));
+      if (near && b.fx < 2.4) chargeFx(b, b.fx / 2.4, dt);
       if (b.fx >= 2.4 || b.off <= 0) restart(b, b.fx >= 2.4);
     }
   if (home() && play && G.step >= 17 && !NW.vals.some(b => b.off > 0) && (NW.next -= dt * (1 + night * 0.6)) <= 0) {

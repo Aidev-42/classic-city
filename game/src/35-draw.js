@@ -163,8 +163,7 @@ function draw(dt) {
   U.uSc.value.copy(sun.color).multiplyScalar(sun.intensity);
   skyEnv(mix, WX.cloud, dusk, GROUNDK[F?.b.n] || '#5f6b3f');
   sea.material.uniforms.fc.value.copy(scene.fog.color);
-  sea.material.uniforms.t.value = t;
-  sea.material.uniforms.m.value = mix;
+  seaTick();
   if (signMs.length && Math.abs(mix - signMix) > 0.02) {
     signMix = mix;
     for (let i = signMs.length - 1; i >= 0; i--) {
@@ -287,7 +286,11 @@ function draw(dt) {
     m.visible = play && G.ride === id;
     if (m.visible) {
       paintJob(m, id, G.look[11] || 0);
-      m.position.set(P.p.x, P.p.y + (id === 'hover' ? 0.25 + Math.sin(t * 4) * 0.1 : id === 'ship' ? Math.sin(t * 1.5) * 0.3 : 0), P.p.z);
+      m.position.set(
+        P.p.x,
+        P.p.y + (id === 'hover' ? 0.25 + Math.sin(t * 4) * 0.1 : id === 'ship' ? Math.sin(t * 1.5) * 0.3 * Math.min(1, BAL.up / 2) : 0),
+        P.p.z,
+      ); // on the ground the basket stands still
       if (id === 'ship') {
         // it swings around its middle, so the basket goes out and the top stays
         m.rotation.set(BAL.sx, P.dir, BAL.sz - (P.lean || 0) * 0.1, 'YXZ');

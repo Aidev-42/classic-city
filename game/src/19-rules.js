@@ -106,7 +106,11 @@ const gain1 = (k, n, why) => {
   if (k === 'solc') {
     G.total += n;
     sfx.coin(ch++);
-  } else if (why !== FROM[k]) tone({ wood: 240, stone: 180, crystal: 880, chips: 640 }[k], 0.09, 'triangle', 0.1);
+  }
+  if (n > 0) {
+    gotFx(k);
+    if (k !== 'solc') playSound('collect', null, why === FROM[k] ? 0.45 : 1, { wood: 0.8, stone: 0.7, crystal: 1.5, chips: 1.2 }[k]);
+  }
   bump(k);
   popUp(k, n);
 };

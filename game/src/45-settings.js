@@ -129,8 +129,8 @@ function settingsSheet() {
     fineP(
       {
         auto: 'Auto keeps the game fluid. It lowers the detail when your device is busy.',
-        low: 'Simple shadows and no effects. For old phones and laptops.',
-        medium: 'A sharp picture without the most expensive effects.',
+        low: 'Simple shadows, calm water and no effects. For old phones and laptops.',
+        medium: 'A sharp picture with waves and foam, without the most expensive effects.',
         high: 'Soft shadows, shade in every corner, and water that mirrors the city.',
         ultra: 'The sharpest shadows and the smoothest edges. It needs a strong graphics card.',
       }[SET.q],
