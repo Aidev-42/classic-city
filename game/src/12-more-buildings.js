@@ -20,6 +20,94 @@ flagM.onBeforeCompile = s => {
       );
 };
 flagM.customProgramCacheKey = () => 'flag';
+/* The flag of the town for Solana Classic: ivory and dark green, a clock for Proof of History that stands at four in the
+   morning, the hour it all started, and a pine on each side. It is our own drawing, not the logo of the project */
+let classicT = null;
+function classicCloth() {
+  if (classicT) return classicT;
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    dark = '#14342b',
+    W = (c.width = 1024),
+    H = (c.height = 626);
+  x.fillStyle = '#efe9da';
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = dark;
+  x.fillRect(0, 0, W, 62);
+  x.fillRect(0, H - 150, W, 150);
+  x.fillRect(0, 78, W, 7);
+  x.fillRect(0, H - 173, W, 7);
+  const pine = (cx, foot, h) => {
+    x.fillRect(cx - h * 0.03, foot - h * 0.14, h * 0.06, h * 0.14);
+    for (let i = 0; i < 4; i++) {
+      const y = foot - h * (0.12 + i * 0.2),
+        w = h * (0.3 - i * 0.058);
+      x.beginPath();
+      x.moveTo(cx - w, y);
+      x.quadraticCurveTo(cx - w * 0.3, y - h * 0.08, cx, y - h * 0.34);
+      x.quadraticCurveTo(cx + w * 0.3, y - h * 0.08, cx + w, y);
+      x.quadraticCurveTo(cx, y - h * 0.05, cx - w, y);
+      x.fill();
+    }
+  };
+  for (const [d, h] of [
+    [262, 300],
+    [382, 220],
+  ])
+    for (const k of [-1, 1]) pine(W / 2 + k * d, H - 178, h);
+  const cy = 270,
+    r = 162;
+  x.lineCap = 'round';
+  x.strokeStyle = dark;
+  x.beginPath();
+  x.arc(W / 2, cy, r, 0, 7);
+  x.fill();
+  x.fillStyle = '#efe9da';
+  x.beginPath();
+  x.arc(W / 2, cy, r - 24, 0, 7);
+  x.fill();
+  const hand = (a, from, to, w) => {
+    x.lineWidth = w;
+    x.beginPath();
+    x.moveTo(W / 2 + Math.sin(a) * from, cy - Math.cos(a) * from);
+    x.lineTo(W / 2 + Math.sin(a) * to, cy - Math.cos(a) * to);
+    x.stroke();
+  };
+  for (let i = 0; i < 12; i++) hand((i * Math.PI) / 6, i % 3 ? 112 : 98, 122, i % 3 ? 7 : 13);
+  hand((4 * Math.PI) / 6, -14, 64, 19);
+  hand(0, -18, 92, 13);
+  x.fillStyle = dark;
+  x.beginPath();
+  x.arc(W / 2, cy, 17, 0, 7);
+  x.fill();
+  x.fillStyle = '#efe9da';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = '700 92px Georgia, "Times New Roman", serif';
+  x.fillText('SOLANA CLASSIC', W / 2, H - 72, W - 70);
+  classicT = new T.CanvasTexture(c);
+  classicT.colorSpace = T.SRGBColorSpace;
+  classicT.anisotropy = 8;
+  return classicT;
+}
+let classicM = null;
+function classicFlag(g, w, h, y, x = 0, z = 0) {
+  if (!classicM) {
+    classicM = std({ map: classicCloth(), vertexColors: true, roughness: 0.85, side: T.DoubleSide });
+    // from behind the picture is turned round, so the words can be read from both sides
+    classicM.onBeforeCompile = s => {
+      flagM.onBeforeCompile(s);
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <map_fragment>',
+        'diffuseColor*=texture2D(map,vec2(gl_FrontFacing?vMapUv.x:1.-vMapUv.x,vMapUv.y));totalEmissiveRadiance+=diffuseColor.rgb*.1;', // a little light comes through the cloth
+      );
+    };
+    classicM.customProgramCacheKey = () => 'classic flag';
+  }
+  const m = flagOn(g, w, h, y, '#fff', x, z);
+  m.material = classicM;
+  return m;
+}
 /* x, y, z: where the pole holds it. draw paints the cloth: (corner x 0..1, y 0..1) gives a colour */
 function flagOn(g, w, h, y, c, x = 0, z = 0, draw1) {
   const q = new T.PlaneGeometry(w, h, 22, 8).translate(w / 2 + 0.05, 0, 0),

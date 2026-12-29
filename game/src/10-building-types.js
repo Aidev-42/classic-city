@@ -363,7 +363,7 @@ const TYPE = {
   garden: { n: 'Garden', g: 'deco', c: { wood: 4 }, good: 1, t: 5, u: 8, d: 'Flowers all year.' },
   lamp: { n: 'Lamps', g: 'deco', c: { stone: 4 }, t: 3, u: 8, mood: 2, d: 'Light for the evening. People like it.' },
   gate: { n: 'Classic gate', g: 'deco', c: { stone: 12, solc: 5 }, t: 6, u: 11, mood: 3, d: 'Walk through it and you know where you are.' },
-  flag: { n: 'Flag', g: 'deco', c: { wood: 5, solc: 2 }, t: 3, u: 11, d: 'In the colour of your community.' },
+  flag: { n: 'Flag', g: 'deco', c: { wood: 5, solc: 2 }, t: 3, u: 11, d: 'The Solana Classic flag. Your crew flies its colour below.' },
 };
 for (const k in TYPE)
   TYPE[k].max ??=

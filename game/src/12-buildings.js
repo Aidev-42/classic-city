@@ -283,7 +283,10 @@ function make(l) {
       b.of('concrete').cyl(0, 0.05, 0, 1.5, 1.6, 0.22, '#a39d91', 0, 28).cyl(0, 0.25, 0, 1, 1.1, 0.22, '#b5afa2', 0, 28);
       b.of('metal').cyl(0, 0.45, 0, 0.055, 0.09, 7.6, '#c9cdce', 0, 12);
       b.of('gold').ball(0, 8.12, 0, 0.13, '#b8924a');
-      flagOn(g, 2.7, 1.65, 7.1, NE[(home() ? crewOf(G.in)?.c : crewOf(guest?.in)?.c) ?? 0]);
+      classicFlag(g, 2.9, 1.773, 7.05);
+      // who is in a crew flies its colour below
+      const crew = home() ? crewOf(G.in) : crewOf(guest?.in);
+      if (crew) flagOn(g, 1.9, 0.42, 5.75, NE[crew.c ?? 0]);
       for (const [x, z] of [
         [-2.5, -2.5],
         [2.5, -2.5],

@@ -312,7 +312,17 @@ const OUT = {
       say(`${g} SOLC`, 'From the reserve. Thin purses get more.', 3);
     },
   ],
-  flag: ['Salute', () => say(G.in && crewOf(G.in) ? crewOf(G.in).n : 'Your flag', 'It flies for your community.', 2.4)],
+  flag: [
+    'Salute',
+    () =>
+      say(
+        'Solana Classic',
+        G.in && crewOf(G.in)
+          ? `Your city flies it together with ${crewOf(G.in).n}.`
+          : 'The clock on the flag stands at four in the morning, when it all started.',
+        3,
+      ),
+  ],
   garden: [
     'Smell the flowers',
     () => {
