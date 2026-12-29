@@ -134,8 +134,8 @@ function lcBuild() {
       uniforms: { a: { value: 0 }, s: { value: 0 }, c: { value: new T.Color('#5dff3a') } },
       vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       // the bright point runs around the ring, once in a thousand hashes
-      fragmentShader: `varying vec2 u;uniform float a,s;uniform vec3 c;void main(){float r=length(u),k=fract(s-atan(u.x,u.y)/6.2832);
- float o=exp(-abs(r-3.7)*1.5)*smoothstep(7.,5.,r);gl_FragColor=vec4(mix(c,vec3(1.,.86,.45),pow(1.-k,6.))*o*a*(.45+1.9*pow(1.-k,5.)),1.);}`,
+      fragmentShader: `varying vec2 u;uniform float a,s;uniform vec3 c;void main(){float r=length(u),k=fract(s-atan(u.x,u.y)/6.2832),b=smoothstep(0.,.07,k);
+ float o=exp(-abs(r-3.7)*1.5)*smoothstep(7.,5.,r);gl_FragColor=vec4(mix(c,vec3(1.,.86,.45),b*pow(1.-k,6.))*o*a*(.45+1.9*b*pow(1.-k,5.)),1.);}`,
     }),
   );
   g.halo.position.y = y;
