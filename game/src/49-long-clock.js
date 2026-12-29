@@ -1,7 +1,23 @@
 /* ================= The Long Clock =================
    One row of hashes for the whole world, on Genesis. The server keeps it (server/clock.js), and this side counts along by
    itself: the row is the same for everybody until somebody mixes something in. */
-const LC = { h: null, n: 0, pieces: 0, marks: 0, last: [], mine: 0, acc: 0, ask: 0, g: null, face: 0, busy: false },
+const LC = {
+    h: null,
+    n: 0,
+    pieces: 0,
+    marks: 0,
+    last: [],
+    mine: 0,
+    acc: 0,
+    ask: 0,
+    g: null,
+    face: 0,
+    busy: false,
+    rate: 0,
+    r0: null,
+    r: null,
+    pic: null,
+  },
   LCP = { x: -24, z: -14, a: Math.atan2(24, 15) },
   PIECE = 600000;
 const lcHex = s => /^[0-9a-f]{64}$/.test(s),
@@ -12,12 +28,15 @@ const lcHex = s => /^[0-9a-f]{64}$/.test(s),
     x: noLinks(str(m?.x, 60)),
     f: lcHex(m?.f) ? m.f : '',
     at: num(m?.at, 0, 9e15),
+    t: num(m?.t, 0, 9e15),
     b: lcHex(m?.b) ? m.b : '',
     a: lcHex(m?.a) ? m.a : '',
     d: lcHex(m?.d) ? m.d : '',
     gone: !!m?.gone,
   }),
   lcSays = m => (m.gone ? '(words taken away)' : m.f ? 'the fingerprint of a file' : `“${m.x}”`),
+  lcWhen = m => (!m.t ? '' : Date.now() - m.t < 20000 ? 'just now' : agoS((Date.now() - m.t) / 1000)),
+  lcRate = () => (LC.rate ? n1(Math.round(LC.rate / 10) * 10) : 'about 1,000'),
   lcToday = () => !!LC.mine && Math.floor(LC.mine / 864e5) === utcDay();
 function clockIn(m) {
   if (!lcHex(m?.h)) return;
@@ -26,6 +45,14 @@ function clockIn(m) {
   LC.pieces = num(m.pieces, 0, 1e9);
   LC.marks = num(m.marks, 0, 1e9);
   LC.acc = 0;
+  // how fast it really goes: two answers of the server, at least twenty seconds apart
+  const now = performance.now();
+  if (!LC.r0 || LC.n < LC.r0[0]) LC.r0 = [LC.n, now];
+  else if (now - LC.r0[1] > 20000) {
+    const r = ((LC.n - LC.r0[0]) / (now - LC.r0[1])) * 1000;
+    if (r < 1100) LC.rate = r; // more than a thousand can only be a mistake
+    LC.r0 = [LC.n, now];
+  }
   if (Array.isArray(m.last)) LC.last = m.last.map(lcMark);
   if (m.mine !== undefined) LC.mine = num(m.mine, 0, 9e15);
   if (m.m) {
@@ -33,6 +60,7 @@ function clockIn(m) {
     LC.last = [q, ...LC.last.filter(o => o.i !== q.i)].slice(0, 24);
     if (HERE.k === 0 && land[0]) {
       lcFlash();
+      lcFloat(lcSays(q), q.n);
       if (play && !paused && !RC.on && q.n !== G.name) say(`${q.n} is in the Long Clock now`, lcSays(q), 4);
     }
   }
@@ -48,7 +76,7 @@ function lcBuild() {
   const g = new T.Group(),
     b = new Batch();
   b.of('concrete').cyl(0, -0.4, 0, 4.7, 4.8, 0.56, '#a9a79d', 0, 56).cyl(0, 0.1, 0, 4.1, 4.2, 0.2, '#c4c1b5', 0, 56);
-  b.of('concrete').box(0, 0.28, 0, 4.9, 0.75, 1.5, '#8f8d84').box(0, 1.0, 0, 4.2, 0.35, 1.2, '#b3b0a5');
+  b.of('concrete').box(0, 0.28, 0, 4.9, 1.04, 1.5, '#8f8d84').box(0, 1.3, 0, 4.2, 0.2, 1.2, '#b3b0a5');
   // two arms carry the ring
   b.of('metal');
   for (const s of [-1, 1]) b.box(s * 1.75, 1.3, 0, 0.42, 1.25, 0.6, '#3b4542');
@@ -85,13 +113,34 @@ function lcBuild() {
   // the count and the last words, cut into the stone in light
   g.cv = document.createElement('canvas');
   g.cv.width = 1024;
-  g.cv.height = 160;
+  g.cv.height = 224;
   g.tx = new T.CanvasTexture(g.cv);
   g.tx.colorSpace = T.SRGBColorSpace;
   g.tx.anisotropy = 8;
-  const p = new T.Mesh(new T.PlaneGeometry(4.7, 0.734), new T.MeshBasicMaterial({ map: g.tx, toneMapped: false }));
-  p.position.set(0, 0.665, 0.76);
-  g.add(p);
+  for (const s of [1, -1]) {
+    const p = new T.Mesh(new T.PlaneGeometry(4.7, 1.03), new T.MeshBasicMaterial({ map: g.tx, toneMapped: false }));
+    p.position.set(0, 0.79, s * 0.765);
+    p.rotation.y = s > 0 ? 0 : Math.PI;
+    g.add(p);
+  }
+  // light around the ring. It beats once for every thousand hashes
+  g.halo = new T.Mesh(
+    new T.PlaneGeometry(14, 14),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.AdditiveBlending,
+      uniforms: { a: { value: 0 }, s: { value: 0 }, c: { value: new T.Color('#5dff3a') } },
+      vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      // the bright point runs around the ring, once in a thousand hashes
+      fragmentShader: `varying vec2 u;uniform float a,s;uniform vec3 c;void main(){float r=length(u),k=fract(s-atan(u.x,u.y)/6.2832);
+ float o=exp(-abs(r-3.7)*1.5)*smoothstep(7.,5.,r);gl_FragColor=vec4(mix(c,vec3(1.,.86,.45),pow(1.-k,6.))*o*a*(.45+1.9*pow(1.-k,5.)),1.);}`,
+    }),
+  );
+  g.halo.position.y = y;
+  g.halo.renderOrder = 3;
+  g.add(g.halo);
   g.position.set(LCP.x, Math.max(0, height(LCP.x, LCP.z)), LCP.z);
   g.rotation.y = LCP.a;
   g.flash = 0;
@@ -117,7 +166,83 @@ function lcFlash() {
   playSound('tower', p);
 }
 const lcNear = () => (HERE.k === 0 && LC.g && !IN ? Math.hypot(P.p.x - LCP.x, P.p.z - LCP.z) : 99);
+/* how far the piece is that is being made */
+const lcPart = () => (LC.n % PIECE) / PIECE,
+  lcLeft = () => {
+    const m = Math.ceil(((1 - lcPart()) * PIECE) / (LC.rate || 1000) / 60);
+    return m < 2 ? 'ready in a minute' : `ready in ${m} minutes`;
+  },
+  lcA = new T.Color('#fff2b8');
+/* the ring in every picture: a lamp for ten seconds of the piece, and a point of light that runs around once in a thousand
+   hashes. A ring on the ground goes out from it at the same beat */
+const lcWave = zone();
+let lcBeat = 0;
+function lcGlow(dt, d) {
+  const g = LC.g,
+    s = calm ? 0 : ((LC.n + Math.min(400, LC.acc)) % 1000) / 1000,
+    on = lcPart() * 60,
+    near = ss(60, 12, d);
+  for (let i = 0; i < 60; i++) {
+    col.set(i < Math.floor(on) ? '#5fe03a' : i < on ? '#ffd24a' : i % 5 ? '#13261d' : '#2b4a3a');
+    const k = (s * 60 - i + 60) % 60;
+    if (!calm && k < 16) col.lerp(lcA, (1 - k / 16) ** 2 * 0.95);
+    g.lamps.setColorAt(i, col);
+  }
+  g.lamps.instanceColor.needsUpdate = true;
+  lcBeat += (Math.max(0, 1 - s * 1.6) - lcBeat) * Math.min(1, dt * 14);
+  const u = g.halo.material.uniforms;
+  u.s.value = s;
+  u.a.value = (0.1 + 0.16 * lcBeat + g.flash * 0.8) * (0.5 + 0.8 * night) * (0.4 + 0.6 * near);
+  if (!calm && near > 0.02 && U.uQ.value > 0) {
+    const p = g.position;
+    setZone(lcWave, p.x, p.y + 0.3, p.z, 4.6 + s * 4.2, '#7dff52', (1 - s) ** 1.6 * 0.4 * near, { w: 0.1 });
+  }
+}
+/* the words of a new mark rise out of the ring */
+let lcF = null;
+function lcFloat(a, b) {
+  if (!LC.g?.parent || lcNear() > 70) return;
+  if (lcF) lcF.t = 0;
+  else {
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = 160;
+    const tx = new T.CanvasTexture(cv);
+    tx.colorSpace = T.SRGBColorSpace;
+    lcF = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false }));
+    lcF.scale.set(9.6, 1.5, 1);
+    lcF.renderOrder = 5;
+    LC.g.add(lcF);
+    lcF.t = 0;
+  }
+  const c = lcF.material.map.image.getContext('2d'),
+    line = (s, y, z, f, k) => {
+      c.font = f.replace('#', z);
+      z = Math.min(z, (z * 990) / c.measureText(s).width);
+      c.font = f.replace('#', z);
+      c.lineWidth = z / 6;
+      c.strokeStyle = '#06120e';
+      c.strokeText(s, 512, y);
+      c.fillStyle = k;
+      c.fillText(s, 512, y);
+    };
+  c.clearRect(0, 0, 1024, 160);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  line(a, 54, 72, '900 #px "Big Shoulders Display",Impact,sans-serif', '#fff2b8');
+  line(b, 126, 44, '700 #px Barlow,sans-serif', '#7dff52');
+  lcF.material.map.needsUpdate = true;
+  lcF.visible = true;
+}
 function clockTick(dt) {
+  lcWave.visible = false;
+  if (lcF?.visible) {
+    lcF.t += dt;
+    lcF.position.set(0, 9.6 + lcF.t * 0.45, 0);
+    lcF.material.opacity = Math.min(1, lcF.t * 3, (7 - lcF.t) * 0.8);
+    if (lcF.t > 7) lcF.visible = false;
+  }
   const d = lcNear(),
     open = !!$('lcN')?.isConnected && !$('ins').hidden;
   if (!LC.h || (d > 70 && !open)) return;
@@ -127,42 +252,49 @@ function clockTick(dt) {
   LC.n += k;
   LC.acc -= k;
   if ((LC.ask -= dt) <= 0) {
-    LC.ask = 60;
+    LC.ask = LC.rate ? 60 : 21; // the second answer tells how fast it goes
     lcAsk('now').then(clockIn, () => {});
   }
+  if (d < 70 && LC.g) lcGlow(dt, d);
   if ((LC.face -= dt) > 0) return;
   LC.face = 0.25;
   const h = w2h(LC.h);
   if (open) {
     put($('lcN'), LC.n.toLocaleString('en'));
     put($('lcH'), h);
-    $('lcP').value = (LC.n % PIECE) / PIECE;
+    $('lcP').value = lcPart();
+    if (LC.pic) drawHash(LC.pic, h);
+    lcFacts();
   }
   const g = LC.g;
   if (d > 70 || !g) return;
   for (let i = 0; i < 64; i++) g.dots.setColorAt(i, g.flash > 0 ? col.set(i % 3 ? '#fff6c8' : '#7dff52') : lcColor(parseInt(h[i], 16)));
   g.dots.instanceColor.needsUpdate = true;
-  const on = ((LC.n % PIECE) / PIECE) * 60;
-  for (let i = 0; i < 60; i++)
-    g.lamps.setColorAt(i, col.set(i < Math.floor(on) ? '#7dff52' : i < on ? '#ffd24a' : i % 5 ? '#13261d' : '#2b4a3a'));
-  g.lamps.instanceColor.needsUpdate = true;
   g.flash = Math.max(0, g.flash - 0.3);
+  // three lines: the count, the piece that is being made, and by turns the last words
   const c = g.cv.getContext('2d'),
-    q = LC.last[0],
-    w = q ? `${lcSays(q)} ${q.n}` : 'Nobody has left words here yet';
+    L = LC.last.slice(0, 5),
+    q = L[Math.floor(t / 5) % (L.length || 1)],
+    line = (s, y, z, f, k) => {
+      c.fillStyle = k;
+      c.font = f.replace('#', z);
+      z = Math.min(z, (z * 970) / c.measureText(s).width);
+      c.font = f.replace('#', z);
+      c.fillText(s, 512, y);
+    };
   c.fillStyle = '#0b1511';
-  c.fillRect(0, 0, 1024, 160);
+  c.fillRect(0, 0, 1024, 224);
   c.textBaseline = 'middle';
   c.textAlign = 'center';
-  c.fillStyle = '#7dff52';
-  c.font = '900 74px "Big Shoulders Display",Impact,sans-serif';
-  c.fillText('HASH ' + LC.n.toLocaleString('en'), 512, 50);
-  c.fillStyle = '#f3f1ea';
-  let z = 46;
-  c.font = `600 ${z}px Barlow,sans-serif`;
-  z = Math.min(z, (z * 960) / c.measureText(w).width);
-  c.font = `600 ${z}px Barlow,sans-serif`;
-  c.fillText(w, 512, 120);
+  line('HASH ' + LC.n.toLocaleString('en'), 48, 74, '900 #px "Big Shoulders Display",Impact,sans-serif', '#7dff52');
+  line(
+    `Piece ${n1(LC.pieces + 1)}: ${Math.floor(lcPart() * 100)}%, ${lcRate()} hashes a second`,
+    114,
+    44,
+    '700 #px Barlow,sans-serif',
+    '#ffd24a',
+  );
+  line(q ? `${lcSays(q)} ${q.n}, ${lcWhen(q)}` : 'Nobody has left words here yet', 178, 46, '600 #px Barlow,sans-serif', '#f3f1ea');
   g.tx.needsUpdate = true;
 }
 
@@ -223,12 +355,24 @@ async function lcCheck(out, bar, b) {
     LC.busy = b.disabled = false;
   }
 }
+function lcFacts() {
+  $('lcF')?.replaceChildren(
+    kv([
+      ['Speed', `${lcRate()} hashes a second`],
+      ['Being made now', `Piece ${n1(LC.pieces + 1)}, ${lcLeft()}`],
+      ['Finished pieces', n1(LC.pieces)],
+      ['Marks of players', n1(LC.marks)],
+    ]),
+  );
+}
 function clockSheet() {
   if (!window.__server)
     return sheet('The Long Clock', [
       para('It belongs to the online version: one row of hashes for everybody.'),
       btn('Put messages in order', orderGame, false, 'go'),
     ]);
+  LC.ask = LC.face = 0; // the newest count, right now
+  LC.pic = hashPic(84);
   const here = HERE.k === 0,
     inp = el('input', { maxLength: 60, placeholder: 'A few words that stay here', ariaLabel: 'Your words', autocomplete: 'off' }),
     file = el('input', { type: 'file', hidden: true }),
@@ -261,9 +405,14 @@ function clockSheet() {
     el(
       'div',
       { class: 'cd lc' },
-      el('b', { id: 'lcN' }, LC.n.toLocaleString('en')),
-      el('code', { id: 'lcH' }, LC.h ? w2h(LC.h) : ''),
-      el('progress', { id: 'lcP', max: 1, value: (LC.n % PIECE) / PIECE, ariaLabel: 'Ten minutes' }),
+      el(
+        'div',
+        { class: 'pnow' },
+        LC.pic,
+        el('div', {}, el('b', { id: 'lcN' }, LC.n.toLocaleString('en')), el('code', { id: 'lcH' }, LC.h ? w2h(LC.h) : '')),
+      ),
+      el('progress', { id: 'lcP', max: 1, value: lcPart(), ariaLabel: 'The piece that is being made' }),
+      el('div', { id: 'lcF' }),
     ),
     para('Every hash is made from the one before. What you put between two of them has its place in time, and nobody can move it later.'),
     ...(lcToday()
@@ -284,6 +433,26 @@ function clockSheet() {
             para('It stands on Genesis, on the grass in the west of the square. There you can leave a few words in it.'),
             btn('Go there', lcGo, false, 'go'),
           ]),
+    ...(LC.last.length
+      ? [
+          el('h3', {}, 'Recent marks'),
+          el(
+            'ul',
+            { class: 'notes' },
+            ...LC.last
+              .slice(0, 12)
+              .map(m =>
+                el(
+                  'li',
+                  {},
+                  el('b', {}, lcSays(m)),
+                  ` ${m.n}, block ${m.k}${m.t ? ', ' + lcWhen(m) : ''}. After hash ${m.at.toLocaleString('en')}. `,
+                  el('a', { class: 'lk', href: '/clock/' + m.i, target: '_blank', rel: 'noopener' }, 'Check it'),
+                ),
+              ),
+          ),
+        ]
+      : []),
     el('h3', {}, 'Is it right?'),
     para(
       `Ten minutes of the clock take your device a few seconds to check. ${SE.m?.me.today[3] ? 'You did it today.' : 'The first time each day gives 10 season points.'}`,
@@ -301,26 +470,6 @@ function clockSheet() {
         paperDone() ? paperSheet() : say('Not found yet', 'They lie on your own block. The first one is where the wind works.', 4),
       ),
     ),
-    ...(LC.last.length
-      ? [
-          el('h3', {}, `In the clock: ${LC.marks.toLocaleString('en')}`),
-          el(
-            'ul',
-            { class: 'notes' },
-            ...LC.last
-              .slice(0, 12)
-              .map(m =>
-                el(
-                  'li',
-                  {},
-                  el('b', {}, lcSays(m)),
-                  ` ${m.n}, block ${m.k}, after hash ${m.at.toLocaleString('en')}. `,
-                  el('a', { class: 'lk', href: '/clock/' + m.i, target: '_blank', rel: 'noopener' }, 'Check it'),
-                ),
-              ),
-          ),
-        ]
-      : []),
     fineP(
       'It proves the order, not how much time went by: this clock ticks a thousand times a second, a validator hashes as fast as it can. After the paper by Anatoly Yakovenko, 2017.',
     ),

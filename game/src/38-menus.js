@@ -321,22 +321,7 @@ function panel(end) {
       }),
     );
   }
-  put(
-    $('ver'),
-    G.len
-      ? `${G.len} ${G.len === 1 ? 'entry' : 'entries'}, ${G.poh.n.toLocaleString('en')} hashes. ${chainOk() ? 'The latest ones were just replayed and are correct.' : 'The chain does not match its hashes.'}`
-      : 'Everything you do goes into your own hash chain.',
-  );
-  $('blocks').replaceChildren(
-    ...G.ledger
-      .map((b, i) =>
-        row('', [
-          ['', `#${G.len - G.ledger.length + i + 1}: ${label(b.w)}`],
-          ['code', b.h.slice(0, 32) + '…'],
-        ]),
-      )
-      .reverse(),
-  );
+  $('ver').replaceChildren(ownProof());
   $('actv').replaceChildren(activity(6));
   $('resv').replaceChildren(...[booksCard(), reserveCard()].filter(Boolean));
   askProof();

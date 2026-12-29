@@ -176,7 +176,12 @@ function tickFrame(n) {
     }
   } else {
     t += dt;
-    if (play) economy(dt);
+    if (play) {
+      // the game waits while a page is open, but the clocks on it go on
+      economy(dt);
+      clockTick(dt);
+      ownTick(dt);
+    }
   }
   if (play) {
     poh(raw > 2 ? 0 : Math.min(raw, 1));

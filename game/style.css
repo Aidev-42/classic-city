@@ -671,25 +671,114 @@ button:focus-visible {
 #eco .on b {
   color: #04100a;
 }
-#blocks {
-  list-style: none;
-  max-height: 180px;
-  overflow: auto;
+.poh .pst {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 10px 0 12px;
+  font-size: 15px;
+}
+.pst b {
+  padding: 5px 13px;
+  border-radius: 7px;
+  font-size: 17px;
+  background: #29463a;
+}
+.pst.ok b {
+  background: var(--ok);
+  color: #04100a;
+}
+.pst.bad b {
+  background: #ff8a9a;
+  color: #1c0508;
+}
+.pst span {
+  color: #b9cfc0;
+}
+.pnow {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.pnow > div {
+  min-width: 0;
+}
+.pnow b {
+  display: block;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pnow code,
+.prow code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #9df07f;
+  font:
+    500 13px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+}
+.hpic {
+  flex: none;
+  height: auto;
+  border-radius: 6px;
+}
+.poh > p {
+  margin-top: 12px;
+}
+.poh .btns {
+  margin-top: 14px;
+  justify-content: flex-start;
+}
+.poh progress {
+  width: 100%;
+  accent-color: var(--ok);
+}
+.poh output {
+  display: block;
+  min-height: 1.4em;
   margin-top: 8px;
   font-size: 15px;
 }
-#blocks li {
-  border-top: 1px solid #29463a;
-  padding: 7px 0;
+.prow {
+  list-style: none;
+  margin-top: 8px;
+  padding: 0;
 }
-#blocks code {
+.prow li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #29463a;
+  padding: 8px 0;
+}
+.prow b {
   display: block;
-  font:
-    500 13px ui-monospace,
-    Menlo,
-    monospace;
-  color: #8be070;
+  font-size: 16px;
   overflow-wrap: anywhere;
+}
+.prow span {
+  font-size: 14px;
+  color: #a9c0b0;
+}
+.prow i {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 14px;
+}
+.prow .ok i {
+  color: var(--ok);
+}
+.prow .bad i,
+.prow .bad b,
+.prow .bad code {
+  color: #ff8a9a;
+}
+.prow .bad canvas {
+  opacity: 0.35;
 }
 .card h3 {
   margin-top: 20px;
@@ -1582,8 +1671,8 @@ select {
 #hunt[data-n='4'] i {
   background: #ff5a4a;
 }
-.lc b {
-  font-size: 40px;
+.lc .pnow b {
+  font-size: 34px;
   font-variant-numeric: tabular-nums;
 }
 .lc code {

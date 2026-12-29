@@ -461,6 +461,20 @@ try {
   assert.ok(
     await c.evaluate(() => __y.weekly().got.includes(window.wk) && __y.G.res.solc > window.solc && __y.G.lg.at(-1)[3] === 'for a goal'),
   );
+  // your own hash chain: it can be checked, a lie is found, and a damaged entry shows
+  await c.evaluate(() => {
+    for (const w of ['one', 'two', 'three']) __y.entry(w);
+    __y.social('proof');
+  });
+  const pohSays = () =>
+      c.evaluate(() => document.querySelector('.poh output').textContent + ' | ' + document.querySelector('.pst b').textContent),
+    pohDo = i => c.evaluate(i => document.querySelectorAll('.poh .btns button')[i].click(), i);
+  await until('the own chain is valid', async () => /Chain valid/.test(await pohSays()));
+  await pohDo(0);
+  await until('and can be checked again', async () => /entries are correct.*Chain valid/.test(await pohSays()));
+  await pohDo(1);
+  await until('a lie is caught', async () => /^Caught/.test(await pohSays()));
+  assert.ok(await c.evaluate(() => document.querySelectorAll('.prow .bad').length > 1 && __y.chainOk()));
   // the Long Clock: words go in, a card comes out, and ten minutes of it can be checked, here and on its own page
   await c.evaluate(() => {
     __y.shutAll();
@@ -477,6 +491,12 @@ try {
     return /You are in the clock/.test(await c.textContent('#insH'));
   });
   assert.ok(await c.evaluate(() => document.querySelector('.lcc').width === 1200));
+  await c.evaluate(() => __y.clockSheet());
+  const lcAt = await c.evaluate(() => __y.LC.n);
+  await until('the clock goes on while its page is open', () =>
+    c.evaluate(n => __y.LC.n > n && /Piece 2, ready/.test(document.querySelector('#lcF').textContent), lcAt),
+  );
+  assert.match(await c.textContent('#insB .notes'), /gm from the test.*just now/);
   await c.evaluate(() => {
     __y.clockSheet();
     [...document.querySelectorAll('#insB button')].find(b => b.textContent === 'Check ten minutes').click();

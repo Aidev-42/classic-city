@@ -246,6 +246,7 @@ function infra(b) {
   if (b.id === 'clock') L.push(['Hashes', n1(G.poh.n)], ['Speed', '1,000 a second']);
   if (L.length) o.push(kv(L));
   if (b.id === 'wallet' || b.id === 'explorer') o.push(btn(b.id === 'wallet' ? 'Your real wallet' : 'The real chain', () => social('real')));
+  if (b.id === 'clock') o.push(btn('Your Proof of History', () => social('proof'), false, 'go'));
   if (b.id === 'explorer' || b.id === 'clock') o.push(btn('Watch the blocks', () => social('chain'), false, 'go'));
   if (b.id === 'amm') o.push(btn('Open the market', () => menu('trade'), false, 'go'));
   if (b.id === 'launch' && done(b)) {

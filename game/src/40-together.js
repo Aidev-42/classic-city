@@ -333,78 +333,12 @@ function drawSoc() {
   if (tab === 'proof') {
     const r = worldRoot(),
       inp = el('input', { id: 'pf', placeholder: 'Paste a published proof here' }),
-      out = el('p', { class: 'fine' }, ' '),
-      res = el('p', { class: 'fine' }, ' '),
-      N1 = n => n.toLocaleString('en');
+      out = el('p', { class: 'fine' }, ' ');
     B.replaceChildren(
-      el(
-        'div',
-        { class: 'cd' },
-        el(
-          'b',
-          {},
-          liveNow() ? (CH.own ? 'In step with a practice chain' : 'In step with Solana Classic') : 'Estimated Solana Classic time',
-        ),
-        el(
-          'em',
-          {},
-          liveNow()
-            ? `Finalized slot ${N1(CH.real)}. Every minute its block hash goes into your own chain. So everything you do after it provably happened after that block.`
-            : `Last real reading: slot ${N1(CH.real)}, ${new Date(CH.at).toUTCString().slice(5, 22)} UTC. This page cannot reach the chain, so it counts on from there. The online server version reads the chain live.`,
-        ),
-        ...(CH.h && liveNow() ? [el('code', { class: 'root' }, CH.h)] : []),
-        el('em', {}, 'Day and night and stake rewards follow these slots. A city day is 1,600 slots.'),
-      ),
-      el(
-        'p',
-        {},
-        'Your browser runs a real hash chain, 1,000 SHA-256 hashes a second, each made from the one before. What you do is mixed in. So anyone can see in which order it happened, and how much work lies in between.',
-      ),
-      el(
-        'div',
-        { class: 'cols n' },
-        ...[
-          ['Your hashes', G.poh.n.toLocaleString('en')],
-          ['Your slots', G.poh.t.toLocaleString('en')],
-          ['Entries', G.len],
-          ['Blocks mixed in', G.ledger.filter(e => /^block /.test(e.w)).length],
-        ].map(([a, b]) => el('div', { class: 'cd' }, el('b', {}, String(b)), el('em', {}, a))),
-      ),
-      el(
-        'div',
-        { class: 'form' },
-        btn(
-          'Replay my last entries',
-          () => {
-            const [L, h] = lastOf(12);
-            if (!L.length || !h) return (res.textContent = 'Do something first, or wait a minute.');
-            const t0 = performance.now(),
-              q = replay(L, h);
-            res.textContent = q.ok
-              ? `${q.n.toLocaleString('en')} hashes replayed in ${Math.round(performance.now() - t0)} ms. Every one is correct.`
-              : 'The history does not match its hashes.';
-          },
-          false,
-          'go',
-        ),
-      ),
-      res,
-      el(
-        'ul',
-        { class: 'notes' },
-        ...G.ledger
-          .slice(-8)
-          .reverse()
-          .map((e, i) =>
-            el(
-              'li',
-              {},
-              el('b', {}, `#${G.len - i} `),
-              `${label(e.w)}, after ${e.d.toLocaleString('en')} hashes`,
-              el('code', { class: 'root' }, e.h),
-            ),
-          ),
-      ),
+      el('h3', {}, 'Your Proof of History'),
+      ownProof(),
+      fineP('Day and night and stake rewards follow the slots of the chain. A city day is 1,600 slots.'),
+      ...(window.__server ? [btn('See the Long Clock of the whole world', clockSheet)] : []),
       el('h3', {}, 'The whole world in one line'),
       el(
         'p',
