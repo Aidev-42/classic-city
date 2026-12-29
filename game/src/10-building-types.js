@@ -237,7 +237,7 @@ const TYPE = {
     pw: 1,
     t: 30,
     u: 16,
-    d: 'Leads four slots at a time, makes blocks and votes. Earns half of the fees.',
+    d: 'Leads four slots at a time, makes blocks and votes. Earns half of the fees. At level 3 its blocks are never full.',
   },
   stake: {
     n: 'Staking vault',

@@ -910,3 +910,35 @@ test('a big city with many roads and trees is welcome, up to a limit', () => {
   for (const n of [200, 201, 420, MOST]) assert.equal(checkPlayer('a'.repeat(64), city(n), {}, Date.now(), {}, true, true), '', n);
   assert.match(checkPlayer('a'.repeat(64), city(MOST + 1), {}, Date.now(), {}, true, true), /room for 600/);
 });
+
+/* The network of a city, taken from the game itself: with enough RPC nodes and Validators at level 3 it is never slow */
+function cluster({ pop, shops = 0, vals, rpc }) {
+  const src = fs.readFileSync(new URL('../../game/src/22-network.js', import.meta.url), 'utf8'),
+    b = (id, lv, n) => Array.from({ length: n }, (_, i) => ({ id, lv, i, j: 0, st: 0 })),
+    G = { b: [...vals.map(lv => b('val', lv, 1)[0]), ...rpc.map(lv => b('rpc', lv, 1)[0]), ...b('shop', 3, shops)] },
+    at = src.slice(src.indexOf('const up1'), src.indexOf('/* slow hashing jobs')),
+    nw = src.slice(src.indexOf('const INFRA'), src.indexOf('const up1')),
+    fix = src.slice(src.indexOf('function netFix'), src.indexOf('/* what the network needs most'));
+  return new Function(
+    'G',
+    'city',
+    'night',
+    `const done = () => true, TYPE = { val: { n: 'Validator', max: 3 } }, CH = { r: 400 }, X = { back: 0 }, ph = [0],
+       w2h = () => '', stCap = () => 1e9, orbit = () => {}, bridgeWork = () => {};
+     ${nw} ${at} ${fix}
+     netSum();
+     for (let s = 1; s < 3000; s++) netSlot(s);
+     return { h: NW.h, tip: netFix() };`,
+  )(G, { pop, pw: 1 }, 1);
+}
+test('a big city can have a fast network, and the tip says how', () => {
+  const three = (n, lv = 3) => Array(n).fill(lv);
+  const slow = cluster({ pop: 1806, shops: 30, vals: three(4), rpc: three(4) });
+  assert.ok(slow.h < 0.8, 'too few RPC nodes: ' + slow.h);
+  const levels = +/(\d+) more level/.exec(slow.tip)[1];
+  const good = cluster({ pop: 1806, shops: 30, vals: three(4), rpc: [...three(4), ...three(Math.ceil(levels / 3))] });
+  assert.deepEqual([good.tip, good.h > 0.98], ['', true], JSON.stringify(good));
+  assert.ok(cluster({ pop: 9000, shops: 80, vals: three(4), rpc: three(34) }).h > 0.98);
+  const weak = cluster({ pop: 1806, shops: 30, vals: three(4, 2), rpc: three(12) });
+  assert.ok(weak.h < 0.8 && /all Validators to level 3/.test(weak.tip));
+});

@@ -40,6 +40,9 @@ const up1 = b => done(b) || b.lv > 1,
   on1 = id => G.b.filter(b => b.id === id && live(b)),
   netOn = () => NW.vals.length || on1('rpc').length,
   netF = () => (netOn() ? 0.55 + 0.45 * NW.h : 1);
+/* what one block takes in. A Validator at the highest level packs in parallel and keeps up with any number of RPC nodes:
+   with a fixed limit the network of a city above a thousand people stayed slow, whatever the player built */
+const blockCap = v => (!v ? 12 : lvl(v) >= TYPE.val.max ? Math.max(20 * lvl(v), NW.cap) : 20 * lvl(v));
 function netSum() {
   NW.vals = G.b.filter(b => b.id === 'val' && up1(b));
   NW.stake = NW.vals.reduce((a, b) => a + lvl(b), 0);
@@ -50,7 +53,7 @@ function netSum() {
       0,
     );
   NW.cap = 8 + on1('rpc').reduce((a, b) => a + 14 * lvl(b), 0) * (city.pw < 1 ? 0.6 : 1);
-  NW.vcap = NW.vals.length ? 20 * lvl(NW.lead || NW.vals[0]) : 12;
+  NW.vcap = blockCap(NW.vals.length ? NW.lead || NW.vals[0] : null);
   NW.on = NW.stake ? NW.vals.filter(live).reduce((a, b) => a + lvl(b), 0) / NW.stake : 1;
 }
 /* four slots each, weighted by stake, the same for everybody who looks */
@@ -73,7 +76,7 @@ function netSlot(s) {
     alive = NW.on >= 2 / 3 - 1e-9,
     take = Math.min(load, NW.cap * dt);
   NW.lead = L;
-  NW.vcap = L ? 20 * lvl(L) : 12;
+  NW.vcap = blockCap(L);
   NW.lost += load - take;
   NW.q = Math.min(NW.q + take, NW.cap * 8);
   const n = ok ? Math.min(NW.q, NW.vcap * dt * 2.5) : 0;
@@ -253,7 +256,8 @@ const netState = () =>
           ? ['Slow', 1]
           : ['Healthy', 0];
 /* what to do about a slow network, in one line. People send most at night, that is when it has to be enough.
-   A block takes in up to 50 transactions a second for each level of the Validator that leads, see netSlot */
+   A block takes in up to 50 transactions a second for each level of the Validator that leads, and at level 3 as many as the
+   RPC nodes hand over, see blockCap */
 function netFix() {
   const peak = NW.base * 1.7,
     more = Math.ceil((peak - NW.cap) / (city.pw < 1 ? 8.4 : 14)),

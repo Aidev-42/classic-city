@@ -52,6 +52,12 @@ The log shows the name, the size and the first letters of the player, and the pl
 ADMIT=1a2b3c4d
 ```
 
+Sometimes it is a player you already know, whose browser lost the key. Then add the block of the city. The new key opens that city, with the same block, wallet and gifts, and the city goes on from what the player has built since. More blocks after it are older copies of the same city: they stay on the map and leave the leaderboard.
+
+```
+ADMIT=1a2b3c4d:91:70
+```
+
 ## Settings
 
 All settings are optional and explained in [.env.example](../.env.example). On a host, set them as environment variables.

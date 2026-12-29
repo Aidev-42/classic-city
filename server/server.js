@@ -49,9 +49,10 @@ const MAX_PLAYERS = +(env.MAX_PLAYERS || 5000),
   // the first letters of players whose grown city may join, see "A city that nobody knows" in docs/DEPLOY.md
   ADMIT = (env.ADMIT || '')
     .split(',')
-    .map(s => s.trim().toLowerCase())
-    .filter(s => /^[0-9a-f]{8,64}$/.test(s)),
-  admitted = id => ADMIT.some(a => id.startsWith(a));
+    .map(s => /^([0-9a-f]{8,64})((?::\d+)*)$/.exec(s.trim().toLowerCase()))
+    .filter(Boolean)
+    .map(m => ({ who: m[1], blocks: m[2].split(':').slice(1).map(Number) })),
+  admitted = id => ADMIT.some(a => !a.blocks.length && id.startsWith(a.who));
 
 fs.mkdirSync(DATA, { recursive: true });
 // inside a container only a mounted disk survives a restart
@@ -69,7 +70,10 @@ const world = {
   stamps: {},
   race: {},
   codes: {},
+  spares: {}, // the same for the code that each browser keeps by itself
   keys: {},
+  grown: {}, // cities that went on growing under a lost key: their next page may be far ahead of the last one
+  copies: {}, // older copies of a city whose owner lost the key: they stay on the map and leave the leaderboard
   order: null,
   prev: null,
   tower: [],
@@ -183,6 +187,7 @@ if (env.RESTORE && fs.existsSync(BACKUPS)) {
     n++;
   }
   for (const [h, id] of Object.entries(old.codes || {})) if (!Object.values(world.codes).includes(id)) world.codes[h] = id;
+  for (const [h, id] of Object.entries(old.spares || {})) if (world.players[id]) world.spares[h] ??= id;
   dirty = true;
   console.log(f ? `${n} cities came back from ${f}` : 'No such copy: ' + env.RESTORE);
 }
@@ -278,8 +283,24 @@ function forget(id) {
   delete world.season?.by[id];
   for (const k of ['players', 'saves', 'wallets', 'seals', 'late', 'race', 'visits', 'books']) delete world[k][id];
   delete world.likes.by[id];
-  for (const h in world.codes) if (world.codes[h] === id) delete world.codes[h];
+  for (const l of [world.codes, world.spares]) for (const h in l) if (l[h] === id) delete l[h];
+  delete world.grown[id];
+  delete world.copies[id];
   all({ t: 'doc', id, d: null });
+}
+/* ADMIT=1a2b3c4d:91:70 says that this new key belongs to the owner of block 91, and that block 70 is an older copy of
+   the same city. It counts once: after that the server knows the key. */
+function sameOwner(key) {
+  const a = ADMIT.find(q => q.blocks.length && key.startsWith(q.who));
+  if (!a || world.keys[key] || world.players[key]) return;
+  const [id, ...old] = a.blocks.map(k => Object.keys(world.players).find(i => world.players[i].k === k));
+  if (!id) return console.warn('ADMIT: nobody lives on block', a.blocks[0]);
+  world.keys[key] = id;
+  world.grown[id] = 1;
+  for (const i of old) if (i && i !== id) world.copies[i] = id;
+  dirty = true;
+  board.t = 0;
+  console.log('ADMIT:', key.slice(0, 8), 'is the owner of block', a.blocks[0]);
 }
 /* somebody who came, built nothing and never returned gives the block back after thirty days */
 const EMPTY = Math.max(1, +(env.EMPTY_DAYS || 30)) * 86_400_000;
@@ -431,13 +452,23 @@ async function ask(w, m) {
     dirty = true;
     return {};
   }
+  /* Browsers sometimes throw the key away and keep the rest. So each one also keeps a code of its own, see net.js. */
+  if (m.q === 'spare') {
+    if (!HEX.test(m.h) || !world.players[w.id] || !within('spare:' + w.id, 60)) return { err: 'Try again later.' };
+    if (world.spares[m.h] === w.id) return {};
+    if (world.spares[m.h]) return { err: 'Try again later.' };
+    world.spares[m.h] = w.id;
+    const mine = Object.keys(world.spares).filter(h => world.spares[h] === w.id);
+    for (const h of mine.slice(0, -8)) delete world.spares[h]; // the last eight browsers
+    dirty = true;
+    return {};
+  }
   if (m.q === 'back') {
     if (!within('back:' + w.ip, 20)) return { err: 'Too many tries. Wait an hour.' };
     const pass = passes.get(String(m.code));
     passes.delete(String(m.code));
-    const id = pass
-      ? pass.t > Date.now() && world.players[pass.id] && pass.id
-      : world.codes[crypto.createHash('sha256').update(String(m.code)).digest('hex')];
+    const h = crypto.createHash('sha256').update(String(m.code)).digest('hex'),
+      id = pass ? pass.t > Date.now() && world.players[pass.id] && pass.id : world.codes[h] || world.spares[h];
     if (!id) return { err: 'No city has this code.' };
     if (id !== w.id) {
       const mine = world.players[w.id];
@@ -642,7 +673,8 @@ const server = http.createServer((q, r) => {
     );
   // the leaderboard as data: the same order as in the game, from what the server knows
   if (url.pathname === '/leaderboard.json') {
-    if (Date.now() - board.t > 5000) Object.assign(board, { t: Date.now(), L: boardOf(world.players, world.hidden) });
+    if (Date.now() - board.t > 5000)
+      Object.assign(board, { t: Date.now(), L: boardOf(world.players, [...world.hidden, ...Object.keys(world.copies)]) });
     return send(
       200,
       'application/json',
@@ -788,6 +820,7 @@ function connect(w, ip) {
       if (!crypto.verify(null, Buffer.from('classiccity-login:' + w.nonce), key, Buffer.from(m.sig, 'hex')))
         return w.close(4001, 'bad signature');
       w.key = m.key;
+      sameOwner(m.key);
       w.id = world.keys[m.key] || m.key; // a browser that came back with a recovery code
       // one city, one open game: the newest wins, and the older one stops saving
       for (const o of socks) if (o.id === w.id) tell(o, { t: 'moved' });
@@ -910,21 +943,26 @@ function write(w, p, d) {
     if (!world.players[w.id] && Object.keys(world.players).length >= MAX_PLAYERS) return 'the chain is full';
     if (!world.players[w.id] && !within('new:' + w.ip, MAX_NEW)) return 'many new cities came from your connection, try again in an hour';
     if (JSON.stringify(d)?.length > 48_000) return 'too large';
-    const book = { ...world.books[w.id] },
-      e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, world.players, Date.now(), book, BOOKS === 'on', admitted(w.id));
+    // the host has let this one in: the page is read like the first one, and all that came before stays
+    const grown = !!world.grown[w.id],
+      { [w.id]: gone, ...others } = grown ? world.players : {},
+      ground = grown ? others : world.players,
+      known = grown || admitted(w.id);
+    if (grown && d.len < gone.len) return 'history got shorter';
+    const book = grown ? { all: world.books[w.id]?.all, hold: world.books[w.id]?.hold } : { ...world.books[w.id] },
+      e = checkBlocks(d, classic.knows) || checkPlayer(w.id, d, ground, Date.now(), book, BOOKS === 'on', known);
     if (e) {
       refused(w.id, e, d);
       return e;
     }
     const old = world.players[w.id];
     if (BOOKS !== 'off') {
-      const q = d.r
-        ? audit(w.id, d, world.players, Date.now(), book, w.since, mostPeople, admitted(w.id))
-        : { err: old ? NEWER : '', short: {} };
+      const q = d.r ? audit(w.id, d, ground, Date.now(), book, w.since, mostPeople, known) : { err: old ? NEWER : '', short: {} };
       if (q.err || Object.keys(q.short).length) suspect(w.id, q);
       if (BOOKS === 'on') {
         if (q.err) return q.err;
-        if (q.hold !== undefined) d.hold = q.hold;
+        if (grown) book.a.solc = d.hold;
+        else if (q.hold !== undefined) d.hold = q.hold;
         if (d.sk > d.hold) d.sk = d.hold;
       } else if (q.err || !d.r)
         delete book.a; // only watching: begin again from what the browser says
@@ -957,9 +995,10 @@ function write(w, p, d) {
       rc: world.race[w.id] || null,
       li: likes(world, w.id),
     };
+    delete world.grown[w.id];
     dirty = true;
     all({ t: 'doc', id: w.id, d: world.players[w.id] });
-    if (credit(world, w.id, old, d)) {
+    if (credit(world, w.id, grown ? null : old, d)) {
       tellOrder();
       if (gave(world, w.id, world.order.who[w.id], Date.now())) tellSeason(w);
     }

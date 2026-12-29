@@ -75,6 +75,30 @@
       sign: async b => hex(await crypto.subtle.sign('Ed25519', k.privateKey, b)),
     };
   }
+  /* Some browsers drop the database when the disk is nearly full and keep the simple store, so the city is there and its
+     key is gone. A second secret waits in the simple store. The server knows only its fingerprint, and gives the city back. */
+  const SPARE = 'classic-city-spare',
+    spare = () => {
+      try {
+        const [id, s] = (localStorage.getItem(SPARE) || '').split(' ');
+        return /^[0-9a-f]{64}$/.test(s) ? { id, s } : null;
+      } catch {
+        return null;
+      }
+    };
+  let spared = false;
+  async function keepSpare() {
+    if (spared || !S.id || !S.docs.players.has(S.id)) return;
+    spared = true;
+    let q = spare();
+    if (q?.id !== S.id) q = { id: S.id, s: hex(crypto.getRandomValues(new Uint8Array(32))) };
+    const h = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(q.s))),
+      r = await window.__ask('spare', { h });
+    if (r.err) return void (spared = false);
+    try {
+      localStorage.setItem(SPARE, q.id + ' ' + q.s);
+    } catch {}
+  }
   const S = {
     ws: null,
     id: null,
@@ -162,6 +186,14 @@
           });
         } else if (m.t === 'world') {
           tries = 0;
+          const q = spare();
+          if (q && q.id !== m.id && !m.players[m.id] && m.players[q.id] && !S.back) {
+            S.back = true; // one try: the server then opens the old city for the new key
+            const r = await window.__ask('back', { code: q.s });
+            if (!r.err) return ws.close();
+            if (ws.readyState !== 1) return void (S.back = false); // the line broke before the answer
+          }
+          if (S.id && S.id !== m.id) return location.reload(); // this key has another city now
           S.joined();
           S.id = m.id;
           S.admin = m.admin;
@@ -181,6 +213,7 @@
           if (m.season) news(m.season);
           if (m.clock) news(m.clock);
           done();
+          keepSpare();
         } else if (m.t === 'moved') {
           S.moved = true;
           ws.close();
@@ -190,6 +223,7 @@
         else if (m.t === 'doc') {
           m.d ? S.docs.players.set(m.id, m.d) : S.docs.players.delete(m.id);
           fire('players');
+          if (m.id === S.id) keepSpare();
         } else if (m.t === 'hidden') {
           S.docs.mod.set('hidden', { ids: m.ids });
           fire('mod');

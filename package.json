@@ -1,6 +1,6 @@
 {
   "name": "classic-city",
-  "version": "4.4.1",
+  "version": "4.4.2",
   "description": "A 3D multiplayer city builder in step with Solana Classic, with a real Proof of History chain in every browser and a public notary.",
   "license": "MIT",
   "homepage": "https://classic-city-production.up.railway.app",
@@ -22,6 +22,7 @@
     "serve": "node server/server.js",
     "test": "node --test \"server/test/*.test.js\"",
     "test:browser": "node server/test/browser.mjs",
+    "test:key": "node server/test/key.mjs",
     "test:honest": "node server/test/honest.mjs",
     "test:live": "node server/test/live.mjs",
     "lint": "node tools/lint.mjs",

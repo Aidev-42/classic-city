@@ -415,6 +415,13 @@ function settle() {
   }
   if (!G.born) G.born = Date.now();
   rejoin();
+  const own = N.all.get(N.uid)?.k;
+  if (own && own !== G.k) {
+    // the browser was a stranger for a while and took another block. The city stays where the others know it
+    const was = HERE.k === G.k;
+    G.k = own;
+    if (was) ((HERE.k = own), go(own, 0, true));
+  }
   const used = p => p.k === G.k && (p.born < G.born || (p.born === G.born && p.id < N.uid));
   if (others().some(used) || (!N.all.has(N.uid) && others().some(p => p.k === G.k))) {
     const t = new Set(others().map(p => p.k)),
