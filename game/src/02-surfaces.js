@@ -218,12 +218,12 @@ const HIGHF = `uniform vec4 uHi[2];uniform vec3 uHc[2];
 vec3 shine(vec3 n,vec3 v,float k){vec3 o=vec3(0.);for(int i=0;i<2;i++){vec4 h=uHi[i];if(h.w>0.){vec2 q=abs(vW.xz-h.xy);o+=uHc[i]*h.w*smoothstep(h.z*1.04,h.z,max(q.x,q.y))*(k+pow(1.-abs(dot(n,v)),2.5)*.8);}}return o;}
 `;
 const ENVF = T.ShaderChunk.envmap_physical_pars_fragment.replace(/\* envMapIntensity/g, '* envMapIntensity * uE');
-const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB,uWt,uQ;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
+const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB,uWt,uQ,uLa;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
 float hs1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){return texture2D(uNs,p*.015625).r;}
 float vnp(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs1(i),hs1(i+vec2(1.,0.)),f.x),mix(hs1(i+vec2(0.,1.)),hs1(i+vec2(1.,1.)),f.x),f.y);}
 vec3 lamps(vec3 n){vec2 q=(vW.xz-uLo.xy)*uLo.z;if(uN<.01||q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec3(0.);vec3 c=texture2D(uLm,q).rgb;if(c.r+c.g+c.b<.01)return vec3(0.);float e=1.1*uLo.z;const vec3 L=vec3(.4,.4,.2);vec2 g=vec2(dot(texture2D(uLm,q+vec2(e,0.)).rgb-texture2D(uLm,q-vec2(e,0.)).rgb,L),dot(texture2D(uLm,q+vec2(0.,e)).rgb-texture2D(uLm,q-vec2(0.,e)).rgb,L))*9.;float y=vW.y-max(0.,uP.y*.0);vec3 d=normalize(vec3(g.x,.55,g.y));
- float up=smoothstep(.3,.7,n.y)*smoothstep(3.,4.2,y);return c*c*4.7*uN*(.16+.84*max(0.,dot(n,d)))*exp(-max(0.,y-2.6)*.42)*(1.-up);}
+ float up=smoothstep(.3,.7,n.y)*smoothstep(3.,4.2,y);return c*c*4.9*smoothstep(.2,.5,uN)*(.16+.84*max(0.,dot(n,d)))*exp(-max(0.,y-2.6)*.42)*(1.-up);}
 float cloud(){float c=vn(vW.xz*.017+uT*vec2(.021,.013))*.65+vn(vW.xz*.05+uT*vec2(.03,-.01))*.35;return 1.-.30*smoothstep(.46,.66,c)*(1.-uN);}`;
 /* Rooms behind the windows. There is nothing behind the glass: for every pixel the shader works out where your look would
    hit a wall, the floor or the ceiling of a small room, and paints that. Every room has its own colours, curtains and lamp. */
@@ -233,8 +233,9 @@ const ROOMF = `vec3 roomAt(vec3 wp,vec3 N,out float lamp){vec3 V=normalize(wp-ca
  vec3 wall=mix(mix(vec3(.62,.55,.45),vec3(.42,.52,.55),h2),vec3(.68,.66,.62),h3),c=wall;float sh=1.;
  if(m==t.y){c=r.y<0.?mix(vec3(.30,.19,.11),vec3(.26,.25,.24),step(.6,h3))*(.8+.2*step(.5,fract(e.x*2.))):vec3(.72);}
  else if(m==t.z){vec2 w=abs(e.xy-vec2(S.x*(.3+.4*h2),1.35))-vec2(.38,.28);if(max(w.x,w.y)<0.)c=mix(vec3(.2,.3,.34),vec3(.55,.33,.2),h3)*(max(w.x,w.y)>-.05?.35:1.);if(e.y<.95&&abs(e.x-S.x*(.7-.4*h2))<.62)c=vec3(.23,.15,.10)*(e.y>.88?1.5:1.);sh=.85;}
- lamp=step(.38,h);float dl=length(e-vec3(S.x*.5,S.y-.35,S.z*.55));vec3 k=c*(mix(vec3(.30,.33,.36)*uE*(1.-.22*e.z),vec3(.02,.025,.04),uN)*sh+vec3(1.25,.82,.44)*uN*lamp*(1.7/(1.+dl*dl*1.1)));
- float cw=.16+.62*h2*step(.45,h3),cu=step(p.x,cw*S.x*.5)+step(S.x*(1.-cw*.5),p.x);if(cu>.5)k=mix(vec3(.75,.72,.66),vec3(.5,.34,.28),step(.7,h2))*(.72+.28*sin(p.x*42.))*(uE*.34*(1.-uN)+vec3(.62,.4,.2)*uN*lamp*.6+.02);
+ // people come home one after the other, and later one light after the other goes out. Some watch television
+ lamp=step(.3,h)*smoothstep(-.03,.03,uN-.26-.5*h3)*step(uLa*.5,fract(h*211.3));float tv=step(.88,fract(h*293.1));vec3 glow=mix(mix(vec3(1.25,.80,.40),vec3(1.2,.95,.66),h2),vec3(.35,.62,1.15)*(.55+.6*hs1(vec2(floor(uT*3.+h*9.),h))),tv);float dl=length(e-vec3(S.x*.5,S.y-.35,S.z*.55));vec3 k=c*(mix(vec3(.30,.33,.36)*uE*(1.-.22*e.z),vec3(.02,.025,.04),uN)*sh+glow*lamp*(4./(1.+dl*dl*1.1)));
+ float cw=.16+.62*h2*step(.45,h3),cu=step(p.x,cw*S.x*.5)+step(S.x*(1.-cw*.5),p.x);if(cu>.5)k=mix(vec3(.75,.72,.66),vec3(.5,.34,.28),step(.7,h2))*(.72+.28*sin(p.x*42.))*(uE*.34*(1.-uN)+glow*lamp*.5+.02);
  return k;}`;
 const OCC =
   '{vec3 oq=vW-uP;float al=dot(oq,uD);if(al>1.8&&vW.y-uP.y>mix(.25,1.5,smoothstep(.35,.62,uD.y))){float pr=length(oq-uD*al)*mix(1.9,1.,smoothstep(.35,.62,uD.y));if(pr<2.1||(pr<3.4&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.))discard;}}';
@@ -329,7 +330,7 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
       )
       .replace(
         '#include <emissivemap_fragment>',
-        `if(rmA>.5){float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);totalEmissiveRadiance+=rmC*(1.-.85*fr);}else if(si==16)totalEmissiveRadiance+=vec3(1.,.62,.3)*vG*uN*(.35+.5*vn(vO.xz*1.7+vO.yy*1.3+vO.x));else totalEmissiveRadiance+=vColor.rgb*vG*(si==17?mix(.35,1.,uN):uN);` +
+        `if(rmA>.5){float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);totalEmissiveRadiance+=rmC*(1.-.85*fr);}else if(si==16)totalEmissiveRadiance+=vec3(1.,.62,.3)*vG*smoothstep(.25,.7,uN)*mix(.12,1.15,step(.36,hs1(floor(vec2(vW.x+vW.z,vW.y)*.42))));else totalEmissiveRadiance+=vColor.rgb*vG*(si==17?mix(.35,1.,uN):uN);` +
           LAMPS +
           (occ && !bod ? 'totalEmissiveRadiance+=shine(normal,normalize(vViewPosition),.018)*.7;' : '') +
           // a thin bright edge from the sky, so that people stand out from what is behind them

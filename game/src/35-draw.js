@@ -137,6 +137,7 @@ const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
 /* the colour that the ground throws back at the houses */
 const GROUNDK = { Snowfield: '#c9d2dd', Desert: '#b08a5a', Ashland: '#4c4744', Autumn: '#7d6a3a', Blossom: '#7a7a55' };
 const greet = { i: -1, t: 0 };
+const SD = V(0, 1, 0);
 function draw(dt) {
   mix += (night - mix) * Math.min(1, dt * 2.5);
   U.uN.value = mix;
@@ -147,21 +148,20 @@ function draw(dt) {
     lc = (h, k) => h.set(a[k]).lerp(col.set(b[k]), mix),
     ln = k => a[k] + (b[k] - a[k]) * mix,
     dusk = Math.max(0, 1 - Math.abs(mix - 0.45) * 2.6) * 0.75;
-  lc(sun.color, 'sun');
-  sun.color.lerp(col.set('#ff9a5a'), dusk);
+  dayNight(SD);
+  dayLamp(sun);
   lc(scene.fog.color, 'fog');
-  scene.fog.color.lerp(col.set('#c99a80'), dusk * 0.45);
+  scene.fog.color.lerp(col.set('#d8a27c'), Math.max(dusk * 0.5, DN.gold * 0.42));
   lc(U.uE.value, 'sky')
-    .lerp(col.set('#d8b09c'), dusk * 0.5)
+    .lerp(col.set('#d8b09c'), Math.max(dusk * 0.5, DN.gold * 0.16))
     .multiplyScalar(ln('hi'));
   envI.v = U.uE.value.r * 0.3 + U.uE.value.g * 0.6 + U.uE.value.b * 0.1;
-  sun.intensity = ln('si');
-  mOut.uniforms.ex.value = ln('ex');
+  mOut.uniforms.ex.value = ln('ex') * (1 + 0.1 * DN.gold);
   clockM.emissiveIntensity = 0.8 * mix;
   U.uSc.value.copy(sun.color).multiplyScalar(sun.intensity);
   skyLight();
   U.uSc.value.copy(sun.color).multiplyScalar(sun.intensity);
-  skyEnv(mix, WX.cloud, dusk, GROUNDK[F?.b.n] || '#5f6b3f');
+  skyEnv(mix, WX.cloud, Math.max(dusk, DN.gold * 0.45), GROUNDK[F?.b.n] || '#5f6b3f');
   sea.material.uniforms.fc.value.copy(scene.fog.color);
   seaTick();
   if (signMs.length && Math.abs(mix - signMix) > 0.02) {
@@ -216,13 +216,12 @@ function draw(dt) {
   else if (!play && W > 900) cam.setViewOffset(W, H, -W * 0.17, 0, W, H);
   else cam.clearViewOffset();
   cam.updateMatrixWorld();
-  const arc = (((phase() + (window.__ph || 0)) % 1) / 0.95) * 1.6 - 0.8;
   {
     const g = (72 / sun.shadow.mapSize.x) * 8;
     SL.set(Math.round(look.x / g) * g, look.y, Math.round(look.z / g) * g);
   }
   sun.target.position.copy(SL);
-  sun.position.set(SL.x + (mix > 0.5 ? -20 : -34 * Math.sin(arc) - 4), SL.y + (mix > 0.5 ? 44 : 22 + 17 * Math.cos(arc)), SL.z + 26);
+  sun.position.copy(SL).addScaledVector(SD, DNS);
   gather(
     dressing
       ? 16

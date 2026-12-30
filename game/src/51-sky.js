@@ -64,10 +64,16 @@ const SKYF = `
 float cfb(vec2 p){float a=vn(p)*.5+vn(p*2.1+3.7)*.27+vn(p*4.3+9.1)*.15+vn(p*9.1)*.08;return a;}
 vec3 skyC(vec3 d){float y=max(0.,d.y);vec3 zen=mix(vec3(.10,.30,.98),vec3(.006,.013,.04),uN),hor=mix(vec3(.80,.95,1.16),vec3(.028,.05,.09),uN);
  vec3 c=mix(hor,zen,pow(y,.40));float dusk=max(0.,1.-abs(uN-.45)*2.6);c=mix(c,mix(vec3(1.25,.52,.22),vec3(.42,.28,.52),smoothstep(0.,.45,y)),dusk*.75*smoothstep(.75,.0,y));
- float s=max(0.,dot(d,uSd));c+=uSc*(pow(s,900.)*mix(9.,2.2,uN)+pow(s,14.)*.035*(1.-uN*.6));
+ float az=.5+.5*dot(normalize(d.xz+1e-4),normalize(uSd.xz+1e-4)),day=1.-smoothstep(.45,.62,uN);c=mix(c,vec3(1.5,.74,.30),uGo*day*smoothstep(.5,0.,y)*(.18+.62*az*az*az));
+ float s=max(0.,dot(d,uSd));c+=uSc*(pow(s,900.)*9.*day+pow(s,14.)*.035*(1.-uN*.6));
  if(y>.015){vec2 q=d.xz/(d.y+.16);float n=cfb(q*2.6+uT*vec2(.010,.006)),k=smoothstep(mix(.55,.30,uCl),mix(.76,.55,uCl),n)*smoothstep(.015,.2,y);float sh=cfb(q*2.6+uT*vec2(.010,.006)+uSd.xz*.12);
   vec3 lit=mix(mix(vec3(1.5),vec3(.62,.66,.72),uCl),vec3(.05,.07,.11),uN)+vec3(1.,.42,.16)*dusk*.5;c=mix(c,lit*mix(1.05,.62,smoothstep(.45,.8,sh)),k*.92);
-  if(uN>.3){vec2 sg=d.xz/(d.y+.35)*62.,g=floor(sg);float h=hs1(g);sg=fract(sg)-.5-(vec2(fract(h*91.),fract(h*37.))-.5)*.6;c+=vec3(1.3,1.45,1.8)*step(.955,h)*smoothstep(.02+.11*fract(h*13.),0.,length(sg))*(.5+.5*sin(uT*2.+h*900.))*(1.-k)*smoothstep(.3,.9,uN)*.9;}}
+  // the band of the Milky Way, and the moon with its dark seas
+  if(uN>.5){float b=dot(d,vec3(.52,-.38,.76)),f=smoothstep(.55,.95,uN)*(1.-k)*smoothstep(.02,.3,y);vec2 mq=vec2(atan(d.z,d.x)*3.,d.y*5.);float mw=exp(-b*b*26.),mn=vn(mq*2.3)*.6+vn(mq*6.1)*.4;c+=mix(vec3(.05,.07,.13),vec3(.13,.10,.12),mn)*mw*smoothstep(.2,.75,mn)*f*1.5;
+   vec2 s2=d.xz/(d.y+.35)*148.,g2=floor(s2);float h2=hs1(g2+7.);s2=fract(s2)-.5;c+=vec3(.75,.85,1.1)*step(.965-mw*.13,h2)*smoothstep(.24,0.,length(s2))*f*.55;}
+  if(uN>.62&&s>.99){vec3 mx=normalize(cross(uSd,vec3(0.,1.,0.))),my=cross(mx,uSd);vec2 m=vec2(dot(d,mx),dot(d,my))/.047;float r=length(m),e=smoothstep(1.,.93,r);float sea=smoothstep(.42,.66,vn(m*1.5+3.1)*.7+vn(m*4.+9.)*.3);
+   c=mix(c,vec3(2.1,2.15,2.2)*mix(1.,.58,sea)*(1.-.35*r*r),e*(1.-k*.7)*min(1.,uSc.b*.4));}
+  if(uN>.3){vec2 sg=d.xz/(d.y+.35)*62.,g=floor(sg);float h=hs1(g);sg=fract(sg)-.5-(vec2(fract(h*91.),fract(h*37.))-.5)*.6;c+=mix(vec3(1.2,1.4,1.9),vec3(1.8,1.35,.95),step(.985,h))*step(.955,h)*smoothstep(.02+.11*fract(h*13.),0.,length(sg))*(.5+.5*sin(uT*2.+h*900.))*(1.-k)*smoothstep(.3,.9,uN)*.9;}}
  return c;}`;
 const dome = new T.Mesh(
   new T.SphereGeometry(300, 40, 24),
@@ -79,7 +85,7 @@ const dome = new T.Mesh(
       'varying vec3 vD;varying vec3 vW;void main(){vD=position;vW=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:
       HEAD +
-      SKYF.replace(/^/, 'uniform float uCl;uniform vec3 fc;varying vec3 vD;') +
+      SKYF.replace(/^/, 'uniform float uCl,uGo;uniform vec3 fc;varying vec3 vD;') +
       'void main(){vec3 d=normalize(vD);vec3 c=skyC(d);gl_FragColor=vec4(mix(fc,c,smoothstep(-.03,.09,d.y)),1.);}',
   }),
 );

@@ -16,7 +16,7 @@ function shadowSize(n) {
 /* What each step means:
           picture size    shadows              shade in corners   glow   mirrors in water   rooms behind windows   grass        particles
    Low    0.7             1024, every 3rd      no                 no     no                 no                     a third      very few
-   Medium 1               1024, soft           no                 yes    no                 yes                    two thirds   half
+   Medium 1               1024, soft           no                 no     no                 yes                    two thirds   half
    High   up to the screen 2048, by distance   yes                yes    yes                yes                    all
    Ultra  above the screen 4096, by distance   stronger           more   yes                yes                    all */
 const PICS = {
@@ -41,7 +41,7 @@ const PICS = {
     soft: 2.4,
     every: 1,
     ao: false,
-    glow: true,
+    glow: false,
     mir: false,
     q: 1,
     air: 0.7,
@@ -131,7 +131,7 @@ function settingsSheet() {
         auto: 'Auto keeps the game fluid. It lowers the detail when your device is busy.',
         low: 'Simple shadows, calm water and no effects. For old phones and laptops.',
         medium: 'A sharp picture with waves and foam, without the most expensive effects.',
-        high: 'Soft shadows, shade in every corner, and water that mirrors the city.',
+        high: 'Soft shadows, shade in every corner, a soft glow around lights, and water that mirrors the city.',
         ultra: 'The sharpest shadows and the smoothest edges. It needs a strong graphics card.',
       }[SET.q],
     ),
