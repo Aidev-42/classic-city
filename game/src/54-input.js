@@ -194,7 +194,7 @@ function move(e) {
   }
 }
 cv.addEventListener('pointermove', move);
-/* a faint ring shows where the thumb goes, until you have used it a few times */
+/* on a phone a faint ring shows where the thumb goes, until you have used it a few times. A mouse never brings it up */
 let stickN = 0;
 $('stickG').hidden = !touch;
 const up = e => {
@@ -207,11 +207,12 @@ const up = e => {
     if (bt1) setTimeout(() => inspect(bt1));
     if (place1 && !pt.m && pt.far < 10) place1.t = tileAt(e.clientX, e.clientY);
     else if (place1 && !pt.m) place1.t = null;
+    const finger = !pt.m;
     pt = null;
     mv.x = mv.y = 0;
     look1 = null;
     $('stick').hidden = true;
-    if (++stickN < 4) $('stickG').hidden = false;
+    if (touch && finger && ++stickN < 4) $('stickG').hidden = false;
   }
 };
 cv.addEventListener('pointerup', up);

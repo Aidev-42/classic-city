@@ -56,6 +56,7 @@ const body = fs
 const game = `{
 const gl = document.createElement('canvas').getContext('webgl2');
 gl?.getExtension('WEBGL_lose_context')?.loseContext();
+if (!gl || !window.THREE) document.getElementById('ld').hidden = true; // nothing is on its way, so nothing moves
 if (!gl) {
   document.getElementById('play').textContent = 'No 3D in this browser';
   document.querySelector('#start p').textContent = 'This game needs WebGL. Turn on hardware acceleration in the settings of your browser, or open the game in another one.';

@@ -361,6 +361,20 @@ try {
     }),
     'swimming',
   );
+  // with a mouse the ring for the thumb never shows, also after a click into the world
+  assert.equal(
+    await b.evaluate(() => {
+      const c = document.querySelector('#c'),
+        o = { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 300, clientY: 150, bubbles: true };
+      c.setPointerCapture = () => {};
+      c.dispatchEvent(new window.PointerEvent('pointerdown', o));
+      c.dispatchEvent(new window.PointerEvent('pointerup', o));
+      delete c.setPointerCapture;
+      return document.querySelector('#stickG').hidden && document.querySelector('#stick').hidden;
+    }),
+    true,
+    'no stick on a computer',
+  );
   // the first picture is gone, and the way to another block ends
   await until('the curtains are open', () =>
     b.evaluate(() => !document.querySelector('#veil') && !document.querySelector('#jump').className),
