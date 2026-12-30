@@ -31,13 +31,14 @@ function settleIn(k) {
   generate(k);
   guest = home() ? null : ownerOf(k);
   viewKey = guest ? JSON.stringify([guest.b, guest.m]) : '';
-  cur = home() ? G.b : guest ? guest.b.map(([id, i, j, l]) => newB(id, i, j, l)) : [];
+  cur = home() ? G.b : guest ? guest.b.map(([id, i, j, l]) => newB(id, i, j, l)) : k ? [] : projectLots();
   for (const b of cur) addB(b);
   if (brOpen()) bridge();
   refresh();
   mapAll = home() ? has('explorer') : false;
   monument(HERE.k ? 0 : worldLv());
   raceTrack();
+  projectStreet();
   towerMesh();
   relicPlace();
   pagePlace();
@@ -59,7 +60,7 @@ function settleIn(k) {
 }
 const brOpen = () => (home() ? !!G.bridge : true);
 /* side: -1 came from the left, 1 from the right, 0 lands on the square */
-function go(k, side = 0, quiet = false, stay = false) {
+function go(k, side = 0, quiet = false, stay = false, then = null) {
   if (k < 0 || going) return;
   if (IN) closeRoom();
   SIT = null;
@@ -91,6 +92,7 @@ function go(k, side = 0, quiet = false, stay = false) {
         P.p.x = x;
         P.p.z = z;
       }
+      then?.();
       safe.copy(P.p);
       arrived = 1.5;
       trail[0] = -1;

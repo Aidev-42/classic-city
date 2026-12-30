@@ -5,6 +5,7 @@
 //   node game/build.mjs --artifact dist-artifact/ one HTML file for a shared Claude artifact, which brings its own accounts and storage
 import fs from 'node:fs';
 import path from 'node:path';
+import { readProjects } from './projects.mjs';
 const here = import.meta.dirname,
   root = path.join(here, '..'),
   mode = process.argv.includes('--solo')
@@ -47,12 +48,16 @@ const fonts = [
 const face = ([n, w], src) =>
   `@font-face{font-family:"${n}";font-style:normal;font-weight:${w};font-display:swap;src:url(${src}) format("woff2")}`;
 
-const body = fs
-  .readdirSync(path.join(here, 'src'))
-  .filter(f => /^\d\d-.*\.js$/.test(f))
-  .sort()
-  .map(f => read('src', f))
-  .join('\n');
+// the Projects District: whoever is in game/projects.json has a building there
+const projects = `const PROJECTS = ${JSON.stringify(readProjects(here))};\n`;
+const body =
+  projects +
+  fs
+    .readdirSync(path.join(here, 'src'))
+    .filter(f => /^\d\d-.*\.js$/.test(f))
+    .sort()
+    .map(f => read('src', f))
+    .join('\n');
 const game = `{
 const gl = document.createElement('canvas').getContext('webgl2');
 gl?.getExtension('WEBGL_lose_context')?.loseContext();

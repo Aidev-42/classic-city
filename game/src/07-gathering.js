@@ -470,6 +470,7 @@ function generate(i) {
       z = rs() * 270 - 135;
     if (
       Math.hypot(x, z) > 50 &&
+      (i || disD(x, z) > 7) &&
       flatAt(x, z, 3) &&
       Math.abs(x - riverX(z)) > 13 &&
       roadD(x, z) > 5 &&
@@ -500,6 +501,7 @@ function generate(i) {
         h > -0.35 &&
         h < 10 &&
         Math.hypot(x, z) > 15 &&
+        (i || disD(x, z) > 1.5) &&
         roadD(x, z) > (i ? 2.8 : 4.6) &&
         Math.abs(x - riverX(z)) > 8.5 &&
         (Math.abs(Math.abs(x) - GATE) > 7 || Math.abs(z) > 8) &&
@@ -619,6 +621,7 @@ function generate(i) {
         h > 5 ||
         Math.hypot(x, z) < 11.5 ||
         (HERE.k === 0 && Math.abs(x - PITCH.x) < PITCH.a + 1.4 && Math.abs(z - PITCH.z) < PITCH.b + 0.8) || // the pitch is mown
+        (HERE.k === 0 && onPath(x, z)) ||
         roadD(x, z) < 2.9 ||
         D2(x, z, F.QUARRY) < 25 ||
         D2(x, z, F.SCRAP) < 30 ||

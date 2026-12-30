@@ -91,7 +91,7 @@ function canGo(x, z, px, pz) {
   return Math.abs(s) < 1.5 && h < 11;
 }
 const inside = (x, z) => height(x, z) > -0.75 || onBridge(x, z);
-const SOFT = new Set(['road', 'park', 'trees', 'garden', 'lamp', 'flag', 'farm', 'solar', 'play', 'gate']);
+const SOFT = new Set(['road', 'park', 'trees', 'garden', 'lamp', 'flag', 'farm', 'solar', 'play', 'gate', 'lot']);
 function boxHit(x, z, r) {
   const i = Math.round(x / TS),
     j = Math.round(z / TS);

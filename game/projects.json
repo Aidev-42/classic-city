@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Solana Classic",
+    "short": "The chain itself: wallet, explorer and docs",
+    "about": "Solana Classic runs its own ledger with the original Proof of History clock. The site has a wallet, an explorer and the documentation. The code is public.",
+    "color": "#2f8f6b",
+    "website": "https://solanaclassic.io",
+    "x": "https://x.com/YokaiCapital",
+    "github": "https://github.com/solanaclassic-fndn/solana-classic"
+  },
+  {
+    "name": "SOLC Burn Leaderboard",
+    "short": "Who burned SOLC, checked on the chain",
+    "about": "A public list of wallets that burned SOLC. Every burn is read from the chain and has a link to its transaction. The site never asks for a wallet or a signature.",
+    "color": "#c8552d",
+    "logo": "solc-burn-leaderboard.png",
+    "website": "https://solc-burn-leaderboard-production.up.railway.app",
+    "github": "https://github.com/Aidev-42/solc-burn-leaderboard"
+  },
+  {
+    "name": "Classic City",
+    "short": "The city game that you are in right now",
+    "about": "A 3D city game for everybody, in step with the slots of Solana Classic. It is free, it has no token, and the code is open. You can read it, run it or help to build it.",
+    "color": "#3f6fb0",
+    "logo": "classic-city.png",
+    "x": "https://x.com/PlayClassicCity",
+    "github": "https://github.com/Aidev-42/classic-city"
+  }
+]

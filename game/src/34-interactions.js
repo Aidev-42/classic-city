@@ -107,9 +107,22 @@ function findAct() {
     if (!(b.t > 0 && b.lv < 2) && b.id !== 'road') {
       const d = Math.max(Math.abs(b.x - p.x), Math.abs(b.z - p.z));
       if (goIn(b))
-        add(d, 4.9, `Enter the ${TYPE[b.id].n}`, () => enterB(b), G0?.enter === b ? 1 : -0.4, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.6 });
+        add(d, 4.9, `Enter ${b.pj?.name || 'the ' + TYPE[b.id].n}`, () => enterB(b), G0?.enter === b ? 1 : -0.4, {
+          x: b.x,
+          z: b.z,
+          r: 3.7,
+          sq: 1,
+          h: 3.6,
+        });
       else if (OUT[b.id]) add(d, 4.4, OUT[b.id][0], () => OUT[b.id][1](b), -1.6, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.2 });
     }
+  if (!HERE.k)
+    add(Math.hypot(DIS.gate.x - p.x, DIS.gate.z - p.z), 3.4, 'Read the sign', districtSheet, 0.4, {
+      x: DIS.gate.x,
+      z: DIS.gate.z,
+      r: 3,
+      h: 5.4,
+    });
   if (HERE.k === 0 && LC.g) add(lcNear(), 6.6, 'The Long Clock', clockSheet, 0.5, { x: LCP.x, z: LCP.z, r: 4, h: 9 });
   if (HERE.k) add(postNear(), 2.6, 'Start a parcel run', runStart, 1.5, PO.at && { x: PO.at.x, z: PO.at.z, r: 1.1, h: 2 });
   for (const c of old)
@@ -563,6 +576,7 @@ function give1(q) {
   say('Thank you!', `${p} SOLC from their own purse, and a better mood in the street.`, 3.4);
 }
 function talkIn(w) {
+  if (IN.b.pj) return projectSheet(IN.b.pj, null, w);
   const b = IN.b,
     q = w.role < 2 && home() ? G.rq.find(q => q.i === b.i && q.j === b.j) : null,
     L = home()
@@ -637,6 +651,7 @@ let BUB = null;
 
 /* ---- inside: what each place does ---- */
 function useIn(n, b) {
+  if (b.pj) return projectSheet(b.pj);
   const mine = home();
   if (
     !mine &&

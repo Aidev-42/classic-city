@@ -94,6 +94,8 @@ function drawPlace() {
 }
 function inspect(b) {
   if (!b || place1) return;
+  if (b.pj) return projectSheet(b.pj, b);
+  if (b.id === 'lot') return lotSheet();
   $('insU').hidden = $('insR').hidden = false;
   const q = TYPE[b.id],
     mine1 = home();

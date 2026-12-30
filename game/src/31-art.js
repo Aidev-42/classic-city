@@ -114,6 +114,7 @@ function step(dt) {
     opened(G.step);
   }
   askTick(dt);
+  districtTick();
   coffee -= dt;
   if ((actT -= dt) <= 0) {
     actT = 0.12;

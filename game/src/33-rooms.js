@@ -1011,6 +1011,7 @@ function buildRoom(b) {
     g.add(a);
     return { a, x, z, r, role, n: whoIs(b, i), i };
   });
+  R.more?.(g, b, W1, D1);
   scI.add(g);
   IN = { b, g, W1, D1, sol, ppl, use: R.use, cool: !!R.cool, p: V(W1 - 1.2, 0, D1 - 0.9), v: V(), dir: Math.PI * 1.25, ph: 0, art: A1 };
   scI.add(hero);

@@ -1379,7 +1379,7 @@ function make(l) {
       glow(2.9, 2.4, 2.9, 7);
     },
   };
-  if (MORE[l.id]) MORE[l.id]({ b, g, K, S, glow, v, k });
+  if (MORE[l.id]) MORE[l.id]({ b, g, K, S, glow, v, k, l });
   else R[l.id]?.();
   if (b.p.length) g.add(b.mesh(0));
   g.position.set(l.x, l.y || 0, l.z);

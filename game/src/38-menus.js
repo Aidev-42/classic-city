@@ -138,7 +138,19 @@ function mini(c, big, to) {
         if (!sn.has(i * CELLS + j)) x.fillRect(X(i * 10 - HALF) - 0.5, Z(j * 10 - HALF) - 0.5, 10 * s + 1, 10 * s + 1);
   }
   for (const b of cur) {
-    x.fillStyle = b.id === 'road' ? '#ffffff66' : TYPE[b.id].good ? '#7dff9a' : TYPE[b.id].pop ? '#fff' : TYPE[b.id].g === 'net' ? GR : YE;
+    x.fillStyle = b.pj
+      ? b.pj.color
+      : b.id === 'lot'
+        ? '#ffffff55'
+        : b.id === 'road'
+          ? '#ffffff66'
+          : TYPE[b.id].good
+            ? '#7dff9a'
+            : TYPE[b.id].pop
+              ? '#fff'
+              : TYPE[b.id].g === 'net'
+                ? GR
+                : YE;
     const q = (b.id === 'road' ? 6 : 5) * s;
     x.fillRect(X(b.x) - q / 2, Z(b.z) - q / 2, q, q);
   }
@@ -167,6 +179,7 @@ function mini(c, big, to) {
       x.fillText(n, X(p.x), Z(p.z) - 11);
     }
   }
+  if (!HERE.k) mapDistrict(x, X, Z, big, s);
   x.fillStyle = GR;
   for (const s of [-1, 1])
     if (s > 0 || HERE.k) {

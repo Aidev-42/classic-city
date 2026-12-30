@@ -1,0 +1,54 @@
+name: A building for your project
+description: You build something on Solana Classic and want a place in the Projects District
+title: 'Building: '
+body:
+  - type: markdown
+    attributes:
+      value: A building costs nothing. Please ask only for a project that is yours, or that you may speak for.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: 28 letters at most
+    validations:
+      required: true
+  - type: input
+    id: short
+    attributes:
+      label: What it does, in one line
+      description: 60 letters at most
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: More about it
+      description: Two or three simple sentences, 320 letters at most. Nothing about prices or profits.
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Website, X, GitHub. At least one of them.
+    validations:
+      required: true
+  - type: input
+    id: color
+    attributes:
+      label: Color
+      placeholder: '#2f8f6b'
+  - type: textarea
+    id: logo
+    attributes:
+      label: Logo
+      description: Drop a square picture here, 256 by 256 is enough. Without one the house shows the first letters of the name.
+  - type: checkboxes
+    id: sure
+    attributes:
+      label: Before you send it
+      options:
+        - label: I am part of this project, and the logo is ours.
+          required: true
+        - label: The project never asks people for the words of their wallet.
+          required: true

@@ -47,6 +47,20 @@ let rs = seed(1),
 /* the race course on Genesis, from gate to gate. The server knows the same one: server/race.js */
 // prettier-ignore
 const TRACK = [[-10, -34], [-45, -48], [-85, -46], [-120, -34], [-128, -10], [-112, 8], [-84, -2], [-66, -26], [-44, -14], [-38, 9], [-28, 21], [0, 33], [29, 22], [31, -6], [22, -30]];
+/* the Projects District on Genesis: one lot for every project in game/projects.json, and at least six.
+   The lots are places on the same grid as the houses of a city. The first ones are closest to the square */
+// prettier-ignore
+const LOTS = [[-1, 7], [1, 7], [3, 7], [-1, 9], [1, 9], [3, 9], [-3, 7], [-3, 9], [-1, 11], [1, 11], [3, 11], [-3, 11]]
+    .slice(0, Math.max(6, PROJECTS.length)),
+  DIS = {
+    x0: Math.min(...LOTS.map(l => l[0])) * TS - 5,
+    x1: Math.max(...LOTS.map(l => l[0])) * TS + 5,
+    z0: 38,
+    z1: Math.max(...LOTS.map(l => l[1])) * TS + 8,
+    gate: V(0, 0, 43),
+  },
+  // how far it is to the district, 0 inside
+  disD = (x, z) => Math.hypot(Math.max(DIS.x0 - x, 0, x - DIS.x1), Math.max(DIS.z0 - z, 0, z - DIS.z1));
 const GW = HALF * 2 + 3;
 const RSEED = i => (parseInt(sha('yesterday block ' + i).slice(0, 7), 16) % 2147483640) + 1;
 const biomeOf = i => {
@@ -103,6 +117,7 @@ function rawH(x, z) {
   const r = Math.hypot(x, z);
   let h = ((noise(x * 0.045 + F.i * 7, z * 0.045) - 0.45) * 6 + (noise(x * 0.14 + 9, z * 0.14 + F.i) - 0.5) * 1.3) * ss(38, 66, r);
   h = Math.max(h, -0.2);
+  if (!F.i) h *= ss(1, 11, disD(x, z)); // the district stands on level ground
   const m = z * -F.mz * -1;
   h += ss(106, 150, m) * (10 + noise(x * 0.07, z * 0.09) * 15);
   for (const [c, a, b] of [

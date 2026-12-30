@@ -172,6 +172,7 @@ $('moB').onclick = () => {
         ['Chat', () => $('gB').onclick()],
         ['Your look', dress],
         ['Map', bigMap],
+        ['Projects', districtSheet],
         ['Change the view', nextView],
         ['Take a photo', photoOn],
         ['Hide all buttons', () => (shutAll(), bare(true))],

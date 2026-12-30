@@ -298,6 +298,11 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     statsCard,
     sealCard,
     counts,
+    toDistrict,
+    districtSheet,
+    projectSheet,
+    DIS,
+    PROJECTS,
     weekColors,
     runStart,
     runGo,
@@ -486,6 +491,9 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
       return old;
     },
     findAct,
+    get cur() {
+      return cur;
+    },
     get IN() {
       return IN;
     },

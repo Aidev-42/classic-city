@@ -361,6 +361,36 @@ try {
     }),
     'swimming',
   );
+  // the Projects District: a house for every project, a way in and out, and only safe links
+  const dis = await b.evaluate(async () => {
+    const y = __y,
+      rest = ms => new Promise(r => setTimeout(r, ms)),
+      wait = async f => {
+        for (let i = 0; i < 200 && !f(); i++) await rest(100);
+        return !!f();
+      };
+    y.shutAll();
+    y.toDistrict();
+    const there = await wait(() => y.HERE.k === 0 && Math.abs(y.P.p.z - y.DIS.gate.z) < 4),
+      L = y.cur.filter(q => q.pj),
+      out = { there, houses: L.length, all: y.PROJECTS.length, lots: y.cur.length };
+    y.shutAll();
+    y.P.p.set(L[0].x, 0, L[0].z + 4.2);
+    out.door = y.findAct()?.[1];
+    y.enterB(L[0]);
+    out.in = await wait(() => y.IN);
+    y.projectSheet(L[0].pj);
+    out.links = [...document.querySelectorAll('#insB a')].map(q => [q.protocol, q.target, q.rel].join());
+    y.shutAll();
+    y.go(1, 0, true);
+    out.back = !y.IN && y.HERE.k === 1;
+    return out;
+  });
+  assert.ok(dis.there && dis.in && dis.back, JSON.stringify(dis));
+  assert.equal(dis.houses, dis.all);
+  assert.ok(dis.lots >= 6 && /^Enter /.test(dis.door), JSON.stringify(dis));
+  assert.ok(dis.links.length > 0 && dis.links.every(l => l === 'https:,_blank,noopener noreferrer'), JSON.stringify(dis.links));
+  console.log('ok    the Projects District');
   // with a mouse the ring for the thumb never shows, also after a click into the world
   assert.equal(
     await b.evaluate(() => {
