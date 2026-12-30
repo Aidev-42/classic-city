@@ -150,12 +150,13 @@ function photoOff() {
   paused = false;
 }
 /* draws the world into c. A large one gets its own, larger targets for a moment */
-function photoDraw(c, w, h) {
+function photoDraw(c, w, h, own) {
   const s = ren.domElement,
     x = c.getContext('2d'),
     was = [W, H, more, edges];
   x.imageSmoothingQuality = 'high';
-  if (w <= s.width) {
+  mark.visible = arrow.visible = false; // the way to the goal is for the player, not for the picture
+  if (w <= s.width && !own) {
     render();
     x.drawImage(s, 0, 0, w, h);
     return x;
@@ -207,7 +208,15 @@ async function photoTake() {
       x.font = `900 ${9 * u}px "Big Shoulders Display",Impact,sans-serif`;
       x.fillText('CLASSIC CITY', 4 * u, h - 8.4 * u);
       x.font = `600 ${3.3 * u}px Barlow,sans-serif`;
-      x.fillText(o.n ? `${o.n}'s city, block ${o.k}, ${o.p} people` : o.k ? `Block ${o.k}` : 'Genesis', 4.2 * u, h - 4 * u);
+      const seal1 = o.n ? sealLine() : '';
+      x.fillText(o.n ? `${o.n}'s city, block ${o.k}, ${o.p} people` : o.k ? `Block ${o.k}` : 'Genesis', 4.2 * u, h - (seal1 ? 4.6 : 4) * u);
+      if (seal1) {
+        // the proof goes on the picture too, small
+        x.font = `600 ${2.1 * u}px Barlow,sans-serif`;
+        x.fillStyle = '#c6d6cb';
+        x.fillText(seal1, 4.2 * u, h - 1.7 * u);
+        x.font = `600 ${3.3 * u}px Barlow,sans-serif`;
+      }
       x.textAlign = 'right';
       x.fillStyle = '#9dff7a';
       if (window.__server) x.fillText(location.host, w - 4 * u, h - 4 * u);
@@ -219,7 +228,20 @@ async function photoTake() {
     put($('shotN'), `${w} by ${h} pixels, ${(PHOTO.blob.size / 1e6).toFixed(1)} MB`);
     bare(false);
     $('shot').hidden = false;
-    $('shotS').hidden = !navigator.canShare?.({ files: [new window.File([PHOTO.blob], 'classic-city.jpg', { type: 'image/jpeg' })] });
+    $('shotB').replaceChildren(
+      shareRow({
+        c,
+        blob: PHOTO.blob,
+        name: `classic-city-block-${HERE.k}.jpg`,
+        text: o.n
+          ? `${home() ? 'My' : o.n + "'s"} city in Classic City, block ${o.k}`
+          : o.k
+            ? `Block ${o.k} in Classic City`
+            : 'Genesis, the center of Classic City',
+        url: homeUrl(HERE.k),
+      }),
+    );
+    oneMore('photo');
     tone(1200, 0.05, 'square', 0.05);
     tone(700, 0.07, 'square', 0.04, 0.06);
   } finally {
@@ -242,20 +264,6 @@ $('phoT').onclick = photoTake;
 $('phoH').onclick = () => bare(true);
 $('phoX').onclick = photoOff;
 $('shotX').onclick = () => ($('shot').hidden = true);
-$('shotD').onclick = () => {
-  const a = el('a', { href: $('shotI').src, download: `classic-city-block-${HERE.k}.jpg` });
-  document.body.append(a);
-  a.click();
-  a.remove();
-};
-$('shotS').onclick = async () => {
-  try {
-    await navigator.share({
-      files: [new window.File([PHOTO.blob], 'classic-city.jpg', { type: 'image/jpeg' })],
-      text: window.__server ? `My city on block ${G.k}. ${location.origin}/?visit=${G.k}` : 'Classic City',
-    });
-  } catch {}
-};
 
 /* ================= Is Solana Classic up? The server asks it all the time and keeps the record ================= */
 const ST = { up: null, since: 0, pct: null, why: '' };

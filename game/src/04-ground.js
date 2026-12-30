@@ -69,7 +69,7 @@ float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h
   if(vW.y>11.)lay(13.,.1,vec3(1.),smoothstep(12.,15.,vW.y+n1*3.)*step(sl,.4));
   float rr=length(vW.xz),pv=max(rr<12.?0.:smoothstep(.42,.58,cw.a+(n1-.5)*.10),smoothstep(10.2,10.12,rr));if(rr<12.&&rr>10.)pv=max(pv,smoothstep(2.95,2.88,abs(vW.z)));if(pv>0.){if(rr<10.2){lay(14.,.36,vec3(1.75,1.66,1.5),pv);gC*=1.-pv*.35*smoothstep(.1,.02,abs(rr-9.6));}else{lay(10.,.14,vec3(1.35),pv);gC*=1.-.22*pv*smoothstep(1.3,.2,abs(abs(vW.z)-1.2));float ln=smoothstep(.09,.05,abs(vW.z))*step(fract(vW.x*.2),.5)*step(.35,n1+.1);gC=mix(gC,vec3(.62),ln*.8*pv);}}
   float wet=smoothstep(-.35,-.95,vW.y);gC*=1.-.55*wet;gC*=1.-.34*uWt;
-  pud=uWt*smoothstep(.60,.70,vn(vW.xz*.23+4.)*.75+n1*.25+cw.a*.05+cw.r*.03)*smoothstep(.05,.012,sl)*step(vW.y,6.)*(uB==13.?0.:1.);gC*=1.-.5*pud;diffuseColor.rgb=gC*1.12*cloud();`,
+  pud=uWt*smoothstep(.60,.70,vn(vW.xz*.23+4.)*.75+n1*.25+cw.a*.05+cw.r*.03)*smoothstep(.05,.012,sl)*step(vW.y,6.)*(uB==13.?0.:1.);gC*=1.-.5*pud;gC=weekly(gC,.5*smoothstep(.02,.10,gC.g-gC.b)*(1.-wet));diffuseColor.rgb=gC*1.12*cloud();`,
       )
       .replace(
         '#include <normal_fragment_maps>',

@@ -306,6 +306,7 @@ async function lcPut(x, f, out, b) {
     const r = await lcAsk('put', f ? { f } : { x });
     if (r?.m) {
       LC.mine = Date.now();
+      oneMore('mark');
       xp(30);
       entry(`long clock ${num(r.m.i, 0, 1e9)}`);
       save();

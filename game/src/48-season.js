@@ -166,6 +166,7 @@ function seasonTab(B) {
         ...me.week.map((v, i) => el('span', { class: (v ? 'on ' : '') + (i === today ? 'now' : '') }, names[i], el('i', {}, v ? '✓' : ''))),
       ),
     ),
+    fineP(`${weekColors()} colors this week. The leaves and the grass follow the season.`),
     el('h3', {}, 'What gives points'),
     el(
       'ul',

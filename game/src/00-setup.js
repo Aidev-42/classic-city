@@ -6,6 +6,7 @@ const put = (e, s) => {
     if (e.textContent !== s) e.textContent = s;
   },
   T = window.THREE;
+window.__load?.(0.58, 'Laying out the streets');
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   PAST = 0,
   NOW = 1,

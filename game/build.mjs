@@ -81,6 +81,7 @@ const page = (style, scripts) =>
 if (mode === 'single' || mode === 'artifact') {
   const css = fonts.map(f => face(f, 'data:font/woff2;base64,' + b64(f[2]))).join('\n') + '\n' + read('style.css');
   const js = [
+    fs.readFileSync(path.join(here, 'client', 'load.js'), 'utf8'),
     `${mode === 'single' ? 'window.__solo=true;' : ''}window.__tx={a:"${b64(tex('a'))}",n:"${b64(tex('n'))}",l:"${b64(tex('l'))}",h:"${b64(tex('h'))}"}`,
     fs.readFileSync(three, 'utf8'),
     game,
@@ -104,7 +105,8 @@ if (mode === 'single' || mode === 'artifact') {
     path.join(out, 'config.js'),
     `window.__tx={url:true,a:"textures/a.webp",n:"textures/n.webp",l:"textures/l.webp",h:"textures/h.webp"};${mode === 'solo' ? 'window.__solo=true;' : ''}\n`,
   );
-  const list = ['config.js'];
+  fs.copyFileSync(path.join(here, 'client', 'load.js'), path.join(out, 'load.js'));
+  const list = ['load.js', 'config.js'];
   if (mode === 'online')
     for (const f of ['net.js', 'wallet.js']) (list.push(f), fs.copyFileSync(path.join(here, 'client', f), path.join(out, f)));
   else fs.writeFileSync(path.join(out, '.nojekyll'), '');

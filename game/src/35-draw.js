@@ -138,12 +138,14 @@ const scafM = std({ color: 0x8a8f91, metalness: 0.6, roughness: 0.5 }),
 /* the colour that the ground throws back at the houses */
 const GROUNDK = { Snowfield: '#c9d2dd', Desert: '#b08a5a', Ashland: '#4c4744', Autumn: '#7d6a3a', Blossom: '#7a7a55' };
 const greet = { i: -1, t: 0 };
-const SD = V(0, 1, 0);
+const SD = V(0, 1, 0),
+  WARMW = new Set(['house', 'rows', 'tower', 'shop', 'cafe', 'school', 'clinic', 'gallery', 'hall', 'museum', 'surf', 'store', 'docs']);
 function draw(dt) {
   mix += (night - mix) * Math.min(1, dt * 2.5);
   U.uN.value = mix;
   U.uT.value = t;
   weather(dt);
+  seasonColors(dt);
   const a = LOOK[0],
     b = LOOK[1],
     lc = (h, k) => h.set(a[k]).lerp(col.set(b[k]), mix),
@@ -223,6 +225,7 @@ function draw(dt) {
   }
   sun.target.position.copy(SL);
   sun.position.copy(SL).addScaledVector(SD, DNS);
+  drawHalos();
   gather(
     dressing
       ? 16
@@ -240,7 +243,18 @@ function draw(dt) {
     if (mix > 0.02) {
       for (const l of LT0) add(l[0], l[1], l[2], l);
       for (const b of cur)
-        if (b.g?.[0] && !(b.t > 0) && !(b.off > 0)) for (const l of b.g[0].userData.L || []) add(b.x + l[0], b.y + l[1], b.z + l[2], l);
+        if (b.g?.[0] && !(b.t > 0) && !(b.off > 0)) {
+          for (const l of b.g[0].userData.L || []) add(b.x + l[0], b.y + l[1], b.z + l[2], l);
+          // the windows throw their light on the street in front of them, less of it when people go to bed
+          if (WARMW.has(b.id)) {
+            const k = 0.62 * (1 - 0.55 * DN.late);
+            add(b.x, b.y + 1.4, b.z + 4.4, [0, 0, 0, 5.4, '#ff9a42', k]);
+            if (TYPE[b.id].pop) {
+              add(b.x + 4.4, b.y + 1.4, b.z, [0, 0, 0, 4.4, '#ff9a42', k * 0.7]);
+              add(b.x - 4.4, b.y + 1.4, b.z, [0, 0, 0, 4.4, '#ff9a42', k * 0.7]);
+            }
+          }
+        }
       LTS.sort((p, q) => p[0] - q[0]);
     }
     const ox = Math.round((look.x - 80) / 8) * 8,

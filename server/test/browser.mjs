@@ -361,6 +361,10 @@ try {
     }),
     'swimming',
   );
+  // the first picture is gone, and the way to another block ends
+  await until('the curtains are open', () =>
+    b.evaluate(() => !document.querySelector('#veil') && !document.querySelector('#jump').className),
+  );
   // a photo with the name of the city on it
   await b.evaluate(() => (__y.photoOn(), __y.photoTake()));
   await until('a photo can be taken', () => b.evaluate(() => __y.PHOTO.blob?.size > 2000 && !document.querySelector('#shot').hidden));
@@ -390,6 +394,25 @@ try {
   assert.equal(await b.evaluate(() => __y.paused), false, 'the game goes on');
   await b.keyboard.press('Escape');
   assert.equal(await b.evaluate(() => document.querySelector('#sealC').hidden), true);
+  // the card of a seal and the card with the own numbers: 1200 by 675, with the buttons to share them. The camera stays where it was
+  const cards = await b.evaluate(async () => {
+    const y = __y,
+      n0 = y.counts().tree || 0,
+      out = [];
+    for (const f of [() => y.sealCard(123456, '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin'), y.statsCard]) {
+      await f();
+      const c = document.querySelector('#insB canvas');
+      out.push(c.width, c.height, [...document.querySelectorAll('#insB .shR button')].map(q => q.textContent).join());
+    }
+    y.statsSheet();
+    out.push(document.querySelector('#insB').textContent);
+    y.shutAll();
+    return { out, n0, asp: Math.abs(y.cam.aspect - window.innerWidth / window.innerHeight) };
+  });
+  assert.deepEqual(cards.out.slice(0, 2), [1200, 675]);
+  assert.match(cards.out[2], /Post on X,Copy the picture,Save/);
+  assert.match(cards.out[6], /Time played.*Trees chopped.*Races finished.*Cities sealed.*Long Clock/s);
+  assert.ok(cards.asp < 0.01, 'the screen keeps its shape');
   // two players on one block have the same sky. It is worked out from the slot, nobody sends it
   const sky = p =>
     p.evaluate(() => {

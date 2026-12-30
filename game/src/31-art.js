@@ -249,6 +249,7 @@ function step(dt) {
         if (n.hp[0] <= 0) {
           n.back = 70;
           broken(n);
+          if (n.kind === 'tree') oneMore('tree');
           playSound(n.kind === 'tree' ? 'fall' : 'crumble', n);
           shake = Math.max(shake, 0.12);
         }

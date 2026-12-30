@@ -35,3 +35,10 @@ function dayLamp(l) {
   else l.color.copy(noonA).lerp(goldA, DN.gold);
   l.intensity = (DN.moon ? LOOK[1].si : LOOK[0].si * (1 + 0.55 * DN.gold)) * DN.k;
 }
+/* how much of the light hangs in the air: a lot in the first and the last hour and in mist, a little in the middle of the day,
+   and a breath of it under the moon. Heavy clouds leave nothing over */
+function rayPower() {
+  const sun1 = Math.max(0, 1 - Math.max(0, WX.cloud - 0.25) * (WX.fog > 0.5 && WX.rain < 0.1 ? 0.45 : 1.25)),
+    air1 = DN.moon ? 0.1 + 0.16 * Math.min(1, WX.fog) : 0.16 + 0.7 * DN.gold + 0.55 * Math.min(1, WX.fog);
+  return air1 * sun1 * DN.k * (DN.moon ? 1.1 : 1.5);
+}

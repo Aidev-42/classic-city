@@ -47,6 +47,7 @@ function jobs() {
 }
 function tick(k, n) {
   weekTick(k, n);
+  oneMore(k, n);
   const d = jobs();
   d.c[k] = (d.c[k] || 0) + n;
   const j = JOBS.find(j => j[0] === k);

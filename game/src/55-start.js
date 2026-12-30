@@ -76,6 +76,7 @@ function restore(s) {
     .map(q => ({ ...q, s: Math.min(+q.s || 0, wSlot()) }));
   G.fix |= 0;
   if (!G.tt || typeof G.tt !== 'object') G.tt = {};
+  counts();
   wear();
   const k = Number.isInteger(s.at) && s.at >= 0 ? s.at : G.k;
   HERE.k = G.k;
@@ -99,6 +100,7 @@ function boot(d) {
     try {
       s = JSON.parse(localStorage.getItem('yesterday-mp-v1'));
     } catch {}
+  window.__load?.(0.93, 'Opening the gates');
   size();
   setPicture();
   if (s && s.v >= 5 && s.v <= 7 && Array.isArray(s.b)) restore(s);
@@ -195,7 +197,8 @@ function tickFrame(n) {
   music();
   nature(dt);
   worldSound(dt);
-  frN++;
+  // a few pictures have to be there before the curtain opens
+  if (++frN === 4) window.__loaded?.();
   ren.shadowMap.autoUpdate = false;
   ren.shadowMap.needsUpdate = sun.castShadow && frN % shEvery === 0;
   draw(dt);
@@ -291,6 +294,11 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     clockSheet,
     orderGame,
     lcCard,
+    statsSheet,
+    statsCard,
+    sealCard,
+    counts,
+    weekColors,
     runStart,
     runGo,
     dig,

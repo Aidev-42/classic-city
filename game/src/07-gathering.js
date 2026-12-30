@@ -327,6 +327,53 @@ function poiMesh(p) {
   }
   return b;
 }
+/* street lamps along the roads that lead out of the city, so that nobody walks home in the dark.
+   Where somebody builds a house, the lamp makes room */
+let ROADL = [],
+  lampG = null;
+function roadLamps(addI) {
+  ROADL = [];
+  if (!lampG) {
+    const b = new Batch();
+    kit(b, 1).lampPost(0, 0, 3.3);
+    lampG = b.mesh(0).geometry;
+  }
+  let side = 1;
+  for (const [a, c, d, e] of ROADS.slice(0, 7)) {
+    const l = Math.hypot(d - a, e - c),
+      ux = (d - a) / l,
+      uz = (e - c) / l;
+    for (let s = 9; s < l - 6; s += touch ? 34 : 25) {
+      side = -side;
+      const x = a + ux * s - uz * side * 3.7,
+        z = c + uz * s + ux * side * 3.7,
+        y = height(x, z);
+      if (y < -0.2 || y > 8 || Math.hypot(x, z) < 13 || Math.abs(x - riverX(z)) < 9.5 || Math.abs(x) > GATE - 9) continue;
+      if (
+        roadD(x, z) < 2.4 ||
+        [...POI, ...old].some(p => Math.hypot(p.x - x, p.z - z) < 6.5) ||
+        ROADL.some(q => Math.hypot(q.x - x, q.z - z) < 12)
+      )
+        continue;
+      const q = { kind: 'lamp', x, y: y - 0.05, z, s: 1, ry: 0, hp: [1, 1], t: [0, 0], l: [x, y + 3.2, z, 8.5, '#ffb35e', 1.25] };
+      ROADL.push(q);
+      LT0.push(q.l);
+      for (const n of nodes) if (!n.dead && Math.hypot(n.x - x, n.z - z) < 2.2) ((n.dead = true), plot(n));
+    }
+  }
+  if (!ROADL.length) return;
+  INS.lamp = nearSet([addI(lampG, solidM, ROADL)]);
+  ROADL.forEach(plot);
+}
+/* the lamp that stands where a building comes */
+function lampAway(x, z) {
+  for (const q of ROADL)
+    if (!q.dead && Math.abs(q.x - x) < 4.4 && Math.abs(q.z - z) < 4.4) {
+      q.dead = true;
+      q.l[5] = 0;
+      plot(q);
+    }
+}
 function unload() {
   if (land[0]) {
     W0.remove(land[0]);
@@ -646,6 +693,7 @@ function generate(i) {
       nearSet([m]);
     }
   }
+  roadLamps(addI);
   // landmarks, links to the next blocks, the square
   MILL.on = false;
   for (const p of POI) {

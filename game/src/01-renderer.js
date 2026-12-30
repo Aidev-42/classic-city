@@ -100,15 +100,59 @@ const mAB = sm(
   'uniform sampler2D a,d;uniform vec2 px,nf;float lz(vec2 q){float z=texture2D(d,q).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}void main(){vec2 s=vec2(0.);float w=0.,z=lz(u);for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 q=u+(vec2(float(i),float(j))-1.5)*px;float k=1./(.02*z+abs(lz(q)-z)*3.);s+=texture2D(a,q).rg*k;w+=k;}gl_FragColor=vec4(s/w,1.,1.);}',
   { a: { value: null }, d: { value: null }, nf: { value: new T.Vector2(4, 330) }, px: { value: new T.Vector2() } },
 );
+/* light that you can see in the air. For every point of a small picture the look is followed through the lowest metres of
+   air, and at each step the picture of the shadows says whether the sun gets there. So the rays come down between the
+   houses and through the trees, from wherever you look. High and Ultra, and only when the air has something to show */
+const mRay = sm(
+  `uniform sampler2D d,sm;uniform vec2 nf,th;uniform mat4 cw,ms;uniform vec3 cp,sd,tc;uniform float n,hz,gg,top;
+float sh(vec3 p){vec4 c=ms*vec4(p,1.);vec2 e=abs(c.xy-.5);float o=max(e.x,e.y);if(o>.495||c.z>1.)return .72;float z=dot(texture2D(sm,c.xy),(255./256.)/vec4(16777216.,65536.,256.,1.));return mix(step(c.z-.0016,z),.72,smoothstep(.40,.495,o));}
+void main(){float z=texture2D(d,u).x;z=nf.x*nf.y/(nf.y-z*(nf.y-nf.x));vec3 r=(cw*vec4((u*2.-1.)*th,-1.,0.)).xyz;float l=length(r),t1=min(z*l,150.),t0=nf.x*l;r/=l;
+ // only the air below the roofs, where there is something that throws a shadow
+ if(r.y<0.)t0=max(t0,(top-cp.y)/r.y);else if(cp.y<top)t1=min(t1,(top-cp.y)/max(r.y,.02));if(t1<=t0){gl_FragColor=vec4(0.,1.,0.,1.);return;}
+ float g=dot(r,sd),ph=(1.-gg*gg)/pow(max(.02,1.+gg*gg-2.*gg*g),1.5)*.42+.07,j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),st=(t1-t0)/n,o=0.,all=0.;
+ for(int i=0;i<18;i++){float f=float(i);if(f>=n)break;vec3 p=cp+r*(t0+st*(f+j));float k=exp(-max(0.,p.y)*hz);o+=sh(p)*k;all+=k;}
+ // an even haze would only make the picture grey. What counts is the difference: where the light gets through, and where it does not
+ float w=max(0.,o-all*.56)*st*2.3;gl_FragColor=vec4((1.-exp(-w*.05))*ph,1.,0.,1.);}`,
+  {
+    d: { value: null },
+    sm: { value: null },
+    nf: { value: new T.Vector2(4, 330) },
+    th: { value: new T.Vector2() },
+    cw: { value: null },
+    ms: { value: null },
+    cp: { value: null },
+    sd: { value: V(0, 1, 0) },
+    tc: { value: V() },
+    n: { value: 10 },
+    hz: { value: 0.11 },
+    gg: { value: 0.62 },
+    top: { value: 15 },
+  },
+);
+/* the last touch on High and Ultra: FXAA. Four samples for each pixel smooth the edges of things, but not the glitter on
+   metal, the thin twigs or a dark roof before a bright sky. This looks for steps in the finished picture and evens them out */
+const mFx = sm(
+  `uniform sampler2D a;uniform vec2 px;float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){vec3 M=texture2D(a,u).rgb;float m=L(M),n=L(texture2D(a,u+vec2(0.,px.y)).rgb),s=L(texture2D(a,u-vec2(0.,px.y)).rgb),e=L(texture2D(a,u+vec2(px.x,0.)).rgb),w=L(texture2D(a,u-vec2(px.x,0.)).rgb);
+ float hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w))),r=hi-lo;if(r<max(.035,hi*.11)){gl_FragColor=vec4(M,1.);return;}
+ float ne=L(texture2D(a,u+px).rgb),sw=L(texture2D(a,u-px).rgb),nw=L(texture2D(a,u+vec2(-px.x,px.y)).rgb),se=L(texture2D(a,u+vec2(px.x,-px.y)).rgb);
+ float eh=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),ev=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);bool h=eh>=ev;
+ float l1=h?s:w,l2=h?n:e,g1=abs(l1-m),g2=abs(l2-m),st=h?px.y:px.x,av;if(g1>=g2){st=-st;av=.5*(l1+m);}else av=.5*(l2+m);float gs=max(g1,g2)*.25;
+ vec2 q=u,o=h?vec2(px.x,0.):vec2(0.,px.y);if(h)q.y+=st*.5;else q.x+=st*.5;vec2 p1=q-o,p2=q+o;float d1=L(texture2D(a,p1).rgb)-av,d2=L(texture2D(a,p2).rgb)-av;bool f1=abs(d1)>=gs,f2=abs(d2)>=gs;
+ for(int i=0;i<8;i++){if(f1&&f2)break;float k=i<3?1.:i<6?2.:4.;if(!f1){p1-=o*k;d1=L(texture2D(a,p1).rgb)-av;f1=abs(d1)>=gs;}if(!f2){p2+=o*k;d2=L(texture2D(a,p2).rgb)-av;f2=abs(d2)>=gs;}}
+ float a1=h?u.x-p1.x:u.y-p1.y,a2=h?p2.x-u.x:p2.y-u.y,dm=min(a1,a2),of=((a1<a2?d1:d2)<0.)!=(m-av<0.)?.5-dm/(a1+a2):0.;
+ float sb=clamp(abs((2.*(n+s+e+w)+ne+nw+se+sw)/12.-m)/r,0.,1.);sb=sb*sb*(3.-2.*sb);of=max(of,sb*sb*.55);if(h)q=vec2(u.x,u.y+of*st);else q=vec2(u.x+of*st,u.y);gl_FragColor=vec4(texture2D(a,q).rgb,1.);}`,
+  { a: { value: null }, px: { value: new T.Vector2() } },
+);
 const mOut = sm(
-  `uniform sampler2D a,b,ao,dz;uniform vec2 nf;uniform float ex,k,fl,sh,nt,ak,gr,pl;uniform vec2 px;uniform vec4 fA;uniform vec3 fT;
+  `uniform sampler2D a,b,ao,dz,ry;uniform vec3 rk;uniform vec2 nf;uniform float ex,k,fl,sh,nt,ak,gr,pl;uniform vec2 px;uniform vec4 fA;uniform vec3 fT;
 // the shade has half the size of the picture. Along an edge only those points count that lie at the same distance
 float zl(vec2 q){float z=texture2D(dz,q).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}
 vec2 aoAt(vec2 q){if(ak<.01)return vec2(1.);vec2 c=texture2D(ao,q).rg;float z=zl(q),e=fwidth(z);if(e<.05*z*.06+.12)return c;vec2 s=vec2(0.);float w=0.;
  for(int i=0;i<4;i++){vec2 k=q+(vec2(float(i&1),float(i>>1))*2.-1.)*px*1.4;float g=1./(.03+abs(zl(k)-z));s+=texture2D(ao,k).rg*g;w+=g;}return s/w;}
 vec3 tm(vec2 q){vec3 s=texture2D(a,q).rgb;vec2 o=mix(vec2(1.),aoAt(q),ak*(1.-smoothstep(1.6,3.4,max(s.r,max(s.g,s.b)))));
  // shade is not grey: what is hidden from the sky keeps a little of its own colour
- vec3 c=s*mix(pow(vec3(o.x),vec3(1.05,1.,.94)),vec3(1.),0.)*mix(.55,1.,o.y)+texture2D(b,u).rgb*k;c*=ex*pl;
+ vec3 c=s*mix(pow(vec3(o.x),vec3(1.05,1.,.94)),vec3(1.),0.)*mix(.55,1.,o.y)+texture2D(b,u).rgb*k;if(rk.r+rk.b>.001)c+=rk*texture2D(ry,q).r;c*=ex*pl;
  // ACES film curve (the fit by Stephen Hill), from linear sRGB to linear sRGB
  c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);c=clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);
  // colour grading: cool shade, warm light, a little contrast
@@ -125,6 +169,8 @@ void main(){vec3 c=tm(u);if(sh>0.){vec3 n=tm(u+vec2(px.x,0.))+tm(u-vec2(px.x,0.)
     b: { value: null },
     ao: { value: null },
     dz: { value: null },
+    ry: { value: null },
+    rk: { value: V() },
     nf: { value: new T.Vector2(4, 330) },
     ak: { value: 0.9 },
     ex: { value: 1 },
@@ -143,6 +189,11 @@ let rt,
   gl = [], // the glow, from large to small
   a1,
   a2,
+  r1, // light in the air
+  r2,
+  fxT, // the finished picture, before its edges are smoothed
+  rays = false,
+  fxaa = false,
   mrT,
   mirror = !touch, // water and puddles show what stands behind them
   bloom = true,
@@ -157,10 +208,11 @@ let ql = Math.min(QL.length - 1, touch ? 2 : QL.length > 2 ? 1 : 0),
   more = 1, // draws larger than the screen, for the smoothest edges
   edges = touch ? 2 : 4, // samples for each pixel along an edge
   grassF = touch ? 0.6 : 1; // how much of the grass is drawn
+const aoPx = new T.Vector2();
 const tgt = (w, h, o = {}) =>
   new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, depthBuffer: false, ...o });
 function targets() {
-  [rt, ...gl, a1, a2, mrT].forEach(x => {
+  [rt, ...gl, a1, a2, r1, r2, fxT, mrT].forEach(x => {
     x?.depthTexture?.dispose();
     x?.dispose();
   });
@@ -172,9 +224,13 @@ function targets() {
   a1 = tgt(w / 2, h / 2, { type: T.UnsignedByteType });
   a2 = tgt(w / 2, h / 2, { type: T.UnsignedByteType });
   mrT = tgt(w / 2, h / 2);
-  mAO.uniforms.d.value = mAB.uniforms.d.value = mCopy.uniforms.d.value = mOut.uniforms.dz.value = dt;
+  r1 = rays ? tgt(w / 3, h / 3) : null;
+  r2 = rays ? tgt(w / 3, h / 3) : null;
+  fxT = fxaa ? tgt(ren.domElement.width, ren.domElement.height, { type: T.UnsignedByteType }) : null;
+  if (fxaa) mFx.uniforms.px.value.set(1 / fxT.width, 1 / fxT.height);
+  aoPx.set(2 / w, 2 / h);
+  mAO.uniforms.d.value = mAB.uniforms.d.value = mCopy.uniforms.d.value = mOut.uniforms.dz.value = mRay.uniforms.d.value = dt;
   mAO.uniforms.px.value.set(2 / w, 2 / h);
-  mAB.uniforms.px.value.set(2 / w, 2 / h);
   mOut.uniforms.px.value.set(1 / w, 1 / h);
   mOut.uniforms.sh.value = QL[ql] < FULL - 0.05 ? 0.4 : 0.22;
 }
@@ -205,8 +261,27 @@ function render() {
     mAO.uniforms.cs.value = IN || !sun.castShadow ? 0 : 0.42 * (1 - mix * 0.6) * (1 - WX.cloud * 0.6) * DN.k;
     pass(mAO, a1);
     mAB.uniforms.a.value = a1.texture;
+    mAB.uniforms.px.value.copy(aoPx);
     pass(mAB, a2);
   }
+  const ray = r1 && !IN && sun.shadow.map ? rayPower() : 0;
+  if (ray > 0.004) {
+    const q = mRay.uniforms,
+      k = Math.tan((cam.fov * Math.PI) / 360);
+    q.sm.value = sun.shadow.map.texture;
+    q.th.value.set(k * cam.aspect, k);
+    q.cw.value = cam.matrixWorld;
+    q.ms.value = sun.shadow.matrix;
+    q.cp.value = cam.position;
+    q.sd.value.copy(U.uSd.value);
+    q.n.value = more > 1 ? 16 : 10;
+    pass(mRay, r1);
+    mAB.uniforms.a.value = r1.texture;
+    mAB.uniforms.px.value.set(1 / r1.width, 1 / r1.height);
+    pass(mAB, r2);
+    o.ry.value = r2.texture;
+    o.rk.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(ray);
+  } else o.rk.value.set(0, 0, 0);
   if (bloom) {
     const go = (m, from, to) => {
       m.uniforms.a.value = from.texture;
@@ -233,5 +308,9 @@ function render() {
   o.k.value = bloom ? LOOK[0].bl + (LOOK[1].bl - LOOK[0].bl) * mix : 0;
   if (bloom) o.k.value += 0.1 * DN.gold;
   o.nt.value = mix;
-  pass(mOut, null);
+  if (fxT) {
+    pass(mOut, fxT);
+    mFx.uniforms.a.value = fxT.texture;
+    pass(mFx, null);
+  } else pass(mOut, null);
 }

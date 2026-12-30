@@ -42,7 +42,13 @@ function sealParty(slot, print, sig, len) {
         ['Slot', n1(slot)],
         ['Fingerprint', short(print)],
       ]),
-      el('div', { class: 'two' }, btn('Keep playing', sealBye, false, 'go'), copy),
+      el(
+        'div',
+        { class: 'two' },
+        btn('Share it', () => (sealBye(), sealCard(slot, print)), false, 'go'),
+        btn('Keep playing', sealBye),
+      ),
+      el('div', { class: 'two' }, copy),
       CH.own || !sig ? '' : txLink(sig),
     ),
   );
@@ -80,6 +86,7 @@ setInterval(() => {
 }, 1000);
 function sealDone(slot, w) {
   xp(50);
+  oneMore('seal');
   entry(`sealed on chain in slot ${slot}`);
   sealParty(slot, w.print, w.sig, w.len);
 }

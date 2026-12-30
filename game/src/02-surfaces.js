@@ -54,6 +54,8 @@ async function loadTex() {
   const S = window.__tx;
   if (!S) return;
   // files next to the page, or everything inside the page (single-file build)
+  let got = 0;
+  const one = v => load(v).then(r => (window.__load?.(0.62 + ++got * 0.07, 'Painting the walls'), r));
   const load = async v => {
     if (!S.url) return stack(v);
     const r = await fetch(v);
@@ -82,7 +84,7 @@ async function loadTex() {
       t.dispose();
       t.needsUpdate = true;
     };
-  const [a, n, l, h] = await Promise.all([S.a, S.n, S.l, S.h].map(load));
+  const [a, n, l, h] = await Promise.all([S.a, S.n, S.l, S.h].map(one));
   hdrT.image = h;
   hdrT.needsUpdate = true;
   SKYE.key = ''; // from now on the light comes from a photographed sky
@@ -211,6 +213,7 @@ const U = {
   uWt: { value: 0 },
   uWi: { value: 1 },
   uWd: { value: V(-2, 1, 2.3) }, // where the wind goes, and how strong it is
+  uSe: { value: new T.Vector4(1, 1, 1, 0) }, // the colours of the week: 51-seasons.js
   uSn: { value: 0 }, // fresh snow on the roofs
   uRa: { value: 0 }, // rain that falls right now
   uFg: { value: 0 }, // how thick the air is
@@ -223,12 +226,14 @@ const HIGHF = `uniform vec4 uHi[2];uniform vec3 uHc[2];
 vec3 shine(vec3 n,vec3 v,float k){vec3 o=vec3(0.);for(int i=0;i<2;i++){vec4 h=uHi[i];if(h.w>0.){vec2 q=abs(vW.xz-h.xy);o+=uHc[i]*h.w*smoothstep(h.z*1.04,h.z,max(q.x,q.y))*(k+pow(1.-abs(dot(n,v)),2.5)*.8);}}return o;}
 `;
 const ENVF = T.ShaderChunk.envmap_physical_pars_fragment.replace(/\* envMapIntensity/g, '* envMapIntensity * uE');
-const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB,uWt,uQ,uLa,uSn,uFl2;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
+const HEAD = `uniform vec3 uP,uD,uE,uSd,uSc;uniform float uN,uT,uB,uWt,uQ,uLa,uSn,uFl2;uniform vec4 uSe;uniform sampler2D uLm,uNs;uniform vec3 uLo;varying vec3 vW;
 float hs1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){return texture2D(uNs,p*.015625).r;}
 float vnp(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs1(i),hs1(i+vec2(1.,0.)),f.x),mix(hs1(i+vec2(0.,1.)),hs1(i+vec2(1.,1.)),f.x),f.y);}
 vec3 lamps(vec3 n){vec2 q=(vW.xz-uLo.xy)*uLo.z;if(uN<.01||q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec3(0.);vec3 c=texture2D(uLm,q).rgb;if(c.r+c.g+c.b<.01)return vec3(0.);float e=1.1*uLo.z;const vec3 L=vec3(.4,.4,.2);vec2 g=vec2(dot(texture2D(uLm,q+vec2(e,0.)).rgb-texture2D(uLm,q-vec2(e,0.)).rgb,L),dot(texture2D(uLm,q+vec2(0.,e)).rgb-texture2D(uLm,q-vec2(0.,e)).rgb,L))*9.;float y=vW.y-max(0.,uP.y*.0);vec3 d=normalize(vec3(g.x,.55,g.y));
  float up=smoothstep(.3,.7,n.y)*smoothstep(3.,4.2,y);return c*c*4.9*smoothstep(.2,.5,uN)*(.16+.84*max(0.,dot(n,d)))*exp(-max(0.,y-2.6)*.42)*(1.-up);}
+// leaves and grass in the colours of the week, some more and some less
+vec3 weekly(vec3 c,float k){if(uSe.w<.01)return c;float l=dot(c,vec3(.3,.6,.1));return mix(c,l*uSe.rgb,uSe.w*k*(.3+.7*smoothstep(.3,.68,vn(vW.xz*.12+7.))));}
 float cloud(){float c=vn(vW.xz*.017+uT*vec2(.021,.013))*.65+vn(vW.xz*.05+uT*vec2(.03,-.01))*.35;return 1.-.30*smoothstep(.46,.66,c)*(1.-uN);}`;
 /* Rooms behind the windows. There is nothing behind the glass: for every pixel the shader works out where your look would
    hit a wall, the floor or the ceiling of a small room, and paints that. Every room has its own colours, curtains and lamp.
@@ -240,7 +245,7 @@ vec3 roomAt(vec3 wp,vec3 N,out float lamp){vec3 V=wp-cameraPosition;float ds=len
  vec3 S=vec3(2.3,2.55,2.6),r=vec3(dot(V,X),V.y,-dot(V,N)),q=vec3(dot(wp,X)+.4,wp.y-.25,0.);vec2 id=floor(q.xy/S.xy);vec3 p=vec3(q.xy-id*S.xy,0.);
  float h=hs1(id+floor(dot(wp,N)*.25+.5)*7.),h2=fract(h*57.3),h3=fract(h*131.7),h4=fract(h*419.2),near=smoothstep(66.,40.,ds);
  // people come home one after the other, and later one light after the other goes out. Some watch television
- lamp=step(.3,h)*smoothstep(-.03,.03,uN-.26-.5*h3)*step(uLa*.5,fract(h*211.3));float tv=step(.88,fract(h*293.1));vec3 glow=mix(mix(vec3(1.25,.80,.40),vec3(1.2,.95,.66),h2),vec3(.35,.62,1.15)*(.55+.6*hs1(vec2(floor(uT*3.+h*9.),h))),tv);
+ lamp=step(.3,h)*smoothstep(-.03,.03,uN-.26-.5*h3)*step(uLa*.5,fract(h*211.3));float tv=step(.88,fract(h*293.1));vec3 glow=mix(mix(vec3(1.34,.74,.30),vec3(1.28,.88,.50),h2),vec3(.35,.62,1.15)*(.55+.6*hs1(vec2(floor(uT*3.+h*9.),h))),tv);
  vec3 amb=mix(vec3(.30,.33,.36)*uE,vec3(.02,.025,.04),uN)*(1.+uFl2);
  vec3 k;if(ds>105.)k=vec3(.42,.38,.32)*(amb*.7+glow*lamp*1.7);else{
  r.z=max(r.z,.02);vec3 t=(mix(vec3(0.),S,step(0.,r))-p)/(r+vec3(equal(r,vec3(0.)))*1e-4);float m=min(t.x,min(t.y,t.z));vec3 e=p+r*m;
@@ -330,9 +335,7 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
           '\n#endif\n' +
           (bod ? '#ifdef USE_SKINNING\nvM=normalMatrix*mat3(skinMatrix);\n#endif\n' : '') +
           (bod > 1 ? 'vG=0.;if(glow>.5)vColor.rgb*=ofK(glow<1.5?pk.x:glow<2.5?pk.y:glow<3.5?pk.z:pk.w);\n' : '') +
-          (wind
-            ? 'transformed+=bendIn(position,instanceMatrix,1.);'
-            : ''),
+          (wind ? 'transformed+=bendIn(position,instanceMatrix,1.);' : ''),
       )
       .replace('#include <project_vertex>', WPOS);
     s.fragmentShader = s.fragmentShader
@@ -367,7 +370,7 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
       )
       .replace(
         '#include <emissivemap_fragment>',
-        `if(rmA>.5){float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);totalEmissiveRadiance+=rmC*(1.-.85*fr);}else if(si==16)totalEmissiveRadiance+=vec3(1.,.62,.3)*vG*smoothstep(.25,.7,uN)*mix(.12,1.15,step(.36,hs1(floor(vec2(vW.x+vW.z,vW.y)*.42))));else totalEmissiveRadiance+=vColor.rgb*vG*(si==17?mix(.35,1.,uN):uN);` +
+        `if(rmA>.5){float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);totalEmissiveRadiance+=rmC*(1.-.85*fr);}else if(si==16)totalEmissiveRadiance+=vec3(1.06,.58,.24)*vG*smoothstep(.25,.7,uN)*mix(.12,1.15,step(.36,hs1(floor(vec2(vW.x+vW.z,vW.y)*.42))));else totalEmissiveRadiance+=vColor.rgb*vG*(si==17?mix(.35,1.,uN):uN);` +
           LAMPS +
           (occ && !bod ? 'totalEmissiveRadiance+=shine(normal,normalize(vViewPosition),.018)*.7;' : '') +
           // a thin bright edge from the sky, so that people stand out from what is behind them
@@ -432,7 +435,7 @@ function leafMat() {
       .replace(
         '#include <color_fragment>',
         // a twig seen from the side would be a long smear: it fades out, except on firs, where the branches lie flat
-        'if(vMapUv.x>.5||vMapUv.y<.5)diffuseColor.a*=smoothstep(.10,.36,abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),normalize(cameraPosition-vW))));float dy=smoothstep(1.12,1.4,vColor.r/max(vColor.g,.01));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),dy);\n#include <color_fragment>\nif(uB==13.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),smoothstep(.45,.95,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*2.+vW.y)-.5)*.7+uSn*.3)*.8);\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.82)*1.22*cloud()*(1.-.2*uWt);',
+        'if(vMapUv.x>.5||vMapUv.y<.5)diffuseColor.a*=smoothstep(.10,.36,abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),normalize(cameraPosition-vW))));float dy=smoothstep(1.12,1.4,vColor.r/max(vColor.g,.01));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),dy);\n#include <color_fragment>\nif(uB==13.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),smoothstep(.45,.95,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*2.+vW.y)-.5)*.7+uSn*.3)*.8);\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.82)*1.22*cloud()*(1.-.2*uWt);diffuseColor.rgb=weekly(diffuseColor.rgb,1.);',
       )
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace(
@@ -462,7 +465,7 @@ const grassM = (() => {
       .replace('#include <envmap_physical_pars_fragment>', ENVF)
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,vec3(.72,.74,.8))*cloud()*(1.-.16*uWt)*mix(.5,1.3,smoothstep(0.,.42,vY));',
+        '#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,vec3(.72,.74,.8))*cloud()*(1.-.16*uWt)*mix(.5,1.3,smoothstep(0.,.42,vY));diffuseColor.rgb=weekly(diffuseColor.rgb,.6);',
       )
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <emissivemap_fragment>', SKYL + LAMPS);

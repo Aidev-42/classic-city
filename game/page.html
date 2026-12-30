@@ -30,17 +30,19 @@
   <div id="pb" hidden><b id="pbN"></b><p id="pbT"></p><button class="go" id="pbY">Place it</button><button id="pbX">Cancel</button></div>
   <div id="br"><button id="act" class="go" hidden><span></span><small class="key">E</small></button><button id="dash"><span>Jump</span><small class="key">Space</small></button></div>
 </div>
+<div id="veil" aria-hidden="true"></div>
 <div class="over" id="start"><div class="in">
   <h1>Classic City</h1>
   <p>Every player is a block on the chain. Build your city, prove its history, and grow the chain together.</p>
   <button class="go" id="play" disabled>Loading the city</button>
+  <div id="ld"><div><i id="ldI"></i></div><p class="fine" id="ldM" role="status">Loading</p><p id="ldP"></p></div>
   <button id="backB" hidden>I already have a city</button>
   <div id="back" hidden><input id="backI" maxlength="40" placeholder="Your recovery code" aria-label="Your recovery code" autocomplete="off" spellcheck="false"><button id="backY">Bring it back</button><p class="fine" id="backN" role="status">You made this code in your city, under Your city.</p></div>
   <div id="app" hidden><p class="fine">You are inside another app. In your own browser you get the full screen, and your city is safer.</p><div class="two"><button id="appO">Open my browser</button><button id="appC">Copy the link</button></div></div>
   <p class="fine">Unofficial fan game about Solana Classic. SOLC in this game is play money. No wallet and no real SOLC. <a href="<!-- source -->" target="_blank" rel="noopener">Open source, see the code</a>. News on X: <a href="https://x.com/PlayClassicCity" target="_blank" rel="noopener">@PlayClassicCity</a>.</p>
 </div></div>
 <div class="over" id="led" hidden><div class="card" role="dialog" aria-labelledby="ledH">
-  <h2 id="ledH"></h2><p id="ledP"></p><p class="fine" id="ledS"></p><div class="cd" id="safe" hidden></div><div id="rel"></div><button id="rankB"></button><h3>Goals of today</h3><ul id="jobs"></ul><button id="goalB">All goals</button><h3>Activity</h3><div id="actv"></div><button id="actB">See all of it</button><h3>The reserve of the world</h3><div id="resv"></div><h3>Your city on the chain</h3><div id="chn"></div><button id="chnB">Seal and details</button><h3>Your Proof of History</h3><div id="ver"></div>
+  <h2 id="ledH"></h2><p id="ledP"></p><p class="fine" id="ledS"></p><div class="cd" id="safe" hidden></div><div id="rel"></div><div class="two"><button id="rankB"></button><button id="statB">Your stats</button></div><h3>Goals of today</h3><ul id="jobs"></ul><button id="goalB">All goals</button><h3>Activity</h3><div id="actv"></div><button id="actB">See all of it</button><h3>The reserve of the world</h3><div id="resv"></div><h3>Your city on the chain</h3><div id="chn"></div><button id="chnB">Seal and details</button><h3>Your Proof of History</h3><div id="ver"></div>
   <div class="btns"><button class="go" id="close">Keep playing</button><button id="copy">Copy your result</button><button id="snd">Settings</button><button id="photo">Take a photo</button><button id="how">How to play</button><button id="stuck">Stuck? Back to the square</button><button id="reset">Start over</button></div><p class="fine">Grass and leaf pictures: Babylon.js Assets, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed. Other surfaces: Poly Haven and ambientCG, public domain. 3D: Three.js.</p>
 </div></div>
 <div class="over" id="pan" hidden><div class="card" role="dialog" aria-labelledby="panH"><h2 id="panH"></h2><p id="panP"></p><div id="cats"></div><div id="cards"></div><div class="btns"><button id="panX">Close</button></div></div></div>
@@ -51,10 +53,10 @@
 <div id="pho" hidden><p class="fine">Drag to turn. Zoom with the wheel or two fingers.</p><div class="fr" id="phoO"></div><div><button class="go" id="phoT">Take the photo</button><button id="phoH">Hide buttons</button><button id="phoX">Close</button></div></div>
 <div id="bareN" role="status"></div>
 <section id="sealC" hidden role="status" aria-label="Your seal"></section>
-<div class="over" id="shot" hidden><div class="card" role="dialog" aria-label="Your photo"><img id="shotI" alt="Your photo"><p class="fine" id="shotN"></p><div class="btns"><button class="go" id="shotS">Share</button><button id="shotD">Save</button><button id="shotX">Another one</button></div></div></div>
+<div class="over" id="shot" hidden><div class="card" role="dialog" aria-label="Your photo"><img id="shotI" alt="Your photo"><p class="fine" id="shotN"></p><div id="shotB"></div><div class="btns"><button id="shotX">Another one</button></div></div></div>
 <div id="tipB" role="tooltip" hidden></div>
 <div id="fade"></div>
-<div id="jump"><div id="jumpK" class="big"></div><div id="jumpH"></div></div>
+<div id="jump"><div id="jumpC" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="jumpK" class="big"></div><div id="jumpN"></div><div id="jumpH"></div></div>
 <div class="over" id="ins" hidden><div class="card" role="dialog" aria-labelledby="insH"><h2 id="insH"></h2><div id="insB"></div><div class="btns"><button class="go" id="insU">Upgrade</button><button id="insX">Close</button><button id="insR">Remove</button></div></div></div>
 <div class="over" id="art" hidden><div class="card" style="max-width:420px" role="dialog" aria-labelledby="artH">
   <h2 id="artH">Paint your wall</h2><p>It covers the front of the gallery.</p><div id="grid"></div><div id="pal"></div>

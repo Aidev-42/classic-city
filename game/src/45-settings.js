@@ -18,7 +18,9 @@ function shadowSize(n) {
    Low    0.7             1024, every 3rd      no                 no     no                 no                     a third      very few
    Medium 1               1024, soft           no                 no     no                 yes                    two thirds   half
    High   up to the screen 2048, by distance   yes                yes    yes                yes                    all
-   Ultra  above the screen 4096, by distance   stronger           more   yes                yes                    all */
+   Ultra  above the screen 4096, by distance   stronger           more   yes                yes                    all
+   High and Ultra also have rays of light in the air, and FXAA on top of the four samples for each pixel. Medium has two
+   samples and Low none. */
 const PICS = {
   low: {
     px: 0.7,
@@ -63,6 +65,8 @@ function setPicture() {
   aoOn = p.ao;
   bloom = p.glow;
   mirror = p.mir;
+  rays = p.q > 1 && !SET.fx;
+  fxaa = p.q > 1;
   shEvery = p.every;
   airF = p.air;
   grassF = p.grass;
@@ -164,6 +168,7 @@ $('moB').onclick = () => {
         G.step > 3 && ['Goals', goalsSheet],
         home() && G.b.length > 0 && ['City accounts', () => booksSheet()],
         ['Leaderboard', () => social('rank')],
+        G.step > 3 && ['Your stats', statsSheet],
         ['Chat', () => $('gB').onclick()],
         ['Your look', dress],
         ['Map', bigMap],

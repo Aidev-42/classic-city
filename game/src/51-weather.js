@@ -278,3 +278,55 @@ function wxWarn() {
     4,
   );
 }
+/* ---------- the air around a lamp: a soft ball of light, small on a clear night and large in fog or rain. High and Ultra ---------- */
+const HALN = 72,
+  halI = (() => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(HALN * 3), 3).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('c', new T.BufferAttribute(new Float32Array(HALN * 3), 3).setUsage(T.DynamicDrawUsage));
+    const m = new T.Points(
+      g,
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        uniforms: { h: { value: 600 }, s: { value: 3 }, a: { value: 0 } },
+        vertexShader:
+          'attribute vec3 c;uniform float h,s;varying vec3 C;varying float f;void main(){C=c;vec4 p=viewMatrix*vec4(position,1.);f=smoothstep(4.,12.,-p.z)*smoothstep(150.,70.,-p.z);p.xyz*=1.-.9/max(1.,length(p.xyz));gl_Position=projectionMatrix*p;gl_PointSize=s*projectionMatrix[1][1]*h*.5/gl_Position.w;}',
+        fragmentShader:
+          'uniform float a;varying vec3 C;varying float f;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float k=1.-d;gl_FragColor=vec4(C*(k*k*k*.8+pow(k,9.)*1.4)*a*f,1.);}',
+      }),
+    );
+    m.onBeforeRender = r => {
+      m.material.uniforms.h.value = r.getRenderTarget()?.height || r.domElement.height;
+      m.material.uniformsNeedUpdate = true;
+    };
+    m.frustumCulled = false;
+    m.renderOrder = 4;
+    m.visible = false;
+    scene.add(m);
+    return m;
+  })();
+let halK = '';
+function drawHalos() {
+  halI.visible = bloom && mix > 0.25 && !IN && LTS.length > 0;
+  if (!halI.visible) return;
+  const u = halI.material.uniforms,
+    thick = Math.min(1.2, WX.fog) + 0.3 * WX.rain;
+  u.s.value = 2.6 + 3.2 * thick;
+  u.a.value = ss(0.25, 0.6, mix) * (0.2 + 0.42 * thick);
+  if (halK === lmKey) return; // the lamps are the same as before
+  halK = lmKey;
+  const p = halI.geometry.attributes.position,
+    c = halI.geometry.attributes.c;
+  let n = 0;
+  for (const [, x, y, z, l] of LTS) {
+    if (n >= HALN) break;
+    if (l[3] < 7 || l[5] < 0.9) continue; // only lamps, not the light of windows
+    p.setXYZ(n, x, y + 0.15, z);
+    col.set(l[4]);
+    c.setXYZ(n++, col.r, col.g, col.b);
+  }
+  halI.geometry.setDrawRange(0, n);
+  p.needsUpdate = c.needsUpdate = true;
+}

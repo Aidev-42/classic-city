@@ -94,7 +94,7 @@ function go(k, side = 0, quiet = false, stay = false) {
       safe.copy(P.p);
       arrived = 1.5;
       trail[0] = -1;
-      $('jump').className = '';
+      arrive(quiet);
       going = false;
       enter();
       if (!quiet) {
@@ -122,12 +122,29 @@ function go(k, side = 0, quiet = false, stay = false) {
     work();
     return;
   }
-  put($('jumpK'), k ? `Block ${k}` : 'Genesis');
-  put($('jumpH'), blockHash(k).slice(0, 32));
-  $('jump').className = 'on';
+  {
+    const o = k === G.k ? null : ownerOf(k),
+      b = BIOME[biomeOf(k)];
+    put($('jumpK'), k ? `Block ${k}` : 'Genesis');
+    put(
+      $('jumpN'),
+      k === G.k ? 'Going home' : !k ? 'Where everybody meets' : o ? `${o.n}'s city, ${o.pop} people` : `Wild land, ${b.n.toLowerCase()}`,
+    );
+    put($('jumpH'), blockHash(k).slice(0, 32));
+    $('jump').style.setProperty('--bk', b.c);
+    $('jump').className = k >= HERE.k ? 'on fwd' : 'on back';
+  }
   shutAll();
   for (const q in keys) keys[q] = 0;
-  setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(work)), 380);
+  setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(work)), 460);
+}
+/* the curtain stays until the new place has been drawn a few times, and then the camera comes down to you */
+function arrive(quiet) {
+  if (quiet) return void ($('jump').className = '');
+  if (!calm && play) camD = Math.max(camD, 84 * Math.max(0.8, zoomU));
+  let n = 0;
+  const wait1 = () => (++n < 4 ? requestAnimationFrame(wait1) : ($('jump').className = ''));
+  requestAnimationFrame(wait1);
 }
 const BH = ['0'.repeat(64)];
 const blockHash = k => {
