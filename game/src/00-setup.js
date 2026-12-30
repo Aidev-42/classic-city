@@ -1,6 +1,6 @@
 /* The game is one program. These files are joined in order by game/build.mjs and share one scope. */
+let calm = matchMedia('(prefers-reduced-motion:reduce)').matches; // less motion: the settings can change it, see 45-ease.js
 const $ = i => document.getElementById(i),
-  calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
   touch = matchMedia('(pointer:coarse)').matches;
 const put = (e, s) => {
     if (e.textContent !== s) e.textContent = s;

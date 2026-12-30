@@ -47,6 +47,7 @@ class Leaves {
     return g;
   }
 }
+const ROLLQ = [0.95, -0.95].map(a => new T.Quaternion().setFromAxisAngle(V(0, 1, 0), a));
 /* sp: broad, fir, flat (desert), bare */
 function tree(sp, sd, tint) {
   const r = seed(sd * 977 + 13),
@@ -72,7 +73,10 @@ function tree(sp, sd, tint) {
         q.setFromEuler(e).multiply(new T.Quaternion().setFromEuler(new T.Euler(1.57 + 0.32 - f * 0.4 + R(-0.1, 0.1), 0, 0)));
         const sh = 0.55 + 0.45 * f + R(-0.08, 0.12);
         k.set(tint).multiplyScalar(sh);
-        L.card(V(0, y, 0), 0, q, V(Math.cos(a) * 0.6, 0.75, Math.sin(a) * 0.6).normalize(), k, len, 2);
+        const nr = V(Math.cos(a) * 0.6, 0.75, Math.sin(a) * 0.6).normalize();
+        L.card(V(0, y, 0), 0, q, nr, k, len, 2);
+        // a second twig along the same branch, turned to the side: from the street a flat one would only be a line
+        if (!touch) L.card(V(0, y - 0.05, 0), 0, q.multiply(ROLLQ[(i + j) & 1]), nr, k.multiplyScalar(0.86), len * 0.94, 2);
       }
     }
     for (let j = 0; j < 3; j++) {
@@ -178,15 +182,47 @@ const dyeLeaf = (g, sp, k) => {
   } else for (let i = 0; i < c.array.length; i++) c.array[i] *= 1.35;
   return g;
 };
+/* the same tree for far away: a trunk with four sides, and every third twig, but larger. From there nobody can tell */
+const farTree = (sp, sd, k, l) => {
+  DET = 0.5;
+  const w = tree(sp, sd, k)[0].mesh(0).geometry;
+  DET = 1;
+  const p = l.attributes.position,
+    n = p.count / 4,
+    every = sp === 'bare' ? 1 : sp === 'fir' ? (touch ? 2 : 1) : 3,
+    grow1 = sp === 'fir' ? 1.35 : 1.62,
+    g = new T.BufferGeometry(),
+    ix = [];
+  for (let i = 0; i < n; i += every) {
+    if (every === 1 && sp === 'fir' && (i & 3) % 3) continue; // one flat twig, and the turned one of the next branch
+    const o = i * 4;
+    ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  const q = p.clone(),
+    c = V();
+  for (let i = 0; i < n; i++) {
+    // firs grow out of the trunk, so their twigs get wider and not longer
+    c.set(0, 0, 0);
+    for (let j = 0; j < 4; j++) ((c.x += p.getX(i * 4 + j) / 4), (c.y += p.getY(i * 4 + j) / 4), (c.z += p.getZ(i * 4 + j) / 4));
+    for (let j = 0; j < 4; j++) {
+      const a = i * 4 + j;
+      q.setXYZ(a, c.x + (p.getX(a) - c.x) * grow1, c.y + (p.getY(a) - c.y) * grow1, c.z + (p.getZ(a) - c.z) * grow1);
+    }
+  }
+  g.setAttribute('position', q);
+  for (const a of ['normal', 'uv', 'color']) g.setAttribute(a, l.attributes[a]);
+  g.setIndex(ix);
+  return { wood: w, leaf: g };
+};
 const woods = {};
 function forest(n) {
   return (woods[n] ??= FOREST[n].map(([sp, k], i) => {
     const [b, l] = tree(sp, i + 1 + n.length * 3, k);
-    return { wood: b.mesh(0).geometry, leaf: dyeLeaf(l, sp, k) };
+    return { wood: b.mesh(0).geometry, leaf: dyeLeaf(l, sp, k), far: farTree(sp, i + 1 + n.length * 3, k, l) };
   }));
 }
 function boulder(sd, sx, sy, sz) {
-  const g = new T.IcosahedronGeometry(1, touch ? 3 : 5),
+  const g = new T.IcosahedronGeometry(1, DET < 1 ? 2 : touch ? 3 : 5),
     p = g.attributes.position,
     o = sd * 7.3;
   for (let i = 0; i < p.count; i++) {

@@ -3566,3 +3566,443 @@ body.bare #pho {
     opacity: 1;
   }
 }
+
+/* ---------- 4.9: a phone in two hands ---------- */
+/* the left thumb walks, so nothing lies on the left side. The right thumb has everything it needs */
+#stickG {
+  position: absolute;
+  left: 26px;
+  bottom: 40px;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  border: 3px dashed #ffffff59;
+  pointer-events: none;
+}
+#stickG::after {
+  content: '';
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  background: #ffffff3d;
+}
+#stick.full {
+  border-color: var(--ok);
+}
+.in #stickG,
+.racing #stickG,
+.new #stickG {
+  opacity: 0.6;
+}
+#pb:not([hidden]) ~ #stickG,
+#hud:has(#pb:not([hidden])) #stickG {
+  display: none;
+}
+@media (max-width: 820px) {
+  #res {
+    left: 10px;
+    top: 10px;
+    max-width: calc(100vw - 196px);
+  }
+  #tr {
+    right: 10px;
+    top: 10px;
+    gap: 6px;
+  }
+  #tr button {
+    min-height: 46px;
+    padding: 5px 9px;
+  }
+  /* the leaderboard and the little clock of the chain are under More */
+  #tr #topB,
+  #poB {
+    display: none;
+  }
+  #goal {
+    top: 74px;
+    padding: 7px 12px 8px;
+    font-size: 15px;
+    line-height: 1.25;
+    width: calc((100vw - 20px) / var(--z, 1));
+  }
+  #mm {
+    right: 10px;
+    top: 138px;
+    width: 78px;
+    height: 78px;
+  }
+  #city {
+    right: 10px;
+    top: 222px;
+    width: 106px;
+  }
+  #city div {
+    padding: 2px 8px;
+    font-size: 12.5px;
+  }
+  #next,
+  #day,
+  #visit {
+    left: 10px;
+    top: 138px;
+  }
+  #boss {
+    left: 10px;
+    top: 138px;
+  }
+  #tools {
+    left: auto;
+    right: 12px;
+    bottom: calc(108px + env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: none;
+    gap: 8px;
+  }
+  #tools button {
+    min-width: 74px;
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: 24px;
+    font-size: 15px;
+  }
+  #br {
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    gap: 10px;
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  #dash {
+    width: 86px;
+    min-width: 0;
+    height: 86px;
+    padding: 4px;
+    border-radius: 50%;
+  }
+  #act {
+    min-height: 74px;
+    min-width: 116px;
+    max-width: 150px;
+    border-radius: 38px;
+    padding: 6px 16px;
+    font-size: 16px;
+  }
+  #stick {
+    width: 132px;
+    height: 132px;
+    margin: -66px;
+  }
+  #stick i {
+    left: 39px;
+    top: 39px;
+  }
+  #msg {
+    bottom: 206px;
+    max-width: calc(100vw - 130px);
+    font-size: 15px;
+    padding: 9px 14px;
+    left: 12px;
+    transform: none;
+    text-align: left;
+  }
+  #msg b {
+    font-size: 17px;
+  }
+  #unstk {
+    bottom: 300px;
+  }
+  #hB {
+    top: 288px;
+    bottom: auto;
+    right: 10px;
+    min-height: 44px;
+  }
+  #ev {
+    right: auto;
+    left: 12px;
+    bottom: 176px;
+  }
+}
+/* a phone on its side: a computer layout would not fit in the height */
+@media (pointer: coarse) and (max-height: 500px) {
+  #city,
+  #poB,
+  #eye,
+  #setB,
+  #tools #cB,
+  #tools #tB,
+  #tools #lB,
+  #tools #gB,
+  #talk,
+  #day #dayN,
+  #tr #topB {
+    display: none;
+  }
+  #tools #moB {
+    display: block;
+  }
+  #mm {
+    width: 84px;
+    height: 84px;
+    top: 68px;
+    right: 12px;
+  }
+  #goal {
+    top: 10px;
+    left: 238px;
+    transform: none;
+    width: calc(100vw - 478px);
+    font-size: 15px;
+    padding: 7px 12px;
+  }
+  #tools {
+    left: auto;
+    right: 188px;
+    bottom: 14px;
+    gap: 7px;
+    flex-wrap: nowrap;
+  }
+  #tools button {
+    min-height: 46px;
+    padding: 6px 12px;
+    border-radius: 23px;
+    font-size: 15px;
+  }
+  #br {
+    right: 14px;
+    bottom: 14px;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  #dash {
+    width: 88px;
+    min-width: 0;
+    height: 88px;
+    padding: 4px;
+    border-radius: 50%;
+  }
+  #act {
+    min-height: 58px;
+    min-width: 112px;
+    max-width: 162px;
+    border-radius: 30px;
+    padding: 6px 14px;
+    font-size: 16px;
+  }
+  #next,
+  #day,
+  #visit,
+  #boss {
+    top: 84px;
+    left: 14px;
+  }
+  #res {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-width: 218px;
+    gap: 4px;
+  }
+  #res span,
+  #res em {
+    display: none;
+  }
+  #msg {
+    bottom: 76px;
+  }
+  .over {
+    padding: 8px;
+  }
+}
+/* ---------- easier to see ---------- */
+.t1 {
+  --z: 1.14;
+}
+.t2 {
+  --z: 1.3;
+}
+.t1 .over .card,
+.t1 #sealC,
+.t1 #pho,
+.t2 .over .card,
+.t2 #sealC,
+.t2 #pho {
+  zoom: var(--z);
+}
+.t1
+  :is(
+    #res,
+    #tr,
+    #goal,
+    #city,
+    #poB,
+    #eye,
+    #setB,
+    #mm,
+    #day,
+    #next,
+    #visit,
+    #boss,
+    #tools,
+    #br,
+    #talk,
+    #log,
+    #msg,
+    #pb,
+    #hB,
+    #ev,
+    #call,
+    #unstk
+  ),
+.t2
+  :is(
+    #res,
+    #tr,
+    #goal,
+    #city,
+    #poB,
+    #eye,
+    #setB,
+    #mm,
+    #day,
+    #next,
+    #visit,
+    #boss,
+    #tools,
+    #br,
+    #talk,
+    #log,
+    #msg,
+    #pb,
+    #hB,
+    #ev,
+    #call,
+    #unstk
+  ) {
+  zoom: var(--hz, 1.12);
+}
+.t2 {
+  --hz: 1.24;
+}
+.t1 .tag,
+.t1 .pop {
+  font-size: 17px;
+}
+.t2 .tag,
+.t2 .pop {
+  font-size: 20px;
+}
+@media (max-width: 820px), (max-height: 760px) {
+  .t1 {
+    --hz: 1.06;
+  }
+  .t2 {
+    --hz: 1.12;
+  }
+  .t1 #goal,
+  .t2 #goal {
+    width: calc((100vw - 20px) / var(--hz));
+  }
+  .t2 #res {
+    max-width: calc((100vw - 214px) / var(--hz));
+  }
+  .t2 #res em {
+    display: none;
+  }
+}
+@media (min-width: 821px) and (max-height: 760px) {
+  .t1 #goal,
+  .t2 #goal {
+    width: min(520px, calc(100vw / 1.12 - 560px));
+    left: 190px;
+    transform: none;
+  }
+}
+.pk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  align-items: center;
+  margin-top: 12px;
+}
+.pk > span {
+  font-weight: 700;
+}
+.pk small {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #a9c0b0;
+}
+.pk .sw {
+  margin: 0;
+}
+@media (max-width: 460px) {
+  .pk {
+    grid-template-columns: 1fr;
+  }
+}
+.hc {
+  --ink: #ffffff;
+  --night: #000000;
+  --ok: #6dff43;
+  --gold: #ffe066;
+}
+.hc :is(button, .cd, .card, #res div, #city div, #goal, #day, #next, .tag) {
+  border-color: #b9dcc6;
+}
+.hc :is(.card, #res div, #city div, #day, #next, #msg) {
+  outline: 1.5px solid #ffffff73;
+  outline-offset: -1.5px;
+}
+.hc
+  :is(
+    .fine,
+    .cd em,
+    .cd small,
+    .pk small,
+    small,
+    .st span,
+    .lr > span,
+    .sl small,
+    #poE,
+    #dayN,
+    .bk span,
+    #pho .fr > span,
+    .lb i,
+    .ch span
+  ) {
+  color: #e8f5ec;
+}
+.hc :is(.cd, #eco li, .nte, .shutX) {
+  background: #0a1510;
+}
+.cb {
+  --ok: #5db4ff;
+}
+.cb :is(#city .bad, #msg.bad, .nte.bad, #goal.warn, #boss) {
+  background: #7a3d00;
+}
+.cb #msg.bad {
+  box-shadow: inset 0 0 0 2px #ff9a1f;
+}
+.cb .nte.bad {
+  border-color: #ff9a1f;
+}
+.cb :is(#msg.bad b, .cd .no, .bk.sk, .bk.sk i) {
+  color: #ffb861;
+}
+.cb :is(#city i, #goal i) {
+  background: #5db4ff;
+}
+.cb :is(#boss i, #city .bad i) {
+  background: #ff9a1f !important;
+}
+/* less motion, also when the device does not ask for it */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
+  transition: none !important;
+}

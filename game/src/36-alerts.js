@@ -175,7 +175,7 @@ function drawAlerts(dt) {
     g.position.set(q.x, q.y + 2 + bob * 1.1, q.z);
     g.scale.setScalar(k * (q === q0 ? 1.12 : 0.85));
     g.rotation.y = t * 1.6;
-    setZone(g.zone, q.x, q.g + 0.14, q.z, q.r, '#ff2742', 0.55 + 0.3 * bob, { p: q.p, w: 0.07, f: 0.08 });
+    setZone(g.zone, q.x, q.g + 0.14, q.z, q.r, BADC(), 0.55 + 0.3 * bob, { p: q.p, w: 0.07, f: 0.08 });
   });
   arrowR.visible = !!q0 && q0.d > q0.r * 0.9;
   if (arrowR.visible) {
@@ -198,7 +198,7 @@ function drawAlerts(dt) {
     o.b.visible = true;
     o.b.scale.set(1.6 + e * 1.2, 26 * Math.min(1, k * 5), 1.6 + e * 1.2);
     o.b.material.uniforms.a.value = (1 - k) ** 1.4;
-    setZone(o.z, p.x, p.y + 0.16, p.z, 0.5 + o.r * e, '#6dff4a', (1 - k) * 0.9, { w: 0.16, f: 0.04 });
+    setZone(o.z, p.x, p.y + 0.16, p.z, 0.5 + o.r * e, OKC(), (1 - k) * 0.9, { w: 0.16, f: 0.04 });
     const k2 = Math.max(0, k - 0.18) / 0.82;
     setZone(o.z2, p.x, p.y + 0.15, p.z, 0.5 + o.r * 0.8 * (1 - (1 - k2) ** 3), '#d9ffce', (1 - k2) * 0.6 * (k2 > 0 ? 1 : 0), {
       w: 0.1,

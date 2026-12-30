@@ -35,8 +35,9 @@ function balloon(dt, wx, wz, m, sp) {
     z0 = P.v.z,
     high = 1 + B.up / 18;
   // the propellers push gently against a lot of air. Without them you drift with the wind
-  const tx = wx * sp + WIND.x * 0.9 * high,
-    tz = wz * sp + WIND.z * 0.9 * high,
+  const gale = 0.9 * high * Math.min(1, 9.5 / Math.max(1, WIND.v)), // in a storm it is hard work, but you still get home
+    tx = wx * sp + WIND.x * gale,
+    tz = wz * sp + WIND.z * gale,
     k = 1 - Math.exp(-dt * (m > 0.1 ? 1.25 : 0.55));
   P.v.x += (tx - P.v.x) * k;
   P.v.z += (tz - P.v.z) * k;
@@ -181,6 +182,12 @@ function drive(dt, wx, wz, m, sp) {
   fx = Math.sin(P.dir);
   fz = Math.cos(P.dir);
   P.v.set(fx * f + fz * q, 0, fz * f - fx * q);
+  // a storm leans on the side of the car. Not in a race: there every lap has to be the same
+  if (WX.storm > 0.05 && !RC.on && Math.abs(f) > 3) {
+    const g = WX.storm * (bike ? 0.34 : G.ride === 'truck' ? 0.16 : 0.24) * dt;
+    P.v.x += WIND.x * g;
+    P.v.z += WIND.z * g;
+  }
   P.turn += (Math.max(-1, Math.min(1, CAR.st / 0.36)) - P.turn) * Math.min(1, dt * 14);
   P.lean = P.turn * 0.6;
   P.acc = (f - f0) / Math.max(dt, 1e-3);

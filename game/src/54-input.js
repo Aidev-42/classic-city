@@ -67,7 +67,8 @@ addEventListener('blur', () => {
   for (const k in keys) keys[k] = 0;
   mv.x = mv.y = 0;
 });
-let pt = null;
+let pt = null,
+  look1 = null; // on a phone: one thumb walks, the other one turns the view
 const cv = $('c');
 /* two fingers, or the right mouse button, turn and tilt the view */
 const fingers = new Map();
@@ -94,6 +95,11 @@ cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId);
     return;
   }
+  if (fingers.size === 2 && pt && !pt.m && pt.far > 12 && !place1) {
+    look1 = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    cv.setPointerCapture(e.pointerId);
+    return;
+  }
   if (fingers.size === 2 && e.pointerType !== 'mouse') {
     pt = null;
     mv.x = mv.y = 0;
@@ -115,10 +121,17 @@ cv.addEventListener('pointerdown', e => {
     $('stick').style.left = e.clientX + 'px';
     $('stick').style.top = e.clientY + 'px';
     $('stick').firstElementChild.style.transform = '';
+    $('stickG').hidden = true;
   } else move(e);
 });
 function move(e) {
   const fg = fingers.get(e.pointerId);
+  if (look1?.id === e.pointerId) {
+    swing1((e.clientX - look1.x) * 1.25, 0);
+    look1.x = e.clientX;
+    look1.y = e.clientY;
+    return;
+  }
   if (fg) {
     if (two?.drag) {
       swing1(e.clientX - fg.x, e.clientY - fg.y);
@@ -147,7 +160,7 @@ function move(e) {
   if (!pt || e.pointerId !== pt.id) return;
   let ox = pt.x,
     oy = pt.y,
-    r = 50;
+    r = 54;
   if (pt.m) {
     pj.copy(P.p)
       .setY(P.p.y + 1)
@@ -159,22 +172,34 @@ function move(e) {
   const dx = e.clientX - ox,
     dy = e.clientY - oy,
     q = Math.hypot(dx, dy),
-    k = Math.min(1, q / r) / (q || 1);
+    // nothing for the first few pixels, then slowly, then fast: a small push is a slow walk
+    d0 = pt.m ? 8 : 6,
+    u = Math.max(0, Math.min(1, (q - d0) / (r - d0))),
+    k = (pt.m ? u : u ** 1.2) / (q || 1);
   pt.far = Math.max(pt.far, q);
   // the stick follows a finger that goes too far, so turning back answers at once
-  if (!pt.m && q > r * 1.5) {
-    pt.x += dx * (1 - (r * 1.5) / q);
-    pt.y += dy * (1 - (r * 1.5) / q);
+  if (!pt.m && q > r * 1.25) {
+    pt.x += dx * (1 - (r * 1.25) / q);
+    pt.y += dy * (1 - (r * 1.25) / q);
     $('stick').style.left = pt.x + 'px';
     $('stick').style.top = pt.y + 'px';
   }
-  mv.x = q < 8 ? 0 : dx * k;
-  mv.y = q < 8 ? 0 : -dy * k;
-  if (!pt.m) $('stick').firstElementChild.style.transform = `translate(${mv.x * 42}px,${-mv.y * 42}px)`;
+  mv.x = dx * k;
+  mv.y = -dy * k;
+  if (!pt.m) {
+    const s = $('stick'),
+      a = Math.min(1, q / r) / (q || 1);
+    s.firstElementChild.style.transform = `translate(${dx * a * 42}px,${dy * a * 42}px)`;
+    s.classList.toggle('full', u >= 1);
+  }
 }
 cv.addEventListener('pointermove', move);
+/* a faint ring shows where the thumb goes, until you have used it a few times */
+let stickN = 0;
+$('stickG').hidden = !touch;
 const up = e => {
   fingers.delete(e.pointerId);
+  if (look1?.id === e.pointerId) return void (look1 = null);
   if (two && (two.drag || fingers.size < 2)) two = null;
   if (pt && e.pointerId === pt.id) {
     const tap = !place1 && performance.now() - pt.t < 260 && Math.hypot(e.clientX - pt.x, e.clientY - pt.y) < 9,
@@ -184,7 +209,9 @@ const up = e => {
     else if (place1 && !pt.m) place1.t = null;
     pt = null;
     mv.x = mv.y = 0;
+    look1 = null;
     $('stick').hidden = true;
+    if (++stickN < 4) $('stickG').hidden = false;
   }
 };
 cv.addEventListener('pointerup', up);
@@ -232,3 +259,8 @@ for (const [id, x] of Object.entries({ led: 'close', pan: 'panX', mapP: 'mapX', 
     down = false;
   });
 }
+/* a phone answers with a short tick when you press something that acts in the world */
+for (const n of ['act', 'dash', 'dayB'])
+  $(n).addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' && !calm) navigator.vibrate?.(9);
+  });

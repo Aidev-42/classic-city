@@ -390,6 +390,39 @@ try {
   assert.equal(await b.evaluate(() => __y.paused), false, 'the game goes on');
   await b.keyboard.press('Escape');
   assert.equal(await b.evaluate(() => document.querySelector('#sealC').hidden), true);
+  // two players on one block have the same sky. It is worked out from the slot, nobody sends it
+  const sky = p =>
+    p.evaluate(() => {
+      const L = [];
+      for (let s = 5000; s < 5400; s++) L.push(__y.wxAt(s, 7));
+      return L.join();
+    });
+  assert.equal(await sky(a), await sky(b), 'the same weather for everybody');
+  assert.deepEqual([...new Set((await sky(a)).split(','))].sort(), ['clear', 'cloudy', 'drizzle', 'fog', 'mist', 'rain', 'storm']);
+  // a storm: rain, wet ground, more wind, lightning. And then it clears up again
+  await b.evaluate(() => {
+    __y.WX.force = 'storm';
+    __y.WX.new = 1;
+  });
+  await until('a storm', () => b.evaluate(() => __y.WX.storm > 0.9 && __y.WX.rain > 0.9 && __y.WIND.v > 3));
+  await b.evaluate(() => __y.strike(0.3, 0.1));
+  await b.evaluate(() => {
+    __y.WX.force = 'clear';
+    __y.WX.new = 1;
+  });
+  await until('a clear sky', () => b.evaluate(() => __y.WX.rain < 0.05));
+  await b.evaluate(() => (__y.WX.force = ''));
+  // easier to see: the choice changes the page, and it stays on this device
+  const eased = await b.evaluate(() => {
+    Object.assign(__y.SET, { t: 1, cb: 1, lm: 1 });
+    __y.applyEase();
+    const c = document.body.className;
+    Object.assign(__y.SET, { t: 0, cb: 0, lm: null });
+    __y.applyEase();
+    return [c, document.body.className];
+  });
+  assert.match(eased[0], /t1.*cb.*still/);
+  assert.doesNotMatch(eased[1], /t1|cb|still/);
   // the cross in the corner closes a page
   await b.evaluate(() => (__y.social('people'), document.querySelector('#soc .shutX').click()));
   assert.equal(await b.evaluate(() => document.querySelector('#soc').hidden), true);

@@ -92,9 +92,95 @@ const SOUNDS = {
     [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.5, 'triangle', 0.1, i * 0.09));
     tone(98, 0.9, 'sine', 0.16, 0, 131);
   },
+  /* ---------- nature. Each of them is played from a tree, from the grass or from the shore ---------- */
+  bird1: () => {
+    const f = rand(2500, 3700),
+      up = Math.random() < 0.5 ? 1.22 : 0.8;
+    for (let i = 0, n = 2 + ((Math.random() * 4) | 0); i < n; i++)
+      tone(f * rand(0.96, 1.05), rand(0.06, 0.12), 'sine', 0.11, i * 0.14, f * up);
+  },
+  bird2: () => {
+    // two notes, again and again
+    for (let i = 0; i < 3; i++) {
+      tone(3950, 0.09, 'sine', 0.09, i * 0.26, 3800);
+      tone(3050, 0.11, 'sine', 0.1, 0.11 + i * 0.26, 2950);
+    }
+  },
+  bird3: () => {
+    // a long trill that falls
+    for (let i = 0; i < 12; i++) tone(4300 - i * 110, 0.045, 'sine', 0.075, i * 0.055, 3900 - i * 110);
+  },
+  dove: () => {
+    tone(430, 0.24, 'sine', 0.12, 0, 470);
+    tone(520, 0.36, 'sine', 0.15, 0.27, 440);
+    tone(425, 0.28, 'sine', 0.11, 0.7, 405);
+  },
+  cricket: () => {
+    const f = rand(4100, 4700);
+    for (let i = 0; i < 4; i++) tone(f, 0.032, 'sine', 0.07, i * 0.045, f * 0.99);
+  },
+  owl: () => {
+    tone(370, 0.3, 'sine', 0.15, 0, 350);
+    tone(375, 0.14, 'sine', 0.1, 0.5, 365);
+    tone(380, 0.5, 'sine', 0.16, 0.7, 330);
+  },
+  frog: () => {
+    for (let i = 0; i < 7; i++) tone(210 + i * 5, 0.03, 'square', 0.045, i * 0.034, 160);
+  },
+  drip: () => tone(rand(900, 1700), 0.05, 'sine', 0.06, 0, rand(1800, 2600)),
+  /* thunder: many short pieces of noise behind each other, first loud, then further and further away */
+  thunder: () => {
+    for (let i = 0; i < 26; i++)
+      boom(i * 0.115 * rand(0.8, 1.2), rand(0.25, 0.6), 250 * Math.exp(-i * 0.05) + 60, 1.9 * Math.exp(-i * 0.09) * rand(0.45, 1.1));
+  },
+  crack: () => {
+    boom(0, 0.09, 2600, 0.6);
+    boom(0.05, 0.16, 1100, 0.75);
+    for (let i = 0; i < 22; i++)
+      boom(0.1 + i * 0.1 * rand(0.8, 1.2), rand(0.25, 0.55), 330 * Math.exp(-i * 0.07) + 60, 1.8 * Math.exp(-i * 0.1) * rand(0.5, 1.1));
+  },
 };
+/* one piece of thunder: noise through a low filter, at a moment of its own */
+function boom(at, d, f, v) {
+  const n = Math.ceil(ac.sampleRate * d),
+    b = ac.createBuffer(1, n, ac.sampleRate),
+    a = b.getChannelData(0),
+    s = ac.createBufferSource(),
+    q = ac.createBiquadFilter(),
+    g = ac.createGain(),
+    t0 = now() + at;
+  for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
+  s.buffer = b;
+  q.type = 'lowpass';
+  q.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(v, t0 + d * 0.18);
+  g.gain.linearRampToValueAtTime(0.0001, t0 + d);
+  s.connect(q)
+    .connect(g)
+    .connect(bus || gain);
+  s.start(t0);
+}
+/* these belong to nature: they follow the Nature volume and not the one for effects */
+const NATURE = new Set(['bird1', 'bird2', 'bird3', 'dove', 'cricket', 'owl', 'frog', 'drip', 'thunder', 'crack']);
 const FLAT = new Set(['ui_click', 'menu_open', 'menu_close', 'error', 'goal', 'tower']), // always the same, one version
-  LONG1 = { done: 0.9, off: 0.8, boot: 1.4, craft: 0.9, tower: 1.1, fall: 0.9, goal: 0.7, crumble: 0.7, shark: 0.8 },
+  LONG1 = {
+    done: 0.9,
+    off: 0.8,
+    boot: 1.4,
+    craft: 0.9,
+    tower: 1.1,
+    fall: 0.9,
+    goal: 0.7,
+    crumble: 0.7,
+    shark: 0.8,
+    thunder: 3.8,
+    crack: 3.2,
+    owl: 1.3,
+    dove: 1.1,
+    bird2: 0.9,
+    bird3: 0.8,
+  },
   BANK = {};
 /* plays the recipe into a buffer. The recipes write to ac and gain, so for a moment those are the recorder */
 async function bake() {
@@ -121,7 +207,18 @@ const VOX = touch ? 10 : 22,
   voices = [],
   lastAt = {},
   // seconds until the same sound may come again. Everything else: 0.045
-  GAP = { error: 0.4, collect: 0.16, splash: 0.09, boost: 0.12, goal: 0.35, tower: 0.6, craft: 0.2, talk: 0.12, crackle: 0.1 };
+  GAP = {
+    error: 0.4,
+    collect: 0.16,
+    splash: 0.09,
+    boost: 0.12,
+    goal: 0.35,
+    tower: 0.6,
+    craft: 0.2,
+    talk: 0.12,
+    crackle: 0.1,
+    cricket: 0.02,
+  };
 const seat3 = (p, x, y, z) => {
   if (p.positionX) {
     p.positionX.value = x;
@@ -151,19 +248,22 @@ function playSound(name, at = null, vol = 1, rate = 1) {
     lastAt[name] = n;
     return true;
   }
+  const nat = NATURE.has(name);
   let v = null,
-    same = 0;
+    same = 0,
+    all = 0;
   for (const q of voices) {
+    if (q.nat === nat) all++;
     if (q.end < n) {
-      if (!v && q.flat === !at) v = q;
+      if (!v && q.flat === !at && q.nat === nat) v = q;
     } else if (q.name === name) same++;
   }
   if (same > 3) return false;
   if (!v) {
-    if (voices.length >= VOX + (at ? 0 : 4)) return false;
-    v = { g: ac.createGain(), p: null, end: 0, name: '', flat: !at };
-    if (at) v.g.connect((v.p = panner(gain)));
-    else v.g.connect(gain);
+    if (all >= (nat ? (touch ? 5 : 9) : VOX) + (at ? 0 : 4)) return false; // nature never takes the place of an effect
+    v = { g: ac.createGain(), p: null, end: 0, name: '', flat: !at, nat };
+    if (at) v.g.connect((v.p = panner(nat ? ambG : gain)));
+    else v.g.connect(nat ? ambG : gain);
     voices.push(v);
   }
   if (at) seat3(v.p, at.x, (at.y || 0) + 1, at.z);

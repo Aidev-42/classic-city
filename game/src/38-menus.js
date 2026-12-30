@@ -277,7 +277,7 @@ function bigMap() {
   const f = POI.filter(p => G.poi.includes(p.id)).length;
   put(
     $('mapT'),
-    `${HERE.k ? 'Block ' + HERE.k : 'Genesis'}, ${F.b.n.toLowerCase()}. ${f} of ${POI.length} places found. The chain goes on: drive through a link to reach the next block.`,
+    `${HERE.k ? 'Block ' + HERE.k : 'Genesis'}, ${F.b.n.toLowerCase()}. ${f} of ${POI.length} places found. The chain goes on: drive through a link to reach the next block. ${wxLine()}`,
   );
 }
 $('hB').onclick = () => {

@@ -69,7 +69,12 @@ function setPicture() {
   more = touch ? 1 : p.more;
   edges = touch ? Math.min(2, p.ed) : p.ed;
   PT.amount = p.bits;
-  PT.max = Math.round(PTMAX * (0.1 + 0.9 * p.bits));
+  if (SET.fx) {
+    bloom = false;
+    PT.amount = Math.min(0.12, p.bits);
+    airF = Math.min(0.3, airF);
+  }
+  PT.max = Math.round(PTMAX * (0.1 + 0.9 * PT.amount));
   PT.n = Math.min(PT.n, PT.max);
   U.uQ.value = p.q;
   bodyPic(p.q);
@@ -96,7 +101,7 @@ function settingsSheet() {
     el('h3', {}, 'Sound'),
     line('Volume', 'v', 'Everything'),
     line('Effects', 'f', 'Tools, buildings, engines, steps. You hear where they come from'),
-    line('Nature', 'a', 'Birds by day, crickets at night, wind and water'),
+    line('Nature', 'a', 'Birds, crickets, water, wind, rain and thunder'),
     line('Music', 'm', 'Changes when it gets dark'),
     btn(SET.x || !SET.v ? 'Sound is off. Turn it on (N)' : 'Mute all sound (N)', () => {
       mute();
@@ -135,6 +140,7 @@ function settingsSheet() {
         ultra: 'The sharpest shadows and the smoothest edges. It needs a strong graphics card.',
       }[SET.q],
     ),
+    ...easeRows(),
     fineP('These settings stay on this device.'),
   ]);
 }
@@ -152,6 +158,7 @@ $('moB').onclick = () => {
       'div',
       { class: 'more' },
       ...[
+        W < 821 && ['Proof of History', () => social('real')],
         has('workshop') && ['Craft', () => menu('craft'), 'cB'],
         has('amm') && ['Trade', () => menu('trade'), 'tB'],
         G.step > 3 && ['Goals', goalsSheet],

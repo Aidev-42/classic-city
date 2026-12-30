@@ -30,6 +30,10 @@ const near = (x, z, r, f) => {
 const alive = n => !n.dead && n.hp[0] > 0;
 const NG = {};
 for (const k in looks) NG[k] = looks[k]().mesh(0).geometry;
+const NGF = {}; // the light copies for far away
+DET = 0.45;
+for (const k in looks) NGF[k] = looks[k]().mesh(0).geometry;
+DET = 1;
 const petalM = std({ roughness: 0.7 });
 /* the colour of a blade of grass on this block */
 const BLADES = {
@@ -48,21 +52,25 @@ const M = new T.Matrix4(),
   Q = new T.Quaternion(),
   E = new T.Euler(),
   A = V();
-/* only what stands near the camera is drawn: each set keeps all places and hands over the close ones */
+/* only what stands near the camera is drawn: each set keeps all places and hands over the close ones.
+   A set can have a light copy of its meshes. What stands further away goes there: fewer corners, and no shadow,
+   because the picture of the shadows does not reach that far anyway */
 let NS = [],
   nsX = 1e9,
   nsZ = 0,
   nsR = 0,
-  nsD = true;
-const nearSet = (...ms) => {
+  nsD = true,
+  nsL = 0;
+const nearSet = (ms, far) => {
   const m = ms[0],
     q = {
       ms,
+      far,
       n: m.count,
       src: m.instanceMatrix.array.slice(0, m.count * 16),
       cols: ms.map(x => (x.instanceColor ? x.instanceColor.array.slice(0, m.count * 3) : null)),
     };
-  for (const x of ms) {
+  for (const x of far ? [...ms, ...far] : ms) {
     x.instanceMatrix.setUsage(T.DynamicDrawUsage);
     x.instanceColor?.setUsage(T.DynamicDrawUsage);
   }
@@ -70,46 +78,66 @@ const nearSet = (...ms) => {
   nsD = true;
   return q;
 };
+const handOver = (q, ms, i, c) => {
+  const s = q.src,
+    o = i * 16,
+    d = c * 16;
+  for (let k = 0; k < ms.length; k++) {
+    const a = ms[k].instanceMatrix.array,
+      l = q.cols[k];
+    for (let w = 0; w < 16; w++) a[d + w] = s[o + w];
+    if (l) {
+      const e = ms[k].instanceColor.array;
+      e[c * 3] = l[i * 3];
+      e[c * 3 + 1] = l[i * 3 + 1];
+      e[c * 3 + 2] = l[i * 3 + 2];
+    }
+  }
+};
+const lodAt = () => [30, 36, 44, 58][U.uQ.value + (more > 1 ? 1 : 0)] ?? 44;
 function gather(R) {
-  if (!nsD && Math.hypot(look.x - nsX, look.z - nsZ) < 4 && Math.abs(R - nsR) < 3) return;
+  // in thick fog nobody sees that far
+  R = Math.min(R, scene.fog.far * 0.9);
+  const near = lodAt();
+  if (!nsD && nsL === near && Math.hypot(look.x - nsX, look.z - nsZ) < 4 && Math.abs(R - nsR) < 3) return;
   nsX = look.x;
   nsZ = look.z;
   nsR = R;
+  nsL = near;
   nsD = false;
-  const R1 = (R + 6) ** 2;
+  const R1 = (R + 6) ** 2,
+    L1 = near * near;
   for (const q of NS) {
-    let c = 0;
+    let c = 0,
+      f = 0;
     const s = q.src,
       gr = q === tufts, // blades of grass: fewer on simple devices, and none where nobody could see them
       N1 = gr ? q.n * grassF : q.n,
-      far = gr ? Math.min(R1, 6400) : R1;
+      far = gr ? Math.min(R1, 6400) : q.small ? Math.min(R1, 4900) : R1;
     for (let i = 0; i < N1; i++) {
       const o = i * 16,
         dx = s[o + 12] - nsX,
-        dz = s[o + 14] - nsZ;
-      if (!s[o + 5] || dx * dx + dz * dz > far) continue;
-      for (let k = 0; k < q.ms.length; k++) {
-        const m = q.ms[k],
-          a = m.instanceMatrix.array,
-          d = c * 16;
-        for (let w = 0; w < 16; w++) a[d + w] = s[o + w];
-        const l = q.cols[k];
-        if (l) {
-          const e = m.instanceColor.array;
-          e[c * 3] = l[i * 3];
-          e[c * 3 + 1] = l[i * 3 + 1];
-          e[c * 3 + 2] = l[i * 3 + 2];
-        }
+        dz = s[o + 14] - nsZ,
+        d = dx * dx + dz * dz;
+      if (!s[o + 5] || d > far) continue;
+      // further out the grass stands less thick
+      if (gr && d > 1100 && (i & 1 || (d > 2900 && i & 2))) continue;
+      if (q.far && d > L1) handOver(q, q.far, i, f++);
+      else handOver(q, q.ms, i, c++);
+    }
+    for (const [ms, n] of [
+      [q.ms, c],
+      [q.far || [], f],
+    ])
+      for (const m of ms) {
+        m.count = n;
+        m.visible = n > 0;
+        if (!n) continue;
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
-      c++;
-    }
-    for (const m of q.ms) {
-      m.count = c;
-      m.visible = c > 0;
-      m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    }
   }
+  rootShade();
 }
 function plot(n) {
   const q = INS[n.kind + (n.v ?? '')];
@@ -123,6 +151,13 @@ function plot(n) {
   }
   nsD = true;
 }
+/* no two crowns have the same green: neighbours are alike, and here and there one is older, drier or fresher */
+const leafTint = (n, c) => {
+  const l = 0.8 + hash2(c, 1.7) * 0.36,
+    h = (noise(n.x * 0.06 + 20, n.z * 0.06) - 0.5) * 0.34 + (hash2(c, 5.1) - 0.5) * 0.24, // warm or cool
+    old1 = hash2(c, 9.3) > 0.93 ? 0.22 : 0;
+  return C1.setRGB(l * (1 + h * 0.75 + old1), l * (1 + h * 0.12), l * (1 - h * 0.9 - old1));
+};
 const LT0 = [];
 const land = [null, null];
 const flat4 = (r, h) => {
@@ -150,7 +185,13 @@ const cottage = v => {
   K.win('x', 2.25, 0, 3.15, 0.55, 0.6, { sill: 0 });
   return b;
 };
-const CG = [0, 1, 2].map(v => cottage(v).mesh(0).geometry);
+const CG = [0, 1, 2].map(v => cottage(v).mesh(0).geometry),
+  CGF = (() => {
+    DET = 0.45;
+    const g = [0, 1, 2].map(v => cottage(v).mesh(0).geometry);
+    DET = 1;
+    return g;
+  })();
 function poiMesh(p) {
   const b = new Batch(),
     K = kit(b, 9);
@@ -455,6 +496,16 @@ function generate(i) {
     (cell.get(c) || cell.set(c, []).get(c)).push(n);
   });
   const wd = forest(F.b.n),
+    // the light copy has the same places, no shadow, and starts empty
+    farI = (geo, mat, l, kf) => {
+      const m = new T.InstancedMesh(geo, mat, Math.max(1, l.length));
+      m.count = 0;
+      m.receiveShadow = false;
+      m.frustumCulled = false;
+      if (kf) m.setColorAt(0, C1.setScalar(1));
+      land[0].add(m);
+      return m;
+    },
     addI = (geo, mat, l, kf) => {
       const m = new T.InstancedMesh(geo, mat, Math.max(1, l.length));
       m.count = l.length;
@@ -471,23 +522,18 @@ function generate(i) {
     const l = nodes.filter(n => n.kind === 'tree' && n.i % 3 === v);
     l.forEach(n => (n.v = v));
     INS['tree' + v] = nearSet(
-      addI(wd[v].wood, trunkM, l),
-      addI(wd[v].leaf, leafM, l, c => C1.setScalar(0.8 + hash2(c, v) * 0.36)),
+      [addI(wd[v].wood, trunkM, l), addI(wd[v].leaf, leafM, l, (c, n) => leafTint(n, c + v * 0.5))],
+      [farI(wd[v].far.wood, trunkM, l), farI(wd[v].far.leaf, leafM, l, true)],
     );
   }
-  for (const k in looks)
-    INS[k] = nearSet(
-      addI(
-        NG[k],
-        solidM,
-        nodes.filter(n => n.kind === k),
-        c => C1.setScalar(0.86 + hash2(c, 1) * 0.24),
-      ),
-    );
+  for (const k in looks) {
+    const l = nodes.filter(n => n.kind === k);
+    INS[k] = nearSet([addI(NG[k], solidM, l, c => C1.setScalar(0.86 + hash2(c, 1) * 0.24))], [farI(NGF[k], solidM, l, true)]);
+  }
   {
     const l = nodes.filter(n => n.kind === 'tree'),
       k = l.map(n => n.k);
-    INS.stump = nearSet(addI((NG.stump ??= stumpB().mesh(0).geometry), solidM, l));
+    INS.stump = nearSet([addI((NG.stump ??= stumpB().mesh(0).geometry), solidM, l)]);
     l.forEach((n, c) => {
       n.sk = c;
       n.k = k[c];
@@ -506,7 +552,7 @@ function generate(i) {
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
     land[0].add(m);
-    nearSet(m);
+    nearSet([m], [farI(CGF[v], solidM, l)]);
   }
   {
     const gr1 = seed(RSEED(i) + 7),
@@ -542,7 +588,7 @@ function generate(i) {
     m.receiveShadow = true;
     m.frustumCulled = false;
     land[0].add(m);
-    tufts = nearSet(m);
+    tufts = nearSet([m]);
     const fl = ['#d7809a', '#efe8cf', '#e2b23c', '#a98ac8'],
       w = new T.InstancedMesh(GG[1], petalM, 420);
     c = 0;
@@ -565,7 +611,7 @@ function generate(i) {
     w.count = c;
     w.frustumCulled = false;
     land[0].add(w);
-    if (c) nearSet(w);
+    if (c) nearSet([w]).small = 1;
     const sh = [];
     for (let k = 0; k < 2400 && sh.length < (touch ? 110 : 240); k++) {
       const x = gr1() * 300 - 150,
@@ -597,7 +643,7 @@ function generate(i) {
                 ? C1.setRGB(1.2, 1.05, 0.7)
                 : C1.setScalar(0.75 + gr1() * 0.45),
         );
-      nearSet(m);
+      nearSet([m]);
     }
   }
   // landmarks, links to the next blocks, the square

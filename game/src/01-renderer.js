@@ -76,11 +76,15 @@ const mCopy = sm(
 /* contact shade: how much of the sky each spot can see, from the depth picture. The second channel is the small shadow
    right behind an edge, which no shadow map is fine enough for: a short walk towards the sun */
 const mAO = sm(
-  `uniform sampler2D d;uniform vec2 nf,th,px;uniform vec3 sd;uniform float cs;float lz(vec2 q){float z=texture2D(d,q).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}vec3 vp(vec2 q){float z=lz(q);return vec3((q*2.-1.)*th*z,-z);}
+  `uniform sampler2D d;uniform vec2 nf,th,px;uniform vec3 sd;uniform float cs,sn;float lz(vec2 q){float z=texture2D(d,q).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}vec3 vp(vec2 q){float z=lz(q);return vec3((q*2.-1.)*th*z,-z);}
 void main(){vec3 p=vp(u);if(-p.z>200.){gl_FragColor=vec4(1.);return;}vec3 r=vp(u+vec2(px.x,0.))-p,l=p-vp(u-vec2(px.x,0.)),t=vp(u+vec2(0.,px.y))-p,b=p-vp(u-vec2(0.,px.y));vec3 dx=abs(r.z)<abs(l.z)?r:l,dy=abs(t.z)<abs(b.z)?t:b;vec3 n=normalize(cross(dx,dy));
- float a=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.2832,o=0.;for(int i=0;i<11;i++){float k=(float(i)+.5)/11.;float w=a+float(i)*2.39996;float R=1.9*k*k+.12;vec2 q=u+vec2(cos(w),sin(w))*R/(-p.z)/th*.5;vec3 v=vp(q)-p;float m=dot(v,v);o+=max(0.,dot(v,n)-.035)*max(0.,1.-m/5.5)/(sqrt(m)+.06);}float c=0.;
+ // two sizes at once: narrow gaps are found close by, large hollows further out. What stands far in front does not count
+ float a=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.2832,o=0.,o2=0.,z1=min(1.,14./(-p.z)+.35);
+ for(int i=0;i<20;i++){float fi=float(i);if(fi>=sn)break;float k=(fi+.5)/sn,w=a+fi*2.39996,R=2.3*k*k+.10;vec2 q=u+vec2(cos(w),sin(w))*R/(-p.z)/th*.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;
+  vec3 v=vp(q)-p;float m=dot(v,v),h=max(0.,dot(v,n)-.03-.0011*-p.z)/(sqrt(m)+.05);o+=h*max(0.,1.-m/7.);o2+=h*max(0.,1.-m/.55);}
+ o=(o*.85+o2*.75*z1)*11./sn;float c=0.;
  if(cs>0.&&-p.z<120.&&dot(n,sd)>.05){float st=.09+.0022*-p.z;vec3 q=p+n*.03;float j=fract(a*.7);for(int i=0;i<9;i++){q+=sd*st;vec3 w=q+sd*st*j;vec2 k=(w.xy/(-w.z)/th)*.5+.5;float dz=-w.z-lz(k);if(dz>.03&&dz<.55+st*2.){c=1.-float(i)/11.;break;}}}
- gl_FragColor=vec4(clamp(1.-o*.21,0.,1.),1.-c*cs,1.,1.);}`,
+ gl_FragColor=vec4(1./(1.+o*.25+o*o*.012),1.-c*cs,1.,1.);}`,
   {
     d: { value: null },
     nf: { value: new T.Vector2(4, 330) },
@@ -88,6 +92,7 @@ void main(){vec3 p=vp(u);if(-p.z>200.){gl_FragColor=vec4(1.);return;}vec3 r=vp(u
     px: { value: new T.Vector2() },
     sd: { value: V(0, 1, 0) },
     cs: { value: 0 },
+    sn: { value: 13 }, // how many places are asked
   },
 );
 /* smooths the grain, but not across an edge */
@@ -96,8 +101,12 @@ const mAB = sm(
   { a: { value: null }, d: { value: null }, nf: { value: new T.Vector2(4, 330) }, px: { value: new T.Vector2() } },
 );
 const mOut = sm(
-  `uniform sampler2D a,b,ao;uniform float ex,k,fl,sh,nt,ak,gr,pl;uniform vec2 px;uniform vec4 fA;uniform vec3 fT;
-vec3 tm(vec2 q){vec3 s=texture2D(a,q).rgb;vec2 o=mix(vec2(1.),texture2D(ao,q).rg,ak*(1.-smoothstep(1.6,3.4,max(s.r,max(s.g,s.b)))));
+  `uniform sampler2D a,b,ao,dz;uniform vec2 nf;uniform float ex,k,fl,sh,nt,ak,gr,pl;uniform vec2 px;uniform vec4 fA;uniform vec3 fT;
+// the shade has half the size of the picture. Along an edge only those points count that lie at the same distance
+float zl(vec2 q){float z=texture2D(dz,q).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}
+vec2 aoAt(vec2 q){if(ak<.01)return vec2(1.);vec2 c=texture2D(ao,q).rg;float z=zl(q),e=fwidth(z);if(e<.05*z*.06+.12)return c;vec2 s=vec2(0.);float w=0.;
+ for(int i=0;i<4;i++){vec2 k=q+(vec2(float(i&1),float(i>>1))*2.-1.)*px*1.4;float g=1./(.03+abs(zl(k)-z));s+=texture2D(ao,k).rg*g;w+=g;}return s/w;}
+vec3 tm(vec2 q){vec3 s=texture2D(a,q).rgb;vec2 o=mix(vec2(1.),aoAt(q),ak*(1.-smoothstep(1.6,3.4,max(s.r,max(s.g,s.b)))));
  // shade is not grey: what is hidden from the sky keeps a little of its own colour
  vec3 c=s*mix(pow(vec3(o.x),vec3(1.05,1.,.94)),vec3(1.),0.)*mix(.55,1.,o.y)+texture2D(b,u).rgb*k;c*=ex*pl;
  // ACES film curve (the fit by Stephen Hill), from linear sRGB to linear sRGB
@@ -115,6 +124,8 @@ void main(){vec3 c=tm(u);if(sh>0.){vec3 n=tm(u+vec2(px.x,0.))+tm(u-vec2(px.x,0.)
     a: { value: null },
     b: { value: null },
     ao: { value: null },
+    dz: { value: null },
+    nf: { value: new T.Vector2(4, 330) },
     ak: { value: 0.9 },
     ex: { value: 1 },
     k: { value: 1 },
@@ -161,7 +172,7 @@ function targets() {
   a1 = tgt(w / 2, h / 2, { type: T.UnsignedByteType });
   a2 = tgt(w / 2, h / 2, { type: T.UnsignedByteType });
   mrT = tgt(w / 2, h / 2);
-  mAO.uniforms.d.value = mAB.uniforms.d.value = mCopy.uniforms.d.value = dt;
+  mAO.uniforms.d.value = mAB.uniforms.d.value = mCopy.uniforms.d.value = mOut.uniforms.dz.value = dt;
   mAO.uniforms.px.value.set(2 / w, 2 / h);
   mAB.uniforms.px.value.set(2 / w, 2 / h);
   mOut.uniforms.px.value.set(1 / w, 1 / h);
@@ -189,6 +200,7 @@ function render() {
   if (aoOn) {
     const k = Math.tan((cam.fov * Math.PI) / 360);
     mAO.uniforms.th.value.set(k * cam.aspect, k);
+    mAO.uniforms.sn.value = more > 1 ? 20 : 13;
     mAO.uniforms.sd.value.copy(U.uSd.value).transformDirection(cam.matrixWorldInverse);
     mAO.uniforms.cs.value = IN || !sun.castShadow ? 0 : 0.42 * (1 - mix * 0.6) * (1 - WX.cloud * 0.6) * DN.k;
     pass(mAO, a1);

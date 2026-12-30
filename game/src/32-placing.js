@@ -82,7 +82,7 @@ function drawPlace() {
   gb.visible = gr.visible = true;
   gb.position.set(x, y + 1.8, z);
   gr.position.set(x, y + 0.3, z);
-  gm.color.set(er ? 0xff3b5c : 0x4ae220);
+  gm.color.set(er ? BADC() : OKC());
   let d = 0;
   if (!er) for (const b of around8(i, j)) if (TYPE[b.id].pop) d += homePop(b.id, b.lv, b.i, b.j, place1.id) - homePop(b.id, b.lv, b.i, b.j);
   put(

@@ -76,24 +76,23 @@ function drawRings(dt) {
   if (n) ringI.instanceMatrix.needsUpdate = ringI.instanceColor.needsUpdate = true;
 }
 /* ---------- a soft shadow right under everybody: it tells how high you are when you jump ---------- */
-const BLN = 128,
-  blobI = new T.InstancedMesh(
-    new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: T.MultiplyBlending,
-      premultipliedAlpha: true,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
-      vertexShader:
-        'varying vec2 u;varying float k;void main(){u=uv-.5;k=length(instanceMatrix[1].xyz);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position.x,0.,position.z,1.);}',
-      fragmentShader:
-        'varying vec2 u;varying float k;void main(){float a=smoothstep(.5,.06,length(u));gl_FragColor=vec4(vec3(1.-a*a*k*.62),1.);}',
-    }),
-    BLN,
-  );
+const BLN = 160,
+  blobM = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.MultiplyBlending,
+    premultipliedAlpha: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+    // the second column of the matrix is free, because the plane is flat: how dark, and round (0) or like the floor of a car (1)
+    vertexShader:
+      'varying vec2 u;varying vec2 k;void main(){u=uv-.5;k=vec2(length(instanceMatrix[1].yz),instanceMatrix[1].x);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position.x,0.,position.z,1.);}',
+    fragmentShader:
+      'varying vec2 u;varying vec2 k;void main(){vec2 q=max(abs(u)-vec2(.27,.33),0.);float a=mix(smoothstep(.5,.06,length(u)),smoothstep(.2,.0,length(q)),step(.001,k.y));gl_FragColor=vec4(vec3(1.-a*a*k.x*.62),1.);}',
+  }),
+  blobG = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  blobI = new T.InstancedMesh(blobG, blobM, BLN);
 blobI.frustumCulled = false;
 blobI.renderOrder = 1;
 blobI.count = 0;
@@ -108,10 +107,60 @@ const blob = (x, y, z, r, hard = 1) => {
   M.compose(A.set(x, g + 0.035, z), Q.identity(), V(s, Math.max(0.01, hard * (1 - h / 6) ** 2), s));
   blobI.setMatrixAt(blobN++, M);
 };
+/* the same with a direction: long and narrow, for feet and for cars. w and l are the sizes, dir the way it looks */
+const blobL = (x, y, z, dir, w, l, hard, box) => {
+  if (blobN >= BLN) return;
+  const g = Math.max(ground(x, z), topAt(x, z, y)),
+    h = Math.max(0, y - g);
+  if (g < -1.02 || h > 3) return;
+  M.compose(A.set(x, g + 0.036, z), Q.setFromEuler(E.set(0, dir, 0)), V(w, Math.max(0.01, hard * (1 - h / 3) ** 2), l));
+  if (box) M.elements[4] = 0.01;
+  blobI.setMatrixAt(blobN++, M);
+};
+/* on High every foot has its own small shadow. It gets lighter when the foot is in the air */
+function footShade(g, dir) {
+  if (!g.legs || U.uQ.value < 2) return;
+  for (const l of g.legs) {
+    const e = l.foot.matrixWorld.elements,
+      s = Math.sin(dir) * 0.06,
+      c = Math.cos(dir) * 0.06;
+    blobL(e[12] + s, Math.max(0, e[13] - 0.15), e[14] + c, dir, 0.3, 0.5, 1.25);
+  }
+}
+/* ---------- trees, rocks and crystals stand in the ground and not on it: High and Ultra ---------- */
+const RTN = 150,
+  rootI = new T.InstancedMesh(blobG, blobM, RTN),
+  ROOTR = { tree: 2.3, rock: 3.7, gem: 3.3, scrap: 4.2 };
+rootI.frustumCulled = false;
+rootI.renderOrder = 1;
+rootI.count = 0;
+scene.add(rootI);
+const UP0 = V(0, 1, 0),
+  N0 = V();
+/* only when the camera has moved on, together with the trees: see gather */
+function rootShade() {
+  let n = 0;
+  if (U.uQ.value > 1)
+    for (const q of nodes) {
+      if (n >= RTN) break;
+      if (Math.abs(q.x - nsX) > 44 || Math.abs(q.z - nsZ) > 44 || q.dead || !alive(q, 0) || q.y < -0.9) continue;
+      const s = ROOTR[q.kind] * q.s;
+      // on a slope the shade lies on the slope
+      N0.set(height(q.x - 1, q.z) - height(q.x + 1, q.z), 2, height(q.x, q.z - 1) - height(q.x, q.z + 1)).normalize();
+      M.compose(A.set(q.x, height(q.x, q.z) + 0.05, q.z), Q.setFromUnitVectors(UP0, N0), V(s, 1, s));
+      M.elements[4] = M.elements[6] = 0;
+      M.elements[5] = q.kind === 'tree' ? 0.8 : 0.62;
+      rootI.setMatrixAt(n++, M);
+    }
+  rootI.count = n;
+  rootI.instanceMatrix.needsUpdate = true;
+}
 /* a car is dark underneath, most of all where the tyres stand */
 function carShade(m, r) {
   if (r !== 'kart' && r !== 'truck') return;
-  blob(m.position.x, m.position.y, m.position.z, r === 'truck' ? 4.4 : 2.7, 0.75);
+  if (U.uQ.value > 1)
+    blobL(m.position.x, m.position.y, m.position.z, m.rotation.y, r === 'truck' ? 3.6 : 2.5, r === 'truck' ? 6.4 : 3.9, 1.05, 1);
+  else blob(m.position.x, m.position.y, m.position.z, r === 'truck' ? 4.4 : 2.7, 0.75);
   for (const w of m.children)
     if (w.name[0] === 'w') {
       A.copy(w.position).applyQuaternion(m.quaternion).add(m.position);
@@ -121,8 +170,15 @@ function carShade(m, r) {
 function drawBlobs() {
   if (play && G.ride) carShade(veh[G.ride], G.ride);
   for (const a of AV.values()) if (a.v && a.r) carShade(a.v[0], a.r);
-  if (play && !SIT && !G.ride) blob(P.p.x, P.p.y, P.p.z, 1.15);
-  for (const a of AV.values()) if (a.g.visible && !a.r) blob(a.p.x, a.p.y, a.p.z, 1.15);
+  if (play && !SIT && !G.ride) {
+    blob(P.p.x, P.p.y, P.p.z, 1.15, U.uQ.value > 1 ? 0.8 : 1);
+    footShade(hero, P.dir);
+  }
+  for (const a of AV.values())
+    if (a.g.visible && !a.r) {
+      blob(a.p.x, a.p.y, a.p.z, 1.15);
+      if (Math.hypot(a.p.x - look.x, a.p.z - look.z) < 24) footShade(a.g, a.dir);
+    }
   for (let i = 0; i < crowdN; i++) blob(folk[i].p.x, Math.max(0, height(folk[i].p.x, folk[i].p.z)), folk[i].p.z, 1.05);
   for (const b of bodies) if (!b.held) blob(b.p.x, b.p.y - b.K.r, b.p.z, b.K.r * (b.K.round ? 2.3 : 3.1), 0.9);
   blobI.count = blobN;
@@ -352,8 +408,8 @@ function walk(dt, wx, wz, m, sp) {
   P.dive = 0;
   const to = sp * (0.86 + 0.24 * P.mom) * (P.hold ? 0.78 : 1) * (1 - 0.45 * P.wade),
     grip1 = P.air > 0.05 ? 2.4 : m > 0.1 ? 9 : 12;
-  P.v.x += (wx * to * Math.min(1, m * 5) - P.v.x) * Math.min(1, dt * grip1);
-  P.v.z += (wz * to * Math.min(1, m * 5) - P.v.z) * Math.min(1, dt * grip1);
+  P.v.x += (wx * to * Math.min(1, m * 1.15) - P.v.x) * Math.min(1, dt * grip1);
+  P.v.z += (wz * to * Math.min(1, m * 1.15) - P.v.z) * Math.min(1, dt * grip1);
   if (P.air > 0.15) {
     // in the air the wind has a hand on you
     P.v.x += WIND.x * dt * 0.22;

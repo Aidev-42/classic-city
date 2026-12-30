@@ -68,6 +68,8 @@ vec3 skyC(vec3 d){float y=max(0.,d.y);vec3 zen=mix(vec3(.10,.30,.98),vec3(.006,.
  float s=max(0.,dot(d,uSd));c+=uSc*(pow(s,900.)*9.*day+pow(s,14.)*.035*(1.-uN*.6));
  if(y>.015){vec2 q=d.xz/(d.y+.16);float n=cfb(q*2.6+uT*vec2(.010,.006)),k=smoothstep(mix(.55,.30,uCl),mix(.76,.55,uCl),n)*smoothstep(.015,.2,y);float sh=cfb(q*2.6+uT*vec2(.010,.006)+uSd.xz*.12);
   vec3 lit=mix(mix(vec3(1.5),vec3(.62,.66,.72),uCl),vec3(.05,.07,.11),uN)+vec3(1.,.42,.16)*dusk*.5;c=mix(c,lit*mix(1.05,.62,smoothstep(.45,.8,sh)),k*.92);
+  // under a closed sky there is no blue left, only heavy grey that moves
+  {float ov=smoothstep(.78,1.,uCl);if(ov>0.){float g=cfb(q*1.5+uT*vec2(.016,.009))*.7+n*.3;c=mix(c,mix(vec3(.40,.45,.50),vec3(.80,.84,.88),smoothstep(.25,.75,g))*mix(1.,.05,uN)*(1.+uFl2*2.),ov*.93*smoothstep(.0,.12,y));k=max(k,ov);}}
   // the band of the Milky Way, and the moon with its dark seas
   if(uN>.5){float b=dot(d,vec3(.52,-.38,.76)),f=smoothstep(.55,.95,uN)*(1.-k)*smoothstep(.02,.3,y);vec2 mq=vec2(atan(d.z,d.x)*3.,d.y*5.);float mw=exp(-b*b*26.),mn=vn(mq*2.3)*.6+vn(mq*6.1)*.4;c+=mix(vec3(.05,.07,.13),vec3(.13,.10,.12),mn)*mw*smoothstep(.2,.75,mn)*f*1.5;
    vec2 s2=d.xz/(d.y+.35)*148.,g2=floor(s2);float h2=hs1(g2+7.);s2=fract(s2)-.5;c+=vec3(.75,.85,1.1)*step(.965-mw*.13,h2)*smoothstep(.24,0.,length(s2))*f*.55;}
@@ -85,52 +87,13 @@ const dome = new T.Mesh(
       'varying vec3 vD;varying vec3 vW;void main(){vD=position;vW=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:
       HEAD +
-      SKYF.replace(/^/, 'uniform float uCl,uGo;uniform vec3 fc;varying vec3 vD;') +
-      'void main(){vec3 d=normalize(vD);vec3 c=skyC(d);gl_FragColor=vec4(mix(fc,c,smoothstep(-.03,.09,d.y)),1.);}',
+      SKYF.replace(/^/, 'uniform float uCl,uGo,uFg;uniform vec3 fc;varying vec3 vD;') +
+      'void main(){vec3 d=normalize(vD);vec3 c=skyC(d);gl_FragColor=vec4(mix(fc,c+vec3(.5,.6,.85)*uFl2*.55,smoothstep(-.03,.09+.55*uFg,d.y)*(1.-.35*uFg*.66)),1.);}',
   }),
 );
 dome.frustumCulled = false;
 dome.renderOrder = -5;
 scene.add(dome);
-
-/* ================= Weather =================
-   It follows the slots, so everybody has the same weather at the same time. */
-const WX = { k: 'clear', rain: 0, cloud: 0.2, fog: 0, wind: 1, force: '' },
-  SEG = 360;
-const wxAt = s => {
-  const v = hash2(s * 1.37 + 11, HERE.k * 7.7 + 3);
-  return v < 0.6 ? 'clear' : v < 0.76 ? 'cloudy' : v < 0.92 ? 'rain' : 'mist';
-};
-function weather(dt) {
-  const s = Math.floor(wSlot() / SEG),
-    dry = F?.b.n === 'Desert' || F?.b.n === 'Ashland';
-  let k = WX.force || (G.step < 8 && home() ? 'clear' : wxAt(s));
-  if (k === 'rain' && dry) k = 'cloudy';
-  WX.k = k;
-  const q = Math.min(1, dt * 0.22),
-    to = (n, v) => (WX[n] += (v - WX[n]) * q);
-  to('rain', k === 'rain' ? 1 : 0);
-  to('cloud', k === 'clear' ? 0.12 : k === 'cloudy' ? 0.75 : k === 'rain' ? 1 : 0.6);
-  to('fog', k === 'mist' ? 1 : k === 'rain' ? 0.35 : 0);
-  to('wind', k === 'rain' ? 1.7 : k === 'cloudy' ? 1.3 : 1);
-  U.uCl.value = WX.cloud;
-  U.uWt.value += ((F?.b.n === 'Snowfield' ? 0 : WX.rain) - U.uWt.value) * Math.min(1, dt * (WX.rain > U.uWt.value ? 0.25 : 0.05));
-  blow(dt);
-  U.uWi.value = 0.45 + WIND.v * 0.26;
-}
-/* what the weather does to the light, after day and night have been mixed */
-function skyLight() {
-  const c = Math.max(0, WX.cloud - 0.2);
-  if (mix < 0.5) scene.fog.color.lerp(col.set('#a9c4dc'), 0.45 * ss(0.7, 0.35, camE) * (1 - c));
-  sun.intensity *= 1 - 0.55 * c;
-  U.uE.value.multiplyScalar(1 - 0.12 * c);
-  scene.fog.color.lerp(col.set(mix > 0.5 ? '#141c28' : '#a4adb4'), c * 0.6);
-  const low = ss(0.7, 0.3, camE), // looking along the ground: see further on a computer, not so far on a phone
-    far = (touch ? 215 - 60 * low : 215 + 55 * low) * (1 - 0.4 * WX.fog);
-  scene.fog.near = far * (0.44 - 0.2 * WX.fog - 0.1 * low);
-  scene.fog.far = far;
-  dome.position.copy(cam.position);
-}
 
 /* ================= Things in the air: rain, snow, leaves, petals, ash, fireflies =================
    The card moves them all by itself. The page only says what they are. */
@@ -163,11 +126,11 @@ const AIRN = touch ? 220 : 900,
         vertexShader: `attribute vec4 seed;uniform float t,y;uniform vec3 c,box,v,o;uniform vec2 s;varying vec2 q;varying float f;
 void main(){q=position.xy;f=1.;float sp=.75+.5*seed.w;vec3 p=seed.xyz*box+o*sp;if(y>.5){float w=t*(.6+seed.w)+seed.x*40.;p.x+=sin(w)*(y>2.5?1.8:.7);p.z+=cos(w*.8)*(y>2.5?1.8:.6);if(y>2.5)p.y=seed.y*3.6+.4+sin(w*.7)*.5;}
  vec3 e=c-box*.5;p=mod(p-e,box)+e;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
- if(y<.5){u=normalize(v);r=normalize(cross(u,cameraPosition-p));}else if(y>1.5&&y<2.5){float a=t*(1.5+seed.w*2.)+seed.x*30.,b=t*1.3+seed.y*20.;vec3 r2=r*cos(a)+u*sin(a);u=(u*cos(a)-r*sin(a))*(.35+.65*abs(sin(b)));r=r2;}
+ if(y<.5){u=normalize(v);r=normalize(cross(u,cameraPosition-p));f=smoothstep(5.,17.,distance(cameraPosition,p));}else if(y>1.5&&y<2.5){float a=t*(1.5+seed.w*2.)+seed.x*30.,b=t*1.3+seed.y*20.;vec3 r2=r*cos(a)+u*sin(a);u=(u*cos(a)-r*sin(a))*(.35+.65*abs(sin(b)));r=r2;}
  if(y>3.5){p.y=seed.y*8.+.3+sin(t*.5+seed.x*20.)*.6;f=.55+.45*sin(t*.9+seed.x*60.);}else if(y>2.5)f=pow(.5+.5*sin(t*2.4+seed.x*60.),3.);p+=(r*position.x*s.x+u*position.y*s.y)*(.7+.6*seed.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: `uniform vec3 k;uniform float a,y;varying vec2 q;varying float f;
-void main(){float d=length(q)*2.,o;if(y<.5)o=(1.-abs(q.x)*2.)*(1.-abs(q.y)*1.6);else if(y<1.5)o=smoothstep(1.,.35,d);else if(y<2.5)o=step(length(q*vec2(1.9,1.)),.5);else o=pow(max(0.,1.-d),2.)*f;
+void main(){float d=length(q)*2.,o;if(y<.5)o=(1.-abs(q.x)*2.)*(1.-abs(q.y)*1.6)*f;else if(y<1.5)o=smoothstep(1.,.35,d);else if(y<2.5)o=step(length(q*vec2(1.9,1.)),.5);else o=pow(max(0.,1.-d),2.)*f;
  if(o<.02)discard;gl_FragColor=vec4(k,o*a);}`,
       }),
     );
@@ -197,8 +160,18 @@ function drawAir() {
     u.k.value.set(k).multiplyScalar(m);
   };
   if (n === 'Snowfield')
-    set(1, [WIND.x * 0.45, -1.7 - WX.rain * 1.6, WIND.z * 0.45], 0.13, 0.13, '#f4f8ff', 0.35 + 0.6 * WX.rain, 1.1 - 0.7 * mix);
-  else if (WX.rain > 0.08) set(0, [WIND.x * 0.9, -25, WIND.z * 0.9], 0.022, 1.25, '#c3d4e4', 0.34 * WX.rain, 0.95 - 0.5 * mix);
+    set(1, [WIND.x * 0.5, -1.7 - WX.rain * 1.6, WIND.z * 0.5], 0.13, 0.13, '#f4f8ff', 0.35 + 0.6 * WX.rain, 1.1 - 0.7 * mix);
+  else if (WX.rain > 0.05)
+    // drizzle: few short streaks. Heavy rain: long ones, and the wind lays them on their side
+    set(
+      0,
+      [WIND.x * 1.05, -21 - 6 * WX.rain, WIND.z * 1.05],
+      0.02 + 0.012 * WX.rain,
+      0.7 + 1.1 * WX.rain,
+      '#cfdeec',
+      0.24 + 0.26 * WX.rain,
+      0.95 - 0.5 * mix + WX.flash,
+    );
   else if (AIRS[n]) set(2, [WIND.x * 0.4, -0.9, WIND.z * 0.4], AIRS[n][1], AIRS[n][1] * 1.5, AIRS[n][0], 0.95, 1 - 0.75 * mix);
   else if (mix > 0.6 && n === 'Meadow') set(3, [0, 0, 0], 0.3, 0.3, '#c8ff5a', (mix - 0.6) * 2.2, 2.6);
   else if (mix < 0.4 && WX.rain < 0.02)
@@ -215,7 +188,9 @@ function drawAir() {
     .copy(look)
     .addScaledVector(CD, camD * 0.24)
     .setY(Math.max(0, look.y) + u.box.value.y * (y > 2.5 ? 0.5 : 0.42));
-  air.geometry.instanceCount = Math.round(AIRN * airF * (y === 0 ? 1 : y === 1 ? 0.6 : y === 2 ? 0.16 : y === 3 ? 0.08 : 0.2));
+  air.geometry.instanceCount = Math.round(
+    AIRN * airF * (y === 0 ? Math.min(1, 0.12 + 0.9 * WX.rain) : y === 1 ? 0.32 + 0.5 * WX.rain : y === 2 ? 0.16 : y === 3 ? 0.08 : 0.2),
+  );
 }
 
 /* chimneys smoke, cafes steam, factories work */
@@ -280,42 +255,20 @@ const birds = (() => {
 })();
 function drawSky(dt) {
   dome.visible = camE < 0.62 || PHOTO.on > 0;
-  birds.visible = mix < 0.5 && WX.rain < 0.3 && F?.b.n !== 'Ashland';
+  birds.visible = mix < 0.5 && WX.rain < 0.3 && WX.fog < 0.6 && WIND.v < 8 && F?.b.n !== 'Ashland';
   birds.material.uniforms.t.value = t;
   birds.material.uniforms.c.value.set(Math.sin(t * 0.03) * 30, 0, Math.cos(t * 0.024) * 30);
   if (play) chimneys(dt);
   airDt = dt;
   drawAir();
+  drawDrips();
   if (play && dt) {
+    windLeaves(dt);
+    wxWarn();
     millFx(dt);
     bottle(dt);
     surfer(dt);
     drawMoving(dt);
   }
   drawParticles(dt);
-  rainSound();
-}
-/* rain on the roofs: soft noise, no sound file */
-let rainN = null;
-function rainSound() {
-  if (!ac || !gain) return;
-  const v = sound && play && !document.hidden && F?.b.n !== 'Snowfield' ? WX.rain * (IN ? 0.012 : 0.035) : 0;
-  if (!rainN) {
-    if (v < 0.002) return;
-    const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate),
-      d = b.getChannelData(0),
-      s = ac.createBufferSource(),
-      f = ac.createBiquadFilter();
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    s.buffer = b;
-    s.loop = true;
-    f.type = 'bandpass';
-    f.frequency.value = 1900;
-    f.Q.value = 0.4;
-    rainN = ac.createGain();
-    rainN.gain.value = 0;
-    s.connect(f).connect(rainN).connect(gain);
-    s.start();
-  }
-  rainN.gain.value += (v - rainN.gain.value) * 0.05;
 }

@@ -27,13 +27,14 @@ const CROWD = [],
     ['coat', 0, 3],
   ],
   CWN = CWK.length;
-/* everybody has two bodies: a good one for close by, and a light one for when the camera is far away */
-const NEARC = 24;
-for (let i = 0; i < CWN * 2; i++)
+/* everybody has three bodies: a good one for close by, a light one, and a very light one for when the camera is far away */
+const NEARC = 24,
+  FARC = 58;
+for (let i = 0; i < CWN * 3; i++)
   whenIdle(() => {
     const [top, hair, more] = CWK[i % CWN],
       far = i < CWN,
-      [lh, lr, l, la, ls] = far ? [3.3, 2.7, 2.5, 2.7, 2.8] : [1.6, 1.6, 1.5, 1.5, 1.6];
+      [lh, lr, l, la, ls] = i >= CWN * 2 ? [5.6, 4.6, 4.7, 4.8, 5] : far ? [3.3, 2.7, 2.5, 2.7, 2.8] : [1.6, 1.6, 1.5, 1.5, 1.6];
     const f = new Flesh();
     f.slot = 1;
     face(f, '#ffffff', '#ffffff', i, lh);
@@ -392,8 +393,8 @@ function draw(dt) {
       ),
     );
     M.compose(A.set(x, y, z), Q, SF1);
-    const close = Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) * (cam.fov / 30) < NEARC,
-      cm = (close && CROWD[(i % CWN) + CWN]) || CROWD[i % CWN];
+    const cd = Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) * (cam.fov / 30) * (U.uQ.value > 1 ? 1 : 1.4),
+      cm = (cd < NEARC ? CROWD[(i % CWN) + CWN] : cd > FARC ? CROWD[(i % CWN) + CWN * 2] : null) || CROWD[i % CWN];
     if (!cm) continue;
     const n1 = cm.n++,
       ga = cm.geometry.attributes,
@@ -413,10 +414,10 @@ function draw(dt) {
     ga.pk.setXYZW(n1, ...f.ck);
   }
   E.order = 'XYZ';
-  CROWD.forEach(m => {
+  CROWD.forEach((m, i) => {
     m.count = m.n;
     m.visible = m.count > 0;
-    m.castShadow = crowdPic.q > 0;
+    m.castShadow = crowdPic.q > 0 && (i < CWN * 2 || crowdPic.q > 1);
     if (!m.visible) return;
     m.instanceMatrix.needsUpdate = true;
     for (const q of ['pa', 'pb', 'pk']) m.geometry.attributes[q].needsUpdate = true;

@@ -24,6 +24,8 @@
 - **One wind for everybody.** It carries the balloon, turns the turbines, bends the flight of a ball and flies the flags.
 - **City accounts.** What comes in, what goes out, building by building, and what to do about it.
 - **A world you can touch.** Run, jump, roll, swim and climb. Carry crates and throw them. Karts slide and jump, crates tumble, trees fall, one football for everybody, rain, mist and snow.
+- **Weather for everybody.** Clear skies, drizzle, heavy rain, storms with lightning, mist, fog and snow. It is worked out from the slot, so all players on a block see the same sky.
+- **Easy to see.** Text size, strong contrast, safe colors, less motion and fewer effects are in the settings.
 - **Sounds with a place.** You hear a tree fall on your left, a kart come closer and the windmill turn. Every sound is made by the game, there is no sound file.
 - **Is Solana Classic up?** Your server keeps the record: a page at `/status`, the data at `/status.json`, a badge at `/badge.svg`.
 - **Real Proof of History.** Each browser runs a SHA-256 hash chain and the server checks it.
