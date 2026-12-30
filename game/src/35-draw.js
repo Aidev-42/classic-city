@@ -531,4 +531,5 @@ function draw(dt) {
     return;
   }
   hud(dt);
+  if (isBare()) mark.visible = arrow.visible = false; // nothing but the world
 }

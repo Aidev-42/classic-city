@@ -11,7 +11,10 @@ addEventListener('keydown', e => {
     return;
   }
   if (!$('art').hidden) return;
-  if (e.code === 'Escape' && !PHOTO.on) {
+  if (PHOTO.on) return photoKey(e, k);
+  if (e.code === 'Escape') {
+    if (isBare()) return bare(false);
+    if (!$('sealC').hidden) sealBye();
     place1 ? endPlace() : shutAll();
     return;
   }
@@ -25,6 +28,7 @@ addEventListener('keydown', e => {
     if (k === 'j') return goalsSheet();
     if (k === 'i' && home()) return booksSheet();
     if (k === 'o') return settingsSheet();
+    if (k === 'h') return bare(!isBare());
     if (k === 'n') {
       mute();
       return say(SET.x ? 'Sound off' : 'Sound on', 'Press N to change it.', 1.4);
@@ -36,7 +40,6 @@ addEventListener('keydown', e => {
       return;
     }
   }
-  if (PHOTO.on) return void (e.code === 'Escape' && photoOff());
   if (paused) return;
   if (k === 'q' && !e.repeat) return void (turnTo = camA + Math.PI / 4);
   if (k === 'v' && !e.repeat) return nextView();
@@ -216,3 +219,16 @@ for (const n of ['pointerup', 'pointercancel', 'pointerleave'])
 $('dash').onclick = e => {
   if (e.detail === 0) dash();
 };
+/* every page has a cross in the corner, and a click next to the page closes it too */
+for (const [id, x] of Object.entries({ led: 'close', pan: 'panX', mapP: 'mapX', soc: 'socX', lk: 'lkX', ins: 'insX' })) {
+  const b = el('button', { class: 'shutX', type: 'button', onclick: () => $(x).click() });
+  b.setAttribute('aria-label', 'Close');
+  $(id).firstElementChild.prepend(b);
+  if (id === 'lk') continue; // there you look at yourself, next to the page
+  let down = false;
+  $(id).addEventListener('pointerdown', e => (down = e.target === $(id) && e.offsetX < $(id).clientWidth));
+  $(id).addEventListener('click', e => {
+    if (down && e.target === $(id)) $(x).click();
+    down = false;
+  });
+}

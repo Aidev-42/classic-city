@@ -210,7 +210,7 @@ function skTick(dt) {
 
 /* ---- outside ---- */
 function toss() {
-  if (G.res.solc < 1) return say('Your purse is empty', 'Come back with one SOLC.', 2);
+  if (G.res.solc < 1) return nope('Your purse is empty', 'Come back with one SOLC.', 2);
   if (!home()) return say('A fine fountain', 'Toss a coin in your own city: your people pick it up.', 3);
   G.res.solc -= 1;
   logged('solc', -1, 'into the fountain');
@@ -227,7 +227,7 @@ function toss() {
 }
 function shift(b) {
   skill(`A shift in the ${TYPE[b.id].n}`, 3, ok => {
-    if (!ok) return say('Not your day', 'Try again.', 2);
+    if (!ok) return nope('Not your day', 'Try again.', 2);
     b.bo = Math.min(300, (b.bo || 0) + 45 * ok);
     xp(4 * ok);
     tick('shift', 1);
@@ -240,7 +240,7 @@ const OUT = {
   park: [
     'Water the trees',
     b => {
-      if (!once('water' + gk(b.i, b.j))) return say('Still wet', 'Once a day is enough.', 2);
+      if (!once('water' + gk(b.i, b.j))) return nope('Still wet', 'Once a day is enough.', 2);
       G.fm = Math.min(12, (G.fm || 0) + 2);
       G.fe = wDay();
       refresh();
@@ -255,7 +255,7 @@ const OUT = {
     'Harvest by hand',
     b =>
       skill('Harvest', 3, ok => {
-        if (!ok) return say('The stalks bend but do not break', 'Try again.', 2);
+        if (!ok) return nope('The stalks bend but do not break', 'Try again.', 2);
         const e = wDay();
         G.pan = { n: Math.min(40, (G.pan?.e === e ? G.pan.n : 0) + 4 * ok), e };
         b.bo = Math.min(300, (b.bo || 0) + 30 * ok);
@@ -295,7 +295,7 @@ const OUT = {
   green: [
     'Pick some tomatoes',
     () => {
-      if (!once('tomato')) return say('Still green', 'Come back tomorrow.', 2);
+      if (!once('tomato')) return nope('Still green', 'Come back tomorrow.', 2);
       const e = wDay();
       G.pan = { n: Math.min(40, (G.pan?.e === e ? G.pan.n : 0) + 8), e };
       refresh();
@@ -306,7 +306,7 @@ const OUT = {
   faucet: [
     'Fill your bottle',
     () => {
-      if (!once('faucet')) return say('One bottle a day', 'That is how a faucet stays open for everybody.', 3);
+      if (!once('faucet')) return nope('One bottle a day', 'That is how a faucet stays open for everybody.', 3);
       const g = grant(8, 'from the Faucet');
       sfx.coin(4);
       say(`${g} SOLC`, 'From the reserve. Thin purses get more.', 3);
@@ -447,16 +447,16 @@ const SPOT = {
   ],
 };
 function spotUse(q) {
-  if (!once('p' + q.id)) return say('Not again today', 'Come back on the next day of the chain.', 2.4);
+  if (!once('p' + q.id)) return nope('Not again today', 'Come back on the next day of the chain.', 2.4);
   SPOT[q.k][1](q);
 }
 function fish(a) {
-  if (used('fish') >= 6) return say('They stopped biting', 'Come back tomorrow.', 2.4);
+  if (used('fish') >= 6) return nope('They stopped biting', 'Come back tomorrow.', 2.4);
   P.dir = a;
   gesture('');
   skill('Wait for the bite', 2, ok => {
     once('fish', 6);
-    if (!ok) return say('It got away', 'A big one, of course.', 2);
+    if (!ok) return nope('It got away', 'A big one, of course.', 2);
     const e = wDay();
     G.pan = { n: Math.min(40, (G.pan?.e === e ? G.pan.n : 0) + 3 * ok), e };
     let m = '';
@@ -651,7 +651,7 @@ function useIn(n, b) {
       'Ask about the waves',
     ].includes(n)
   )
-    return say('Not your building', 'Only the owner can do this. Talk to the people.', 2.4);
+    return nope('Not your building', 'Only the owner can do this. Talk to the people.', 2.4);
   if (n === 'Workbench') return menu('craft');
   if (n === 'Work a shift' || n === 'Tune the machine') {
     if (b.off > 0) return restart(b, true);
@@ -699,7 +699,7 @@ function useIn(n, b) {
   if (n === 'Your name') return nameSheet();
   if (n === 'Delegate') return delegSheet();
   if (n === 'Order a coffee') {
-    if (G.res.solc < 3) return say('3 SOLC', 'A coffee is not free, not even here.', 2);
+    if (G.res.solc < 3) return nope('3 SOLC', 'A coffee is not free, not even here.', 2);
     G.res.solc -= 3;
     logged('solc', -3, 'for a coffee');
     if (mine) b.st += 3;

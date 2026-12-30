@@ -141,7 +141,7 @@ async function heatJoin() {
     await new Promise(q => setTimeout(q, 350));
   }
   RC.busy = false;
-  if (r.err) return say('No race right now.', r.err, 3);
+  if (r.err) return nope('No race right now.', r.err, 3);
   const [x, z] = TRACK[0],
     a = gateDir(0),
     i = num(r.i, 0, 11) | 0,
@@ -199,7 +199,7 @@ async function raceStart() {
   shutAll();
   const r = await askRace('go');
   RC.busy = false;
-  if (r.err && r.err !== 'The game server is offline.') return say('No race right now.', r.err, 3);
+  if (r.err && r.err !== 'The game server is offline.') return nope('No race right now.', r.err, 3);
   const [x, z] = TRACK[0],
     a = gateDir(0);
   Object.assign(RC, { on: true, n: 1, t: 0, cd: 3, was: G.ride, rec: [], recT: 0, live: !r.err && !!window.__server && !!N.uid, bad: '' });
@@ -275,7 +275,7 @@ async function raceDone(ms) {
   const r = live ? await askRace('end', { ms }) : { ms };
   if (r.err) {
     RC.heat = null;
-    return say('This lap does not count.', r.err, 4);
+    return nope('This lap does not count.', r.err, 4);
   }
   const best = myRace(),
     mine = !best || ms < best;

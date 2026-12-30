@@ -108,10 +108,17 @@ const orderCard = () => {
       el(
         'div',
         { class: 'two', style: 'margin-top:10px' },
-        ...[10, 50].map(n => btn(`Give ${n} ${RES[o.k].n}`, () => give(o.k, n) && drawSoc(), G.res[o.k] < n, n === 10 ? 'go' : '')),
+        ...[10, 50].map(n =>
+          btn(`Give ${n} ${RES[o.k].n}`, () => give(o.k, n) && (drawSoc(), gave()), G.res[o.k] < n, n === 10 ? 'go' : ''),
+        ),
       ),
     ),
   ];
+};
+/* the card you gave to glows for a moment. The page has just been drawn anew */
+const gave = () => {
+  const c = $('socB').querySelector('.cd.want');
+  if (c) yes(c);
 };
 function towerSheet() {
   const T1 = OD.tower;
@@ -203,7 +210,7 @@ const likesOf = p => (p?.li && p.li[0] === weekNow() ? p.li[1] : 0),
   topNow = id => OD.top?.id === id;
 async function vote4(p) {
   const r = await window.__ask('like', { id: p.id });
-  if (r.err && !/already voted/.test(r.err)) return say('No vote yet', r.err, 3);
+  if (r.err && !/already voted/.test(r.err)) return nope('No vote yet', r.err, 3);
   if (G.lk?.w !== weekNow()) G.lk = { w: weekNow(), d: [] };
   G.lk.d.push(p.id);
   if (!r.err) {

@@ -267,8 +267,9 @@ function drawSoc() {
                 btn(
                   'Give ' + n,
                   () => {
-                    give(k, n);
+                    if (!give(k, n)) return;
                     drawSoc();
+                    gave();
                   },
                   G.res[k] < n || HERE.k !== 0,
                 ),

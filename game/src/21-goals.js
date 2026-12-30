@@ -159,7 +159,7 @@ function quickHouse() {
     }
   if (b) return build('house', ...b);
   playSound('error');
-  say('No free place here', 'Walk a few steps onto the grass of your block and try again.', 3);
+  nope('No free place here', 'Walk a few steps onto the grass of your block and try again.', 3);
 }
 const STEPS = [
   [

@@ -364,7 +364,35 @@ try {
   // a photo with the name of the city on it
   await b.evaluate(() => (__y.photoOn(), __y.photoTake()));
   await until('a photo can be taken', () => b.evaluate(() => __y.PHOTO.blob?.size > 2000 && !document.querySelector('#shot').hidden));
+  // a large one with another look, at another time of the day. Afterwards everything is as it was
+  const px = await b.evaluate(async () => {
+    const say1 = t => [...document.querySelectorAll('#phoO button')].find(q => q.textContent === t).click(),
+      c = document.querySelector('#c'),
+      was = [c.width, c.height];
+    say1('Black and white');
+    say1('Night');
+    say1('Large');
+    await __y.photoTake();
+    const i = await createImageBitmap(__y.PHOTO.blob);
+    return { big: Math.max(i.width, i.height), same: c.width === was[0] && c.height === was[1] };
+  });
+  assert.equal(px.big, 2560, 'a large photo has more pixels than the screen');
+  assert.equal(px.same, true, 'the screen keeps its size');
+  await b.evaluate(() => (document.querySelector('#shotX').click(), document.querySelector('#phoH').click()));
+  assert.equal(await b.evaluate(() => getComputedStyle(document.querySelector('#pho')).visibility), 'hidden', 'nothing but the world');
+  await b.keyboard.press('h');
+  assert.equal(await b.evaluate(() => getComputedStyle(document.querySelector('#pho')).visibility), 'visible', 'and back');
   await b.evaluate(() => document.querySelector('#phoX').click());
+  assert.equal(await b.evaluate(() => __y.PHOTO.on), 0);
+  // a seal: the card shows the slot and the fingerprint, you can go on playing, and one press closes it
+  await b.evaluate(() => __y.sealParty(123456, '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin', '5'.repeat(88), 12));
+  assert.match(await b.evaluate(() => document.querySelector('#sealC').textContent), /City sealed.*123,456.*9xQeWv…usVFin/s);
+  assert.equal(await b.evaluate(() => __y.paused), false, 'the game goes on');
+  await b.keyboard.press('Escape');
+  assert.equal(await b.evaluate(() => document.querySelector('#sealC').hidden), true);
+  // the cross in the corner closes a page
+  await b.evaluate(() => (__y.social('people'), document.querySelector('#soc .shutX').click()));
+  assert.equal(await b.evaluate(() => document.querySelector('#soc').hidden), true);
   // a vote
   await a.evaluate(() => __y.shutAll());
   await b.evaluate(() => __y.go([...__y.N.all.values()].find(p => p.n === 'Ada').k, 0, true));

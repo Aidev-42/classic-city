@@ -32,9 +32,8 @@ function chainRead(m, live) {
 addEventListener('classic-chain', e => chainRead(e.detail, true));
 const checkpoint = () => (liveNow() && CH.h ? `block ${CH.real} ${CH.h}` : 'clock');
 const nightNow = () => {
-    if (PHOTO.n !== null) return PHOTO.n;
     if (FOUR.t > 0) return 1; // somebody had two coffees and a beer
-    const p = (phase() + (window.__ph || 0)) % 1;
+    const p = PHOTO.ph ?? (phase() + (window.__ph || 0)) % 1;
     return ss(0.6, 0.68, p) * (1 - ss(0.93, 1, p));
   },
   isNight = () => nightNow() > 0.55;

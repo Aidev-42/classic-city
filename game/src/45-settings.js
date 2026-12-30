@@ -162,6 +162,7 @@ $('moB').onclick = () => {
         ['Map', bigMap],
         ['Change the view', nextView],
         ['Take a photo', photoOn],
+        ['Hide all buttons', () => (shutAll(), bare(true))],
         ['Settings', settingsSheet],
         ['How to play', () => $('how').onclick()],
       ]

@@ -1,72 +1,245 @@
-/* ================= Photos: a clean picture of your city, with its name on it ================= */
-const PHOTO = { on: 0, e: 0.42, n: null, was: null, blob: null };
+/* ================= Photos: a clean picture of your city, with its name on it =================
+   Looks and light are three numbers in the last step of the picture, so you see them while you turn the camera.
+   A large photo is not blown up: the world is drawn once more, with more pixels. */
+const PHOTO = { on: 0, e: 0.42, ph: null, was: null, blob: null, look: 0, big: 0, words: 1 };
+/* name, colour, contrast, how pale the dark is, tint */
+const FILMS = [
+    ['None', 1, 0, 0, [1, 1, 1]],
+    ['Vivid', 1.32, 0.34, 0, [1, 1, 1]],
+    ['Warm', 1.06, 0.1, 0, [1.07, 1, 0.88]],
+    ['Cool', 0.96, 0.12, 0, [0.92, 1, 1.1]],
+    ['Soft', 0.82, -0.12, 0.07, [1.02, 1, 0.98]],
+    ['Old film', 0.42, 0.2, 0.08, [1.08, 0.99, 0.82]],
+    ['Black and white', 0, 0.42, 0, [1, 1, 1]],
+  ],
+  TIMES = [
+    ['Now', null],
+    ['Morning', 0.02],
+    ['Noon', 0.3],
+    ['Sunset', 0.57],
+    ['Night', 0.8],
+  ],
+  // the long side in pixels. A phone stops at the second one
+  SIZES = [
+    ['Normal', 0],
+    ['Large', 2560],
+    ['4K', 3840],
+  ].slice(0, touch ? 2 : 3);
+function film(i, light = 1) {
+  const u = mOut.uniforms,
+    [, a, b, c, k] = FILMS[i];
+  PHOTO.look = i;
+  u.fA.value.set(a, b, c, i ? 1 : 0);
+  u.fT.value.set(...k);
+  u.pl.value = light;
+}
+/* everything away, and back with the same key or a tap */
+function bare(on) {
+  document.body.classList.toggle('bare', on);
+  if (!on) return;
+  document.activeElement?.blur();
+  const e = $('bareN');
+  put(
+    e,
+    touch ? 'Tap to bring the buttons back' : PHOTO.on ? 'Press H or click to bring the buttons back' : 'Press H to bring the buttons back',
+  );
+  e.className = '';
+  void e.offsetWidth;
+  e.className = 'on';
+}
+const isBare = () => document.body.classList.contains('bare');
+{
+  let q = null;
+  $('c').addEventListener('pointerdown', e => {
+    q = isBare() && (PHOTO.on || e.pointerType !== 'mouse') ? [e.clientX, e.clientY] : null;
+  });
+  $('c').addEventListener('pointerup', e => {
+    if (q && Math.hypot(e.clientX - q[0], e.clientY - q[1]) < 8) bare(false);
+    q = null;
+  });
+}
+function photoMenu() {
+  const at = [...document.querySelectorAll('#phoO .sw')].map(e => e.scrollLeft); // on a phone the rows can be moved
+  const row = (n, L, is, f) => [
+    el('span', {}, n),
+    el(
+      'div',
+      { class: 'sw', role: 'group', 'aria-label': n },
+      ...L.map(([x], i) =>
+        el(
+          'button',
+          {
+            class: is(i) ? 'on' : '',
+            'aria-pressed': String(is(i)),
+            onclick: () => {
+              f(i);
+              photoMenu();
+            },
+          },
+          x,
+        ),
+      ),
+    ),
+  ];
+  const l = el('input', {
+    type: 'range',
+    min: 60,
+    max: 160,
+    step: 5,
+    value: Math.round(mOut.uniforms.pl.value * 100),
+    'aria-label': 'Light',
+  });
+  l.oninput = () => film(PHOTO.look, +l.value / 100);
+  l.onchange = () => l.blur();
+  $('phoO').replaceChildren(
+    ...row(
+      'Look',
+      FILMS,
+      i => i === PHOTO.look,
+      i => film(i, mOut.uniforms.pl.value),
+    ),
+    ...row(
+      'Time',
+      TIMES,
+      i => TIMES[i][1] === PHOTO.ph,
+      i => (PHOTO.ph = TIMES[i][1]),
+    ),
+    el('span', {}, 'Light'),
+    l,
+    ...row(
+      'Photo',
+      [...SIZES, ['City name']],
+      i => (i < SIZES.length ? i === PHOTO.big : !!PHOTO.words),
+      i => (i < SIZES.length ? (PHOTO.big = i) : (PHOTO.words = PHOTO.words ? 0 : 1)),
+    ),
+  );
+  document.querySelectorAll('#phoO .sw').forEach((e, i) => (e.scrollLeft = at[i] || 0));
+}
 function photoOn() {
   if (!play || RC.on) return;
   if (IN) closeRoom();
   if (place1) endPlace();
   shutAll();
   halt();
+  bare(false);
+  if (!$('sealC').hidden) sealBye();
   SIT = null;
-  Object.assign(PHOTO, { on: 1, e: Math.min(0.5, camE), n: null, was: [zoomU, camA, ql, aoOn, bloom] });
+  Object.assign(PHOTO, { on: 1, e: Math.min(0.5, camE), ph: null, was: [zoomU, camA, ql, aoOn, bloom] });
   zoomU = Math.min(zoomU, 0.9);
   ql = 0;
   aoOn = bloom = true;
   targets();
   U.uD.value = V(0, 0, 0); // walls stay whole in a photo
+  film(PHOTO.look);
+  photoMenu();
   $('pho').hidden = false;
 }
 function photoOff() {
   if (!PHOTO.on) return;
+  const l = PHOTO.look;
   [zoomU, camA, ql, aoOn, bloom] = PHOTO.was;
   PHOTO.on = 0;
-  PHOTO.n = null;
+  PHOTO.ph = null;
+  film(0);
+  PHOTO.look = l; // it is there again the next time
+  bare(false);
   U.uD.value = CD;
   targets();
   $('pho').hidden = true;
   $('shot').hidden = true;
   paused = false;
 }
-async function photoTake() {
-  await fonts;
-  drawParticles(0);
-  render();
+/* draws the world into c. A large one gets its own, larger targets for a moment */
+function photoDraw(c, w, h) {
   const s = ren.domElement,
-    c = document.createElement('canvas'),
-    k = Math.min(2, Math.max(1, 1600 / s.width)),
-    w = (c.width = Math.round(s.width * k)),
-    h = (c.height = Math.round(s.height * k)),
     x = c.getContext('2d'),
-    u = Math.min(w, h) / 100,
-    o = home() ? { n: G.name, k: G.k, p: city.pop } : guest ? { n: guest.n, k: HERE.k, p: guest.pop } : { n: '', k: HERE.k, p: 0 };
+    was = [W, H, more, edges];
   x.imageSmoothingQuality = 'high';
-  x.drawImage(s, 0, 0, w, h);
-  const g = x.createLinearGradient(0, h - 24 * u, 0, h);
-  g.addColorStop(0, 'rgba(4,14,10,0)');
-  g.addColorStop(1, 'rgba(4,14,10,.78)');
-  x.fillStyle = g;
-  x.fillRect(0, h - 24 * u, w, 24 * u);
-  x.fillStyle = '#fff';
-  x.textBaseline = 'alphabetic';
-  x.font = `900 ${9 * u}px "Big Shoulders Display",Impact,sans-serif`;
-  x.fillText('CLASSIC CITY', 4 * u, h - 8.4 * u);
-  x.font = `600 ${3.3 * u}px Barlow,sans-serif`;
-  x.fillText(o.n ? `${o.n}'s city, block ${o.k}, ${o.p} people` : o.k ? `Block ${o.k}` : 'Genesis', 4.2 * u, h - 4 * u);
-  x.textAlign = 'right';
-  x.fillStyle = '#9dff7a';
-  if (window.__server) x.fillText(location.host, w - 4 * u, h - 4 * u);
-  PHOTO.blob = await new Promise(y => c.toBlob(y, 'image/jpeg', 0.93));
-  if (!PHOTO.blob) return;
-  URL.revokeObjectURL($('shotI').src);
-  $('shotI').src = URL.createObjectURL(PHOTO.blob);
-  $('shot').hidden = false;
-  $('shotS').hidden = !navigator.canShare?.({ files: [new window.File([PHOTO.blob], 'classic-city.jpg', { type: 'image/jpeg' })] });
-  tone(1200, 0.05, 'square', 0.05);
-  tone(700, 0.07, 'square', 0.04, 0.06);
+  if (w <= s.width) {
+    render();
+    x.drawImage(s, 0, 0, w, h);
+    return x;
+  }
+  try {
+    W = w;
+    H = h;
+    more = 1 / QL[ql];
+    if (w * h > 5e6) edges = Math.min(edges, 2); // so many pixels need less help along the edges, and it saves memory
+    ren.setPixelRatio(1);
+    ren.setSize(w, h, false);
+    targets();
+    render(); // the first one fills the mirror of the water
+    render();
+    x.drawImage(s, 0, 0, w, h);
+  } finally {
+    [W, H, more, edges] = was;
+    ren.setPixelRatio(FULL);
+    ren.setSize(W, H, false);
+    targets();
+    render();
+  }
+  return x;
+}
+async function photoTake() {
+  if (PHOTO.busy) return;
+  PHOTO.busy = true;
+  try {
+    await fonts;
+    drawParticles(0);
+    const s = ren.domElement,
+      c = document.createElement('canvas'),
+      long = Math.max(s.width, s.height),
+      want = SIZES[PHOTO.big][1],
+      k = want ? Math.max(1, want / long) : Math.min(2, Math.max(1, 1600 / s.width)),
+      w = (c.width = Math.round(s.width * k)),
+      h = (c.height = Math.round(s.height * k)),
+      x = photoDraw(c, w, h),
+      u = Math.min(w, h) / 100,
+      o = home() ? { n: G.name, k: G.k, p: city.pop } : guest ? { n: guest.n, k: HERE.k, p: guest.pop } : { n: '', k: HERE.k, p: 0 };
+    if (PHOTO.words) {
+      const g = x.createLinearGradient(0, h - 24 * u, 0, h);
+      g.addColorStop(0, 'rgba(4,14,10,0)');
+      g.addColorStop(1, 'rgba(4,14,10,.78)');
+      x.fillStyle = g;
+      x.fillRect(0, h - 24 * u, w, 24 * u);
+      x.fillStyle = '#fff';
+      x.textBaseline = 'alphabetic';
+      x.font = `900 ${9 * u}px "Big Shoulders Display",Impact,sans-serif`;
+      x.fillText('CLASSIC CITY', 4 * u, h - 8.4 * u);
+      x.font = `600 ${3.3 * u}px Barlow,sans-serif`;
+      x.fillText(o.n ? `${o.n}'s city, block ${o.k}, ${o.p} people` : o.k ? `Block ${o.k}` : 'Genesis', 4.2 * u, h - 4 * u);
+      x.textAlign = 'right';
+      x.fillStyle = '#9dff7a';
+      if (window.__server) x.fillText(location.host, w - 4 * u, h - 4 * u);
+    }
+    PHOTO.blob = await new Promise(y => c.toBlob(y, 'image/jpeg', 0.94));
+    if (!PHOTO.blob) return nope('No photo this time', 'Try a smaller size.');
+    URL.revokeObjectURL($('shotI').src);
+    $('shotI').src = URL.createObjectURL(PHOTO.blob);
+    put($('shotN'), `${w} by ${h} pixels, ${(PHOTO.blob.size / 1e6).toFixed(1)} MB`);
+    bare(false);
+    $('shot').hidden = false;
+    $('shotS').hidden = !navigator.canShare?.({ files: [new window.File([PHOTO.blob], 'classic-city.jpg', { type: 'image/jpeg' })] });
+    tone(1200, 0.05, 'square', 0.05);
+    tone(700, 0.07, 'square', 0.04, 0.06);
+  } finally {
+    PHOTO.busy = false;
+  }
+}
+/* the keys while the camera is open */
+function photoKey(e, k) {
+  if (e.repeat) return;
+  if (e.code === 'Escape') !$('shot').hidden ? ($('shot').hidden = true) : isBare() ? bare(false) : photoOff();
+  else if (k === 'h') bare(!isBare());
+  else if (k === 'p') photoOff();
+  else if (e.code === 'Space' || k === 'enter') {
+    if (e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    if ($('shot').hidden) photoTake();
+  }
 }
 $('phoT').onclick = photoTake;
-$('phoN').onclick = () => {
-  PHOTO.n = nightNow() > 0.5 ? 0 : 1;
-};
+$('phoH').onclick = () => bare(true);
 $('phoX').onclick = photoOff;
 $('shotX').onclick = () => ($('shot').hidden = true);
 $('shotD').onclick = () => {

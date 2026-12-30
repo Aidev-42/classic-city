@@ -96,17 +96,20 @@ const mAB = sm(
   { a: { value: null }, d: { value: null }, nf: { value: new T.Vector2(4, 330) }, px: { value: new T.Vector2() } },
 );
 const mOut = sm(
-  `uniform sampler2D a,b,ao;uniform float ex,k,fl,sh,nt,ak,gr;uniform vec2 px;
+  `uniform sampler2D a,b,ao;uniform float ex,k,fl,sh,nt,ak,gr,pl;uniform vec2 px;uniform vec4 fA;uniform vec3 fT;
 vec3 tm(vec2 q){vec3 s=texture2D(a,q).rgb;vec2 o=mix(vec2(1.),texture2D(ao,q).rg,ak*(1.-smoothstep(1.6,3.4,max(s.r,max(s.g,s.b)))));
  // shade is not grey: what is hidden from the sky keeps a little of its own colour
- vec3 c=s*mix(pow(vec3(o.x),vec3(1.05,1.,.94)),vec3(1.),0.)*mix(.55,1.,o.y)+texture2D(b,u).rgb*k;c*=ex;
+ vec3 c=s*mix(pow(vec3(o.x),vec3(1.05,1.,.94)),vec3(1.),0.)*mix(.55,1.,o.y)+texture2D(b,u).rgb*k;c*=ex*pl;
  // ACES film curve (the fit by Stephen Hill), from linear sRGB to linear sRGB
  c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);c=clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);
  // colour grading: cool shade, warm light, a little contrast
  float l=dot(c,vec3(.2126,.7152,.0722));c*=mix(vec3(1.),mix(vec3(.93,.98,1.10),vec3(1.035,1.,.955),smoothstep(.03,.55,l)),gr*(1.-nt*.6));c=mix(vec3(l),c,1.05);
  // from light to the numbers a screen expects (sRGB)
  return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41666))-.055,step(.0031308,c));}
-void main(){vec3 c=tm(u);if(sh>0.){vec3 n=tm(u+vec2(px.x,0.))+tm(u-vec2(px.x,0.))+tm(u+vec2(0.,px.y))+tm(u-vec2(0.,px.y));c=clamp(c+(c-n*.25)*sh,0.,1.);}c=mix(c,vec3(1.),fl);vec2 q=u-.5;c*=1.-dot(q,q)*.36;
+void main(){vec3 c=tm(u);if(sh>0.){vec3 n=tm(u+vec2(px.x,0.))+tm(u-vec2(px.x,0.))+tm(u+vec2(0.,px.y))+tm(u-vec2(0.,px.y));c=clamp(c+(c-n*.25)*sh,0.,1.);}
+ // the look of a photo: colour, contrast, how pale the dark is, tint
+ if(fA.w>.5){float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,fA.x);c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),fA.y);c=clamp(c*fT,0.,1.);c=c*(1.-fA.z)+fA.z;}
+ c=mix(c,vec3(1.),fl);vec2 q=u-.5;c*=1.-dot(q,q)*.36;
  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}`,
   {
     a: { value: null },
@@ -119,6 +122,9 @@ void main(){vec3 c=tm(u);if(sh>0.){vec3 n=tm(u+vec2(px.x,0.))+tm(u-vec2(px.x,0.)
     sh: { value: 0 },
     nt: { value: 0 },
     gr: { value: 1 },
+    pl: { value: 1 },
+    fA: { value: new T.Vector4(1, 0, 0, 0) },
+    fT: { value: V(1, 1, 1) },
     px: { value: new T.Vector2() },
   },
 );

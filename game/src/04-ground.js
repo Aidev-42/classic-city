@@ -43,7 +43,7 @@ const GROUND = {
 const groundM = (() => {
   const m = new T.MeshLambertMaterial();
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, { uWv: { value: waveT } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW,vQ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=normal;')
@@ -51,7 +51,7 @@ const groundM = (() => {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 vQ;uniform mediump sampler2DArray uA,uX;uniform sampler2D uW;uniform vec3 uBT,uWD;\n' +
+        '#include <common>\nvarying vec3 vQ;uniform mediump sampler2DArray uA,uX;uniform sampler2D uW,uWv;uniform vec3 uBT,uWD;\n' +
           HEAD +
           MIRF +
           `
@@ -79,6 +79,13 @@ float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h
         ),
       )
 
+      // sunlight that the waves bend into a net, on everything that lies under water. It moves along the rays of the sun, and shade stays dark
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+  if(uQ>1.5&&vW.y<-1.02){float d=-1.-vW.y;vec2 q=vW.xz+uSd.xz/max(.35,uSd.y)*d*.7;float a=texture2D(uWv,q*.15+uT*vec2(.021,.012)).w,b=texture2D(uWv,q.yx*.19-uT*vec2(.015,.022)).w,k=pow(1.-min(a,b*1.15+.02),7.);
+   reflectedLight.directDiffuse*=1.+(k*4.2-.22)*smoothstep(.02,.4,d)*exp(-d*.42)*smoothstep(110.,60.,distance(cameraPosition,vW))*(1.-uN*.75);}`,
+      )
       .replace(
         '#include <emissivemap_fragment>',
         SKYL +

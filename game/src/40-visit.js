@@ -168,7 +168,7 @@ function citySheet(p) {
   ]);
 }
 function signCity(p) {
-  if (!p.len || !checkCity(p)) return say('Their history does not add up.', 'Do not sign it.');
+  if (!p.len || !checkCity(p)) return nope('Their history does not add up.', 'Do not sign it.');
   G.signs[p.id] = { i: p.len, h: p.head.slice(0, 16) };
   tick('sign', 1);
   xp(20);

@@ -154,6 +154,7 @@ $('dayB').onclick = () => {
   const o = OD.o;
   document.activeElement?.blur();
   if (!o || o.done || !give(o.k, SHARE)) return;
+  yes($('day'));
   burst(P.p.clone().add(V(0, 2.2, 0)), 16, [RES[o.k].k, GR], 6);
   if (o.mine < SHARE) say('Thank you', 'You share the reward when the floor is done.', 3);
   gT = 0;

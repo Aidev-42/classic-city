@@ -299,7 +299,7 @@ async function publish() {
     if (e?.code === 'refused' && publish.e !== e.message) {
       publish.e = e.message;
       if (e.message.startsWith('start here')) unknownCity();
-      else say('The server refused this change', e.message + '.', 5);
+      else nope('The server refused this change', e.message + '.', 5);
     }
     if (e?.code === 'invalid_argument' || e?.code === 'revoked') {
       N.write = false;

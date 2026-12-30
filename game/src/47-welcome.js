@@ -173,7 +173,7 @@ let toldKey = false;
 addEventListener('classic-nokey', () => {
   if (toldKey) return;
   toldKey = true;
-  say('Your browser cannot open your key', 'You play alone until it can. Close other tabs of the game and start the browser again.', 9);
+  nope('Your browser cannot open your key', 'You play alone until it can. Close other tabs of the game and start the browser again.', 9);
 });
 addEventListener('classic-moved', () => {
   wiped = true;

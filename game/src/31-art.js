@@ -5,7 +5,7 @@ const EDN = 10,
 function mintArt(title, p) {
   if (!G.mural || !has('gallery')) return;
   title = noLinks(str(title, 20)).trim();
-  if (title.length < 2) return say('Give it a title', 'At least two letters.');
+  if (title.length < 2) return nope('Give it a title', 'At least two letters.');
   G.ed = { t: Date.now(), n: title, p: Math.round(num(p, 1, 200)), im: imS(G.mural) };
   entry(`mint edition ${title}`);
   xp(40);
@@ -227,7 +227,7 @@ function step(dt) {
       const k = KIND[n.kind];
       if (k === 'crystal' && !G.tools.pick) {
         if (wait <= 0) {
-          say('Too hard for bare hands.', 'You need a pickaxe.', 2);
+          nope('Too hard for bare hands.', 'You need a pickaxe.', 2);
           playSound('error');
         }
         hitT = 0.5;

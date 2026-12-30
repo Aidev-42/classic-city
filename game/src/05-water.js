@@ -1,6 +1,6 @@
 /* ================= Water: waves, clear shallows, foam that runs up the shore =================
    Where the ground lies below the water comes from the same heights the feet use, so foam and colour follow every bank.
-   Low draws a calm surface with one layer of ripples. Medium adds waves, foam and light on the bottom, High mirrors the city. */
+   Low draws a calm surface with one layer of ripples. Medium adds waves and foam. High mirrors what stands around, and the sun draws its net of light on the ground below. */
 const SEAY = -1;
 U.uDe = { value: null }; // height of the ground, one number for each metre
 U.uFl = { value: 1 }; // which way the river flows
@@ -132,20 +132,20 @@ const sea = new T.Mesh(
   // big waves, then two layers of ripples. On the river they go with the stream
   vec3 g=waves(p,mix(.42,1.25,op)*mix(.8,1.25,clamp(uWi-1.,0.,1.))*calm,far*.6);
   vec2 fl=vec2(0.,-uT*uFl*rv*1.5),q=p+fl;float ne=smoothstep(130.,12.,far);
-  vec2 w=g.yz+slp(q*.071+uT*vec2(.014,.009))*mix(.13,.17,op)+slp(q.yx*.193-uT*vec2(.031,-.022))*.14*mix(.35,1.,ne)+slp(q*.53+uT*vec2(-.05,.06))*.085*ne*ne;
+  vec2 w=g.yz+slp(q*.071+uT*vec2(.014,.009))*mix(.13,.17,op)+slp(q.yx*.193-uT*vec2(.031,-.022))*.14*mix(.35,1.,ne),wm=w;w+=slp(q*.53+uT*vec2(-.05,.06))*.085*ne*ne;
   vec3 n=normalize(vec3(-w.x,1.,-w.y)),r=reflect(-v,n);r.y=abs(r.y);
   // what it mirrors: the sky with its clouds, and on High the city
   vec3 sky=mix(vec3(1.12,1.13,1.12),vec3(.34,.55,.96),pow(r.y,.5))*uE;
   {vec2 cq=r.xz/(r.y+.2);float cn=vn(cq*4.+uT*.02)*.6+vn(cq*9.+uT*.03)*.4;sky=mix(sky,vec3(1.1)*uE,smoothstep(.45,.8,cn+uCl*.25)*.34*(1.-uN*.6));}
-  if(uQ>1.5){vec3 rf=reflect(-v,normalize(vec3(-w.x*.3,1.,-w.y*.3)));rf=normalize(vec3(rf.x,max(abs(rf.y),.04),rf.z));vec4 mr=mir(vW,rf);sky=mix(sky,mr.rgb,mr.a);}
+  float mk=0.;if(uQ>1.5){vec3 rf=reflect(-v,normalize(vec3(-wm.x*.3,1.,-wm.y*.3)));rf=normalize(vec3(rf.x,max(abs(rf.y),.04),rf.z));vec4 mr=mirW(vW,rf);sky=mix(sky,mr.rgb,mr.a);mk=mr.a;}
   float nv=max(0.,dot(n,v)),fr=.02+.98*pow(1.-nv,5.),cl=cloud();
   // light goes in, and what comes back is green where it is shallow and nearly black where it is deep
   float way=dp/max(.35,v.y);vec3 deep=mix(vec3(.085,.30,.27),vec3(.010,.062,.092),1.-exp(-way*.55));
   vec3 sun=uSc*dl*cl,c=deep*(sun*.32*clamp(1.+dot(n.xz,uSd.xz)*2.6,.35,2.)+uE*.55*(1.-(w.x+w.y)*.5));
   // a wave with the sun behind it is lit from inside
   c+=vec3(.03,.16,.13)*uSc*cl*smoothstep(-.02,.16,vH+g.x*.5)*pow(max(0.,dot(v,-normalize(vec3(uSd.x,-.12,uSd.z)))),3.)*.55;
-  c=mix(c,sky,clamp(fr*1.35+.03,0.,1.));
-  float sp=mix(420.,70.,smoothstep(8.,120.,far));c+=uSc*cl*pow(max(0.,dot(r,uSd)),sp)*(sp*.0075+.4);c+=vec3(.10,.17,.15)*lamps(n)*2.;
+  c=mix(c,sky,clamp(fr*1.35+.03+mk*.17*(1.-fr),0.,1.));
+  float sp=mix(420.,70.,smoothstep(8.,120.,far));c+=uSc*cl*pow(max(0.,dot(r,uSd)),sp)*(sp*.0075+.4)*mix(1.,.09,uN);c+=vec3(.10,.17,.15)*lamps(n)*2.;
   if(uWt>.02){vec2 rp=p*1.7,ri=floor(rp),rf=fract(rp)-.5;float rh=hs1(ri),ra=fract(uT*1.4+rh);c+=sky*smoothstep(.06,0.,abs(length(rf)-ra*.45))*(1.-ra)*uWt*.35;}
   // foam: a net that opens and closes, at the edge, on the lines that run up the shore, and on the crests out at sea
   float n1=vn(p*.55+uT*.05),n2=vn(p*1.9-uT*.12),lace=1.-min(texture2D(uWv,q*.115+uT*vec2(.006,.004)+w*.08).w,texture2D(uWv,q*.21-uT*vec2(.007,.009)).w*1.25),
@@ -153,9 +153,9 @@ const sea = new T.Mesh(
    lap=.5+.5*sin(uT*.8+n1*9.+p.x*.11-p.y*.09),ed=smoothstep(.05+.17*lap*mix(.7,1.3,op),.0,dp)*mix(.62,.95,n2),cr=op*smoothstep(.13,.27,vH+(n1-.5)*.16)*smoothstep(1.05,1.9,uWi+.35)*ne,
    am=clamp(max(ed*.86,max(ln*str,cr*.7)),0.,1.),fo=smoothstep(1.02-am*.62,1.22-am*.5,lace+n2*.16)*smoothstep(0.,.12,am)*mix(.55,1.,ne);
   vec3 white=vec3(.80,.84,.85)*(sun*.30+uE*.62);c=mix(c,white,fo*.88);
-  // the net of light on the bottom, only where you can see down
+  // the net of light on the bottom, only where you can see down. High draws it on the ground itself, in 04-ground.js
   float a=mix(smoothstep(0.,.07,dp)*.30,.975,1.-exp(-max(0.,way-.05)*1.05));
-  float ca=min(texture2D(uWv,p*.19+uT*vec2(.03,.017)).w,texture2D(uWv,p.yx*.23-uT*vec2(.021,.03)).w);c+=uSc*vec3(.75,1.,.85)*dl*cl*pow(1.-ca,9.)*.085*smoothstep(.05,.35,dp)*exp(-way*1.3)*(1.-fr)*ne;
+  if(uQ<1.5){float ca=min(texture2D(uWv,p*.19+uT*vec2(.03,.017)).w,texture2D(uWv,p.yx*.23-uT*vec2(.021,.03)).w);c+=uSc*vec3(.75,1.,.85)*dl*cl*pow(1.-ca,9.)*.085*smoothstep(.05,.35,dp)*exp(-way*1.3)*(1.-fr)*ne;}
   a=max(max(a,fo*.92),fr*.9*smoothstep(0.,.05,dp));gl_FragColor=vec4(mix(c,fc,hz),a);}`,
   }),
 );

@@ -656,7 +656,7 @@ function build(id, i, j) {
   const q = TYPE[id],
     e = canAt(id, i, j);
   if (e || lack(q.c) || G.step < q.u) {
-    say(e || 'Not enough materials.');
+    nope(e || 'Not enough materials.');
     playSound('error');
     return false;
   }

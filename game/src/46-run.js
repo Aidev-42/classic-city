@@ -189,7 +189,7 @@ function runStart() {
   SIT = null;
   if (PO.at && (postNear() > 14 || east(P.p) !== east(PO.at))) P.p.set(PO.at.x + 1.6, 0, PO.at.z + 1.6);
   const R = { L: postPlaces(), last: [], n: 0, pts: 0, t: 0, left: 0, fast: 0, to: null, fly: [], lay: [] };
-  if (R.L.length < 3) return say('No place to drive here', 'Clear some trees around your House first.', 3);
+  if (R.L.length < 3) return nope('No place to drive here', 'Clear some trees around your House first.', 3);
   Object.assign(RC, { on: true, n: 1, t: 0, cd: 3, was: G.ride, rec: [], recT: 0, live: false, bad: '', heat: null, run: R, said: 0 });
   G.ride = 'kart';
   P.v.set(0, 0, 0);

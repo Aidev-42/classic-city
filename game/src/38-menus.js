@@ -6,7 +6,7 @@ const costs = c =>
 let bcat = 'home';
 function menu(kind) {
   if (!play) return;
-  if (kind === 'build' && !home()) return say('Not on this block', 'Go home to build. You can gather anywhere.', 3);
+  if (kind === 'build' && !home()) return nope('Not on this block', 'Go home to build. You can gather anywhere.', 3);
   if (place1) endPlace();
   const open = !$('pan').hidden && $('pan').dataset.k === kind;
   shutAll();

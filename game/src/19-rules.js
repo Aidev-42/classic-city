@@ -27,8 +27,22 @@ const say = (a, b = '', s = 3.4) => {
     m.append(x);
   }
   m.append(b);
+  m.className = '';
+  void m.offsetWidth; // a new message moves again, even when the old one is still there
   m.className = 'on';
   wait = s;
+};
+/* a short glow on something that has just worked */
+const yes = e => {
+  e.classList.remove('yes');
+  void e.offsetWidth;
+  e.classList.add('yes');
+};
+/* the same line when something did not work: a red edge, a short shake, a low sound */
+const nope = (a, b = '', s = 3) => {
+  say(a, b, s);
+  $('msg').classList.add('bad');
+  playSound('error');
 };
 const pack = () => ({
     ...G,
@@ -128,12 +142,12 @@ function ride() {
   if (IN) return say('Not in here.', 'Go outside first.', 2);
   SIT = null;
   const o = ['', ...Object.keys(RIDE).filter(k => G.tools[k])];
-  if (o.length < 2) return say('No vehicle yet.', 'Craft a kart in the workshop.');
+  if (o.length < 2) return nope('No vehicle yet.', 'Craft a kart in the workshop.');
   if (P.hold) letGo();
   P.roll = -1;
   P.act = '';
-  if (fly() && BAL.up > 6) return say('Too high to land.', 'Let the air cool down first.', 2);
-  if (!inside(P.p.x, P.p.z) || (fly() && height(P.p.x, P.p.z) > 8)) return say('Not here.', 'Move to flat land first.', 2);
+  if (fly() && BAL.up > 6) return nope('Too high to land.', 'Let the air cool down first.', 2);
+  if (!inside(P.p.x, P.p.z) || (fly() && height(P.p.x, P.p.z) > 8)) return nope('Not here.', 'Move to flat land first.', 2);
   G.ride = o[(o.indexOf(G.ride) + 1) % o.length];
   letBurn();
   CAR.st = CAR.yr = 0;

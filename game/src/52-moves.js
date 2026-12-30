@@ -281,7 +281,7 @@ function canSwim(x, z, px, pz) {
   if (!brOpen() && (x - riverX(z)) * (px - riverX(pz)) <= 0) {
     if (Date.now() > curT) {
       curT = Date.now() + 6000;
-      say('The current is too strong here', 'Build the bridge to get to the other side.', 3);
+      nope('The current is too strong here', 'Build the bridge to get to the other side.', 3);
     }
     return false;
   }
@@ -609,6 +609,7 @@ function drawHero(dt) {
   HS.turn = P.turn;
   HS.bike = R === 'hover';
   HS.air = !R && P.air > 0.03 && !sw ? P.vy : undefined;
+  HS.gap = P.p.y - P.gy;
   HS.land = R ? 0 : P.land;
   P.land = 0;
   HS.swim = sw;
@@ -700,6 +701,7 @@ function peerRig(a, d, v, seat, rd, u, dt) {
   const up = !rd && !s.swim && a.p.y > g + 0.3 && Math.abs(a.vy) > 0.8;
   s.land = !up && s.air !== undefined && s.air < -2 ? -s.air : 0;
   s.air = up ? a.vy : undefined;
+  s.gap = a.p.y - g;
   if (d.q && !a.rolls) a.roll = 0;
   a.rolls = !!d.q;
   if (a.roll !== undefined && (a.roll += dt / ROLL) >= 1) a.roll = undefined;

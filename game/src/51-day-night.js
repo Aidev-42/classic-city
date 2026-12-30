@@ -4,7 +4,7 @@
 const DN = { up: 1, gold: 0, moon: 0, late: 0, k: 1 },
   MOON = V(-0.8, 0.5, -0.33).normalize(),
   DNS = 110, // how far away the lamp stands
-  dayAt = () => (phase() + (window.__ph || 0)) % 1;
+  dayAt = () => PHOTO.ph ?? (phase() + (window.__ph || 0)) % 1; // the camera can choose its own time
 U.uGo = { value: 0 }; // golden hour, 0 to 1
 U.uLa = { value: 0 }; // how late it is: one light after the other goes out behind the windows
 function dayNight(out) {

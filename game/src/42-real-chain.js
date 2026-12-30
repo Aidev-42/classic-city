@@ -51,12 +51,9 @@ function sendSeal() {
     RL.note = 'Sent. Waiting for finality on the real chain.';
     const r = await window.__ask('sealed', { tx: s.tx });
     RL.note = '';
-    if (!r.err) {
-      xp(50);
-      entry(`sealed on chain in slot ${r.slot}`);
-      sfx.build();
-      for (let i = 0; i < 3; i++) burst(V(P.p.x, 3, P.p.z), 40, [GR, YE, CY, '#fff'], 12);
-    }
+    const w = { sig: r.sig, print: j.to, len: j.len };
+    if (!r.err) sealDone(r.slot, w);
+    else if (r.sig) SP.wait = w; // it may still arrive
     return r;
   });
 }
@@ -185,7 +182,7 @@ function realTab(B) {
       );
   }
   L.push(...sealSteps());
-  if (RL.note) L.push(el('p', { role: 'status' }, RL.note));
+  if (RL.note) L.push(el('p', { role: 'status', class: RL.busy ? 'nte' : 'nte bad' }, RL.note));
   if (CH.hist.length)
     L.push(
       el('h3', {}, 'Latest real blocks'),

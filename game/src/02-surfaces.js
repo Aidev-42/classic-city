@@ -243,11 +243,16 @@ const WPOS =
   '#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;';
 /* what a mirror sees, as far as it is in the picture: walks along the look and stops where something stands in the way */
 const MIRF = `uniform sampler2D uRc;uniform mat4 uPV;uniform float uMi;
-vec4 mir(vec3 p,vec3 r){if(uMi<.5)return vec4(0.);float s=.35,l=0.,j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));s*=.85+.3*j;vec4 o=vec4(0.);
- for(int i=0;i<24;i++){vec4 c=uPV*vec4(p+r*s,1.);vec2 q=c.xy/c.w*.5+.5;if(c.w<4.||q.x<0.||q.x>1.||q.y<0.||q.y>1.)break;float z=texture2D(uRc,q).a,d=c.w-z;
-  if(d>.02&&d<(s-l)*1.4+.8){float a=l,b=s;for(int k=0;k<4;k++){float m=(a+b)*.5;vec4 e=uPV*vec4(p+r*m,1.);if(e.w>texture2D(uRc,e.xy/e.w*.5+.5).a)b=m;else a=m;}
-   c=uPV*vec4(p+r*b,1.);q=c.xy/c.w*.5+.5;vec2 g=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(0.),vec2(.12),1.-q);o=vec4(texture2D(uRc,q).rgb,g.x*g.y*smoothstep(70.,35.,s));break;}
-  l=s;s*=1.24;}return o;}`;
+// the place in the picture, how sure it is, and how far away it stands
+vec4 mirP(vec3 p,vec3 r){if(uMi<.5)return vec4(0.);float s=.3,l=0.,j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));s*=.9+.2*j;vec4 o=vec4(0.);
+ for(int i=0;i<28;i++){vec4 c=uPV*vec4(p+r*s,1.);vec2 q=c.xy/c.w*.5+.5;if(c.w<4.||q.x<0.||q.x>1.||q.y<0.||q.y>1.)break;float z=texture2D(uRc,q).a,d=c.w-z;
+  if(d>.02&&d<(s-l)*1.5+.9){float a=l,b=s;for(int k=0;k<5;k++){float m=(a+b)*.5;vec4 e=uPV*vec4(p+r*m,1.);if(e.w>texture2D(uRc,e.xy/e.w*.5+.5).a)b=m;else a=m;}
+   c=uPV*vec4(p+r*b,1.);q=c.xy/c.w*.5+.5;vec2 g=smoothstep(vec2(0.),vec2(.09,.05),q)*smoothstep(vec2(0.),vec2(.09,.07),1.-q);o=vec4(q,g.x*g.y*smoothstep(70.,38.,b),b);break;}
+  l=s;s*=1.21;}return o;}
+vec4 mir(vec3 p,vec3 r){vec4 m=mirP(p,r);return m.z>0.?vec4(texture2D(uRc,m.xy).rgb,m.z):vec4(0.);}
+// on moving water a mirrored thing is sharp where it touches the water and soft higher up
+vec4 mirW(vec3 p,vec3 r){vec4 m=mirP(p,r);if(m.z<=0.)return vec4(0.);vec2 e=vec2(.0012,.0034)*clamp(m.w*.45,.35,3.5);vec3 c=texture2D(uRc,m.xy).rgb*.3;
+ c+=(texture2D(uRc,m.xy+vec2(e.x,e.y)).rgb+texture2D(uRc,m.xy+vec2(-e.x,e.y)).rgb+texture2D(uRc,m.xy+vec2(e.x,-e.y)).rgb+texture2D(uRc,m.xy-vec2(e.x,e.y)).rgb)*.175;return vec4(c,m.z);}`;
 const SKYL =
   '{vec3 un=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*uE*mix(vec3(.40,.36,.29),vec3(.80,.90,1.10),un.y*.5+.5);}';
 const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*lamps(inverseTransformDirection(normal,viewMatrix));';

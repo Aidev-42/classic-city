@@ -4,8 +4,8 @@ const DEP = 20,
   nameBy = s => (G.dn === s ? N.uid || 'me' : others().find(p => p.dn === s)?.id);
 function takeName(s) {
   s = String(s).toLowerCase().trim();
-  if (!nameOk(s)) return say('Choose another name', '3 to 12 letters or numbers, starting with a letter.');
-  if (nameBy(s)) return say('Taken', `${s}.classic belongs to somebody else.`);
+  if (!nameOk(s)) return nope('Choose another name', '3 to 12 letters or numbers, starting with a letter.');
+  if (nameBy(s)) return nope('Taken', `${s}.classic belongs to somebody else.`);
   if (G.dn || G.res.solc < DEP) return;
   G.res.solc -= DEP;
   logged('solc', -DEP, 'deposit for your name');

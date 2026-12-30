@@ -58,8 +58,8 @@ function mintCoin(n) {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 8);
-  if (n.length < 2) return say('Pick a name', '2 to 8 letters or numbers.');
-  if (coinsAll().some(c => c.n === n)) return say('Taken', 'A coin with this name is already on the market.');
+  if (n.length < 2) return nope('Pick a name', '2 to 8 letters or numbers.');
+  if (coinsAll().some(c => c.n === n)) return nope('Taken', 'A coin with this name is already on the market.');
   if (G.tk || G.res.solc < 100) return;
   G.res.solc -= 100;
   logged('solc', -100, `to launch ${n}`);
