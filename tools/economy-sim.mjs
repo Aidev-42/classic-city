@@ -86,7 +86,7 @@ export function world(N, days, { active = 0.35, frugal = 0.3, quit = 0, joined =
           fl,
           g,
         });
-      want += aided(c.pop) * aid(hold, g, c.pop) * EC.basic * 1.2;
+      want += aided(c.pop, g) * aid(hold, g, c.pop) * EC.basic * 1.2;
       const sp = Math.min(c.hh + f.basic * dt, f.spend * dt),
         r = f.spend > 0 ? sp / f.spend : 0,
         till = (f.rent + f.food + f.shop + f.fun + f.fee * 0.5) * r;

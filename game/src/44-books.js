@@ -18,8 +18,19 @@ function books() {
       f = up1(b) ? keepOf(lvl(b)) * 60 * slow : 0;
     wait1 += b.st;
     if (b.st >= stCap(b) - 0.5 && r > 0.05) full++;
-    sum[q.pop ? 'homes' : b.id === 'val' ? 'net' : b.id === 'faucet' ? 'tap' : b.id === 'farm' || b.id === 'green' ? 'food' : SELLS[b.id] ? 'shop' : 'fun'] +=
-      r;
+    sum[
+      q.pop
+        ? 'homes'
+        : b.id === 'val'
+          ? 'net'
+          : b.id === 'faucet'
+            ? 'tap'
+            : b.id === 'farm' || b.id === 'green'
+              ? 'food'
+              : SELLS[b.id]
+                ? 'shop'
+                : 'fun'
+    ] += r;
     sum.wages += w;
     sum.fix += f;
     rows.push({ b, r, w, f, n: r - w - f });
@@ -93,11 +104,30 @@ function booksHelp(o) {
       `${o.full} ${o.full === 1 ? 'till is' : 'tills are'} full`,
       `A full till takes no more, so that money is lost for you. Walk past to collect it, or build a Wallet: it collects from everything within 3 tiles.`,
     ]);
-  if (city.pop > 6 && miss)
+  if (city.pop > 6 && miss) {
+    // how many people are served, and how many buildings that would take
+    const [k, v] = miss,
+      n = { food: city.food, shop: EL?.shop || 0, fun: EL?.fun || 0 }[k] || 0,
+      gap = Math.max(0, city.pop - n),
+      many = (name, one, top = 3) => {
+        const a = Math.ceil(gap / one),
+          b = Math.ceil(gap / one / top);
+        return `about ${a.toLocaleString('en')} more ${a === 1 ? name : name + 's'}${a > b ? `, or ${b.toLocaleString('en')} at level ${top}` : ''}`;
+      },
+      serve = `${Math.floor(Math.min(n, city.pop)).toLocaleString('en')} of ${city.pop.toLocaleString('en')} people`;
     L.push([
-      `${(miss[1] * 60).toFixed(1)} a minute leaves town`,
-      `People spend it elsewhere on ${{ food: 'food. Build a Farm or a Greenhouse', shop: 'shopping. Build a Shop or a Cafe', fun: `going out. Build or upgrade a ${fun1.join(', a ')}`, fee: 'network fees. Build a Validator' }[miss[0]]}.`,
+      `People would spend ${(v * 60).toFixed(1)} more a minute here`,
+      k === 'fee'
+        ? 'Nobody runs the network, so the fees go to other towns. Build a Validator.'
+        : gap < 1
+          ? 'You have enough to offer, but the mood keeps them at home. Parks, Fountains and a Town hall help.'
+          : k === 'food'
+            ? `Your farms feed ${serve}. Build ${many('Greenhouse', TYPE.green.food)}.`
+            : k === 'shop'
+              ? `Your shops and cafes serve ${serve}. Build ${many('Shop', SELLS.shop)}.`
+              : `There is something to do for ${serve}. Build or upgrade a ${fun1.join(', a ')}. Each one counts, and nobody needs to serve them all.`,
     ]);
+  }
   if (o.net < -0.5) {
     const w = o.rows
       .filter(r => r.n < -0.3 && r.w > 0)
@@ -135,7 +165,8 @@ function booksSheet(sort = 'n') {
   if (!FW || !G.b.length) return sheet('City accounts', [para('Build your first House. Then people move in and pay rent.')]);
   const o = books(),
     good = o.net >= -0.05,
-    line = (n, v, x) => v > 0.04 && el('li', {}, el('b', {}, n), el('em', {}, x), el('span', {}, v.toFixed(1))),
+    line = (n, v, x) =>
+      Math.abs(v) > 0.04 && el('li', {}, el('b', {}, n), el('em', {}, x), el('span', {}, (v < 0 ? '−' : '') + Math.abs(v).toFixed(1))),
     rows = o.rows
       .filter(r => r.r + r.w + r.f > 0.05)
       .sort((a, b) => (sort === 'n' ? a.n - b.n : sort === 'r' ? b.r - a.r : b.w + b.f - a.w - a.f));
@@ -157,6 +188,20 @@ function booksSheet(sort = 'n') {
     ),
     ...booksHelp(o).map(([a, b, go]) =>
       el('div', { class: 'cd want' }, el('b', {}, a), el('em', {}, b), ...(go ? [btn(go[0], go[1], false, 'go')] : [])),
+    ),
+    el('h3', {}, 'Why both grow together'),
+    fineP(
+      'Wages go round: people earn them, spend them in your city, and they land in your tills again. So a larger city takes more and pays more. What stays with you, once the money has gone round:',
+    ),
+    list1(
+      line(
+        'Support',
+        (FW.basic || 0) * 60,
+        'From the reserve to your people. The more of them, the more. The fuller your purse, the less.',
+      ),
+      line('Other towns', -(FW.leak || 0) * 60, 'What people cannot buy here, half of it. The other half they keep for later.'),
+      line('Builders from outside', -o.sum.fix * (1 - localPart(holdings(), gv, city.pop)), 'Their part of the repairs.'),
+      line('Network', -(FW.fee || 0) * 30, 'Half of the fees goes to the network.'),
     ),
     el('h3', {}, 'What comes in'),
     list1(

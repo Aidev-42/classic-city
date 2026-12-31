@@ -12,7 +12,7 @@ let fl = 1,
   OWE = { r: 0, t: 0, said: -1e9 }; // wages and repairs that nobody could pay, a second, and for how long already
 const flow = () => fl,
   perkAll = () => perk() * (final1() ? 1.1 : 1) * (lawOf('mix') === 1 ? 1.2 : lawOf('mix') === 2 ? 0.85 : 1),
-  askRate = () => aided(city.pop) * aid(holdings(), gv, city.pop) * EC.basic * perkAll() + (has('faucet') ? 0.1 : 0),
+  askRate = () => aided(city.pop, gv) * aid(holdings(), gv, city.pop) * EC.basic * perkAll() + (has('faucet') ? 0.1 : 0),
   rawRate = () => askRate() * 60;
 /* money from the reserve: thin purses get all of it, full ones less */
 const grant = (n, why = 'from the reserve') => {

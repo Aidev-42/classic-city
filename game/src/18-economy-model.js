@@ -10,8 +10,10 @@
 const EC = {
   basic: 0.03,
   aidPop: 60,
-  more: 22, // and what a large city gets on top, slowly but without an end, so that growing is always worth it
-  morePop: 300,
+  few: 22, // a little for the people after the first sixty, always
+  more: 0.2, // and what a large city gets on top while the reserve can spare it, so that growing is always worth it
+  morePow: 0.86,
+  save: 0.5, // of what people cannot buy at home, this part stays in their pockets. The rest is spent in other towns
   aidHold: 2500,
   big: 5, // a large city needs a larger purse for its wages: up to six times as much before it counts as rich
   bigPop: 2500,
@@ -30,9 +32,15 @@ const EC = {
 };
 const SELLS = { shop: 16, cafe: 10 },
   FUNS = { arena: 44, gallery: 16, cafe: 6, school: 10, clinic: 12, docs: 8, launch: 20, museum: 14, surf: 10, hall: 4 };
-/* small cities get support for everybody, large ones for about the first sixty and a little for the others.
+/* small cities get support for everybody, large ones for about the first sixty and for every fifth to eighth of the others.
    The more you hold, the less you need it. The server knows the same numbers (support in server/rules.js) */
-const aided = pop => EC.aidPop * (1 - Math.exp(-pop / EC.aidPop)) + EC.more * Math.log(1 + pop / EC.morePop),
+const /* what large cities get on top depends on how full the reserve is: all of it above three fifths, nothing at a quarter.
+     So today growing pays well, and with ten thousand busy cities there is still enough for everybody */
+  spare = g => Math.max(0, Math.min(1, (Math.cbrt(g) - 0.25) / 0.35)),
+  aided = (pop, g = 1) =>
+    EC.aidPop * (1 - Math.exp(-pop / EC.aidPop)) +
+    EC.few * Math.log(1 + pop / 300) +
+    EC.more * Math.max(0, pop - 60) ** EC.morePow * spare(g),
   /* how much more a city of this size needs in its purse than a village */
   sizeOf = pop => 1 + EC.big * (1 - Math.exp(-pop / EC.bigPop)),
   /* 1 while the reserve is full, and quickly less when it is not. full is the part of all SOLC that is in it */
@@ -56,7 +64,7 @@ function circuit(o) {
     p = Math.max(1, o.pop),
     keep = Math.max(0.6, Math.min(1, 0.55 + (0.6 * o.mood) / 100)),
     L = { rent: 1, food: Math.min(1, o.food / p), shop: Math.min(1, o.shop / p), fun: Math.min(1, o.fun / p), fee: o.live ? 1 : 0 },
-    r = { spend: S, basic: aided(o.pop) * aid(o.hold, o.g, o.pop) * EC.basic * o.perk * o.fl, miss: {} };
+    r = { spend: S, basic: aided(o.pop, o.g) * aid(o.hold, o.g, o.pop) * EC.basic * o.perk * o.fl, miss: {} };
   const W = shares(o.pop);
   let loc = 0;
   for (const k in W) {
@@ -65,7 +73,9 @@ function circuit(o) {
     r.miss[k] = full - r[k];
     loc += r[k];
   }
-  r.leak = S - loc;
+  // what they do not find here they buy elsewhere, or they keep the money and spend it next time
+  r.leak = (S - loc) * (1 - EC.save * spare(o.g ?? 1));
+  r.spend = loc + r.leak;
   r.local = S > 1e-9 ? loc / S : 1;
   return r;
 }

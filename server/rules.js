@@ -21,15 +21,12 @@ const HOMES = { house: 4, rows: 9, tower: 20 },
 export const mostPeople = b => b.reduce((a, [id, , , l]) => a + (HOMES[id] ? Math.max(1, Math.round(HOMES[id] * LEVEL[l] * 2.12)) : 0), 0);
 /* the support for this many people, and how much less of it a full purse gets: a large city may hold more.
    The same numbers as aided, sizeOf and aid in game/src/18-economy-model.js. g is how generous the reserve is */
+const spare = g => Math.max(0, Math.min(1, (Math.cbrt(g) - 0.25) / 0.35));
 export const support = (people, hold, g = 1) =>
-  ((60 * (1 - Math.exp(-people / 60)) + 22 * Math.log(1 + people / 300)) * 1.8) /
+  ((60 * (1 - Math.exp(-people / 60)) + 22 * Math.log(1 + people / 300) + 0.2 * Math.max(0, people - 60) ** 0.86 * spare(g)) * 1.8) /
   (1 + hold / (2500 * (1 + 5 * (1 - Math.exp(-people / 2500))) * g + 400));
 /* the most SOLC a minute: support for the people with every bonus there is, a faucet, stake rewards and small jobs */
-export const mostIncome = (b, hold) =>
-  40 +
-  support(mostPeople(b), hold) * 2.8 +
-  (b.some(q => q[0] === 'faucet') ? 18 : 0) +
-  hold * 0.0006;
+export const mostIncome = (b, hold) => 40 + support(mostPeople(b), hold) * 2.8 + (b.some(q => q[0] === 'faucet') ? 18 : 0) + hold * 0.0006;
 export const levels = b => b.reduce((a, [id, , , l]) => a + (DECOR.has(id) ? 0 : l), 0);
 const ROOM = { hold: 2500, give: 3000, gift: 600, fee: 60, hash: 16_000, built: 40 };
 export function roomFor(book, old, now) {

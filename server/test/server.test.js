@@ -467,7 +467,7 @@ test('nobody earns faster than a city can: many small steps are counted together
   assert.ok(hold <= 100 + 2600, 'it stops after what fits at once: ' + hold);
   // a refused step costs nothing, and time heals it
   assert.equal(checkPlayer('a', at(hold + 50, t + 60_000), all, t + 60_000, book), '');
-  assert.ok(mostIncome(b, 0) > 80 && mostIncome(b, 0) < 260, String(mostIncome(b, 0)));
+  assert.ok(mostIncome(b, 0) > 80 && mostIncome(b, 0) < 290, String(mostIncome(b, 0)));
   assert.ok(mostIncome(b, 20_000) < mostIncome(b, 0) / 2, 'a full purse gets less support');
   // eight hours without a connection
   assert.equal(checkPlayer('a', at(hold + 9000, t + 8 * 3_600_000), all, t + 8 * 3_600_000, { ...book }), '');
@@ -703,10 +703,11 @@ test('a large city that offers its people what they need earns money, and the se
     { EC, keepOf, localPart, circuit, aided, aid, kindness, sizeOf, lastCoins } = new Function(
       src + ';return{EC,keepOf,localPart,circuit,aided,aid,kindness,sizeOf,lastCoins}',
     )(),
-    left = (pop, serve, hold) => {
+    // serve: how much of what people want the city has. fun: there is only one Museum, so in a large city never enough to do for all
+    left = (pop, serve, hold, fun = serve, own) => {
       // for 450 people 83 buildings with 212 levels and 200 at work, for others in proportion, until the money goes round evenly
       const wages = (200 / 450) * pop * EC.wage,
-        fix = (83 / 450) * pop * keepOf(212 / 83);
+        fix = own ? own[0] * keepOf(own[1] / own[0]) : (83 / 450) * pop * keepOf(212 / 83);
       let hh = 0,
         f;
       for (let i = 0; i < 4000; i++) {
@@ -716,7 +717,7 @@ test('a large city that offers its people what they need earns money, and the se
           hold,
           food: pop * serve,
           shop: pop * serve,
-          fun: pop * serve,
+          fun: pop * fun,
           mood: 85,
           net: 1,
           live: true,
@@ -734,6 +735,19 @@ test('a large city that offers its people what they need earns money, and the se
       const [small, large] = [left(pop, 1, hold), left(pop * 2, 1, hold)];
       assert.ok(large > small * 0.97, `${pop} people with ${hold} SOLC: ${small}, twice as many: ${large}`);
     }
+  // the same with real cities: 83 buildings, 233, 383 and 458, measured in the game. Each has less to do in the evening than the one before
+  for (const hold of [300, 3000]) {
+    const real = [
+      [427, 0.61, [83, 212]],
+      [865, 0.4, [233, 414]],
+      [1451, 0.36, [383, 682]],
+      [1744, 0.35, [458, 816]],
+    ].map(([pop, fun, own]) => left(pop, 1, hold, fun, own));
+    real.forEach((v, i) => assert.ok(!i || v > real[i - 1], `with ${hold} SOLC a larger city keeps more: ${real.map(Math.round)}`));
+    assert.ok(real[3] > real[0] * 1.5, `${real.map(Math.round)}`);
+  }
+  // the extra support for large cities stops when the reserve is needed for everybody
+  assert.ok(aided(2000, 1) > aided(2000, 0.01) * 1.8 && aided(2000, 0.01) < 105 && aided(60, 1) === aided(60, 0.01));
   assert.ok(left(4000, 1, 60_000) < 0, 'nor does the fortune of a large city');
   assert.ok(sizeOf(6) < 1.02 && sizeOf(1e6) <= 6);
   assert.deepEqual([6, 30, 100, 5000].map(lastCoins), [0, 0, 25, 150]);
@@ -748,7 +762,7 @@ test('a large city that offers its people what they need earns money, and the se
     for (const pop of [5, 60, 450, 2000, 5000, 60_000])
       for (const hold of [0, 300, 4000, 20_000]) {
         const most = income(city({ hold }), {}, pop, G1),
-          pays = aided(pop) * aid(hold, g, pop) * EC.basic * 60 * 1.32;
+          pays = aided(pop, g) * aid(hold, g, pop) * EC.basic * 60 * 1.32;
         assert.ok(pays < most, `${pays} of ${most}`);
       }
   }
@@ -761,7 +775,10 @@ test('a rich city gets less support, and time away counts a quarter', () => {
   assert.ok(income(city({ hold: 25_000 }), all, 100) < income(city(), all, 100) / 6);
   const q = books({ b: Array.from({ length: 20 }, (_, i) => ['tower', i, 0, 4]) });
   q.book.at = T0 - 1440 * MIN;
-  assert.ok(step(q, { hold: 9000 }, 0.01).hold < 4000);
+  // a day away brings what the first minutes are worth, and then at most 150
+  const { hold } = step(q, { hold: 90_000 }, 0.01),
+    minute = income({ ...q.all.a, hold: 800 }, q.all, mostPeople(q.all.a.b));
+  assert.ok(hold < 800 + 150 + minute * 12, `${hold}, a minute is worth ${minute}`);
 });
 test('ten cities from one connection cannot vote for the eleventh', () => {
   const home = { b: [['house', 1, 1, 1]], pop: 4, n: 'A', born: 1 },
