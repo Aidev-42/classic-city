@@ -67,10 +67,10 @@ void main(){q=position.xy;f=1.;float sp=.75+.5*seed.w;vec3 p=seed.xyz*box+o*sp;i
  vec3 e=c-box*.5;p=mod(p-e,box)+e;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
  if(y<.5){u=normalize(v);r=normalize(cross(u,cameraPosition-p));f=smoothstep(5.,17.,distance(cameraPosition,p));}else if(y>1.5&&y<2.5){float a=t*(1.5+seed.w*2.)+seed.x*30.,b=t*1.3+seed.y*20.;vec3 r2=r*cos(a)+u*sin(a);u=(u*cos(a)-r*sin(a))*(.35+.65*abs(sin(b)));r=r2;}
  if(y>3.5){p.y=seed.y*8.+.3+sin(t*.5+seed.x*20.)*.6;f=.55+.45*sin(t*.9+seed.x*60.);}else if(y>2.5)f=pow(.5+.5*sin(t*2.4+seed.x*60.),3.);p+=(r*position.x*s.x+u*position.y*s.y)*(.7+.6*seed.z);
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(y>.5)f*=smoothstep(.8,3.5,gl_Position.w);}`,
         fragmentShader: `uniform vec3 k;uniform float a,y;varying vec2 q;varying float f;
-void main(){float d=length(q)*2.,o;if(y<.5)o=(1.-abs(q.x)*2.)*(1.-abs(q.y)*1.6)*f;else if(y<1.5)o=smoothstep(1.,.35,d);else if(y<2.5)o=step(length(q*vec2(1.9,1.)),.5);else o=pow(max(0.,1.-d),2.)*f;
- if(o<.02)discard;gl_FragColor=vec4(k,o*a);}`,
+void main(){float d=length(q)*2.,o;vec3 c=k;if(y<.5)o=(1.-abs(q.x)*2.)*(1.-abs(q.y)*1.6)*f;else if(y<1.5)o=smoothstep(1.,.35,d)*f;else if(y<2.5){float l=length(q*vec2(1.9,1.)),w=fwidth(l)+.01;o=smoothstep(.5+w,.5-w,l)*f;c*=.78+.34*smoothstep(0.,.05+w,abs(q.x))+.2*q.y;}else o=pow(max(0.,1.-d),2.)*f;
+ if(o<.02)discard;gl_FragColor=vec4(c,o*a);}`,
       }),
     );
     m.frustumCulled = false;

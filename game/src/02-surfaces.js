@@ -33,6 +33,10 @@ const SF = {
     chrome: 29,
     eye: 30,
     gem: 31,
+    fur: 32,
+    horn: 33,
+    tooth: 34,
+    lens: 35, // sunglasses
   },
   SN = 512;
 const TXA = new T.DataArrayTexture(new Uint8Array(4 * 16).fill(128), 1, 1, 16),
@@ -219,6 +223,7 @@ const U = {
   uFg: { value: 0 }, // how thick the air is
   uFl2: { value: 0 }, // a flash of lightning
   // what you can use or gather right now shines a little: x, z, how far it reaches, how strong. See drawNear
+  uNr: { value: new T.Vector4(0, 0, 14, 0) }, // where the short grass grows: x, z, how far, how high
   uHi: { value: [new T.Vector4(), new T.Vector4()] },
   uHc: { value: [new T.Color(), new T.Color()] },
 };
@@ -231,7 +236,7 @@ float hs1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 float vn(vec2 p){return texture2D(uNs,p*.015625).r;}
 float vnp(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs1(i),hs1(i+vec2(1.,0.)),f.x),mix(hs1(i+vec2(0.,1.)),hs1(i+vec2(1.,1.)),f.x),f.y);}
 vec3 lamps(vec3 n){vec2 q=(vW.xz-uLo.xy)*uLo.z;if(uN<.01||q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec3(0.);vec3 c=texture2D(uLm,q).rgb;if(c.r+c.g+c.b<.01)return vec3(0.);float e=1.1*uLo.z;const vec3 L=vec3(.4,.4,.2);vec2 g=vec2(dot(texture2D(uLm,q+vec2(e,0.)).rgb-texture2D(uLm,q-vec2(e,0.)).rgb,L),dot(texture2D(uLm,q+vec2(0.,e)).rgb-texture2D(uLm,q-vec2(0.,e)).rgb,L))*9.;float y=vW.y-max(0.,uP.y*.0);vec3 d=normalize(vec3(g.x,.55,g.y));
- float up=smoothstep(.3,.7,n.y)*smoothstep(3.,4.2,y);return c*c*4.9*smoothstep(.2,.5,uN)*(.16+.84*max(0.,dot(n,d)))*exp(-max(0.,y-2.6)*.42)*(1.-up);}
+ float up=smoothstep(.3,.7,n.y)*smoothstep(2.,3.1,y);return c*c*5.7*smoothstep(.2,.5,uN)*(.16+.84*max(0.,dot(n,d)))*exp(-max(0.,y-2.6)*.42)*(1.-up);}
 // leaves and grass in the colours of the week, some more and some less
 vec3 weekly(vec3 c,float k){if(uSe.w<.01)return c;float l=dot(c,vec3(.3,.6,.1));return mix(c,l*uSe.rgb,uSe.w*k*(.3+.7*smoothstep(.3,.68,vn(vW.xz*.12+7.))));}
 float cloud(){float c=vn(vW.xz*.017+uT*vec2(.021,.013))*.65+vn(vW.xz*.05+uT*vec2(.03,-.01))*.35;return 1.-.30*smoothstep(.46,.66,c)*(1.-uN);}`;
@@ -287,14 +292,15 @@ const SKYL =
 const LAMPS = 'totalEmissiveRadiance+=diffuseColor.rgb*lamps(inverseTransformDirection(normal,viewMatrix));';
 /* People, animals and cars: fine detail from three sides, so there are no seams. What each surface does:
    layer of detail, how often it repeats, how deep it is, roughness, metal, clear coat, sheen, how much light goes through */
-const BODF = `else if(si<32){int q=si-20;const float DL[12]=float[12](0.,5.,1.,2.,3.,4.,7.,4.,6.,7.,-1.,7.),DS[12]=float[12](5.5,3.2,6.5,9.,2.6,6.,16.,4.,.34,8.,1.,3.),DD[12]=float[12](.16,.85,1.,.5,.62,.6,.10,.35,.45,.03,0.,.05),
-  RO[12]=float[12](.52,.50,.88,.84,.86,.5,.34,.82,.30,.27,.12,.10),ME[12]=float[12](0.,0.,0.,0.,0.,0.,.42,0.,0.,1.,0.,.25),CC[12]=float[12](.10,.0,.0,.0,.0,.10,1.,.0,.85,.0,1.,1.),SH[12]=float[12](0.,.25,1.,.45,.8,.0,.0,.0,.0,.0,.0,.0);
-  if(q==0)diffuseColor.rgb*=mix(vec3(.9,.80,.73),vec3(.78,.60,.49),smoothstep(.08,.55,diffuseColor.g));if(q==10)diffuseColor.rgb*=.75;if(q==9)diffuseColor.rgb*=vec3(1.22,1.1,.93);rf=RO[q];mf=ME[q];ccK=CC[q];shK=SH[q];skK=q==0?1.:0.;
+const BODF = `else if(si<36){int q=si-20;const float DL[16]=float[16](0.,5.,1.,2.,3.,4.,7.,4.,6.,7.,-1.,7.,8.,9.,-1.,-1.),DS[16]=float[16](5.5,3.2,6.5,9.,2.6,6.,16.,4.,.34,8.,1.,3.,1.5,2.4,1.,1.),DD[16]=float[16](.16,.85,1.,.5,.62,.6,.10,.35,.45,.03,0.,.05,1.15,.34,0.,0.),
+  RO[16]=float[16](.52,.50,.88,.84,.86,.5,.34,.82,.30,.27,.10,.10,.74,.44,.24,.05),ME[16]=float[16](0.,0.,0.,0.,0.,0.,.42,0.,0.,1.,0.,.25,0.,0.,0.,.55),CC[16]=float[16](.10,.0,.0,.0,.0,.10,1.,.0,.85,.0,1.,1.,.0,.35,.9,1.),SH[16]=float[16](0.,.25,1.,.45,.8,.0,.0,.0,.0,.0,.0,.0,.55,.0,.0,.0);
+  if(q==0)diffuseColor.rgb*=mix(vec3(1.),vec3(.96,.86,.79),smoothstep(.08,.55,diffuseColor.g));if(q==10)diffuseColor.rgb*=.75;if(q==9)diffuseColor.rgb*=vec3(1.22,1.1,.93);rf=RO[q];mf=ME[q];ccK=CC[q];shK=SH[q];skK=q==0?1.:0.;
   if(uQ>.5&&DL[q]>=0.){float L=DL[q],s=DS[q],fd=1.;vec3 w=pow(aN,vec3(5.));w/=w.x+w.y+w.z;vec4 a,b,c;vec3 dn;
    if(q==1){vec2 h=vO.xz-vec2(0.,-.02);float an=atan(h.x,h.y);vec2 u2=vec2(an*1.1,vO.y*1.3+length(h)*.8);a=textureGrad(uDt,vec3(u2,L),dFdx(vO.xz)*2.5,dFdy(vO.xz)*2.5);dn=normalize(vec3(oN.z,0.,-oN.x)+1e-4)*(a.x*2.-1.)*DD[q];c=a;}
    else{a=texture(uDt,vec3(vO.zy*s,L));b=texture(uDt,vec3(vO.xz*s,L));c=texture(uDt,vec3(vO.xy*s,L));dn=(vec3(0.,a.y*2.-1.,a.x*2.-1.)*w.x+vec3(b.x*2.-1.,0.,b.y*2.-1.)*w.y+vec3(c.x*2.-1.,c.y*2.-1.,0.)*w.z)*DD[q];c=a*w.x+b*w.y+c*w.z;}
-   oN=normalize(oN+dn);bdN=1.;float hi=c.z-.5;diffuseColor.rgb*=1.+hi*(q==1?.9:q==0?.12:q==8?.45:q>5&&q!=7?.0:.5);rf=clamp(rf+(c.w-.72)*(q==0?.35:q==6?.0:.3),.04,1.);
+   oN=normalize(oN+dn);bdN=1.;float hi=c.z-.5;diffuseColor.rgb*=1.+hi*(q==1?.9:q==0?.12:q==8?.45:q==12?1.5:q==13?.32:q>5&&q!=7?.0:.5);rf=clamp(rf+(c.w-.72)*(q==0?.35:q==6?.0:.3),.04,1.);
    if(q==6){float fl=step(.93,fract(dot(c.xy,vec2(37.,91.))))*.35;diffuseColor.rgb*=1.+fl;}}
+  if(q==15){float nv=clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.);diffuseColor.rgb=mix(vec3(.045,.06,.09),vec3(.6,.64,.7),pow(1.-nv,3.))+diffuseColor.rgb*.5;}
   if(q==11){float nv=abs(dot(normalize(vNormal),normalize(vViewPosition)));diffuseColor.rgb*=mix(2.3,.75,nv);}}`;
 /* the leg and arm joints of the people of the city, worked out for each corner: jt = [which limb, upper, lower, end], in 14-people.js */
 const CROWDV = `attribute vec4 jt,pa,pb,pk;vec3 ofK(float f){vec3 c=vec3(floor(f/65536.),mod(floor(f/256.),256.),mod(f,256.))/255.;return c*c*(c*.3+.7);}
@@ -308,12 +314,22 @@ void bend(inout vec3 p,inout vec3 n){float k=jt.x;if(k<.5)return;float s=mod(k,2
    in its own time. b is the world turned into the space of the plant, because every plant is turned another way */
 const WINDF = `uniform vec3 uWd;
 vec2 gustAt(vec3 q){float v=uWd.z;vec2 d=uWd.xy/max(v,.1);float s=dot(q.xz,d);return uWd.xy*(.62+.38*sin(s*.13-uT*(.9+v*.11))+.22*sin(s*.31+dot(q.xz,vec2(-d.y,d.x))*.21-uT*1.7));}
-vec3 bendIn(vec3 p,mat4 m,float k){vec3 q=m[3].xyz;vec2 g=gustAt(q);float v=length(g),h=max(0.,p.y-.35),a=min(1.5,h*h*.0052*k),f=q.x*.37+q.z*.23;
+// no two trees are equally stiff
+float ownK(vec3 q){return .66+.68*fract(sin(q.x*3.7+q.z*9.1)*91.7);}
+vec3 bendIn(vec3 p,mat4 m,float k){vec3 q=m[3].xyz;k*=ownK(q);vec2 g=gustAt(q);float v=length(g),h=max(0.,p.y-.35),a=min(1.5,h*h*.0052*k),f=q.x*.37+q.z*.23;
  vec2 o=g*a+vec2(sin(uT*1.35+f),cos(uT*1.12+f*1.3))*h*(.014+.0038*v)*k;float l=length(o);if(l>1.7)o*=1.7/l;vec3 w=vec3(o.x,-dot(o,o)*.16,o.y);return w*mat3(m)/dot(m[0].xyz,m[0].xyz);}
 `;
 /* every object: the surface number of each corner chooses the photographed material */
 function solid(o = {}, wind = 0, occ = 1, bod = 0) {
-  const m = new (bod ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)({ vertexColors: true, roughness: 1, metalness: 1, ...o });
+  const m = new (bod ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)({
+    vertexColors: true,
+    roughness: 1,
+    metalness: 1,
+    // the side in the light throws the shadow, so it begins right under a ledge and not a hand further down
+    // Round bodies keep the far side, or their own shadow would draw dots on them
+    shadowSide: bod ? T.BackSide : T.FrontSide,
+    ...o,
+  });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
@@ -355,8 +371,9 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
   int si=int(vS+.5);vec3 rmC=vec3(0.);float rmA=0.;vec3 oN=normalize(vQ),aN=abs(oN),tT=vec3(1.,0.,0.),tB=vec3(0.,0.,1.),tx=vec3(.5,.5,.6);float rf=.55,mf=0.;
   if(si<16){vec2 tu;if((si==8||si==9)&&aN.y>.12&&aN.y<.985){tT=normalize(vec3(-oN.z,0.,oN.x));tB=cross(tT,oN);if(tB.y>0.)tB=-tB;}else if(aN.y<.7){tB=vec3(0.,-1.,0.);if(aN.x>aN.z)tT=vec3(0.,0.,1.);}
    tu=vec2(dot(vO,tT),dot(vO,tB))*SC[si];vec3 ta=texture(uA,vec3(tu,float(si))).rgb;tx=texture(uX,vec3(tu,float(si))).rgb;bool nat=si<4||si==11||si==13||si==10;diffuseColor.rgb*=nat?ta*1.6:ta*4.6;
-   float big=vn((vO.xz+vO.yy)*.55);diffuseColor.rgb*=.88+.24*big;rf=tx.b;if(uQ>1.5){float lu=dot(ta,vec3(.3,.6,.1)),av=dot(textureLod(uA,vec3(tu,float(si)),5.).rgb,vec3(.3,.6,.1));float cav=clamp((lu/max(av,.01)-.45)*1.7,0.,1.);diffuseColor.rgb*=mix(.62,1.,cav);rf=clamp(rf+(.5-cav)*.18,.05,1.);}if(si==9){mf=.35;rf=mix(rf,.75,big*.5);}}
-  else if(si==16){vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix);float lmp;if(uQ>.5&&abs(wn.y)<.2&&${occ ? 'true' : 'false'}){rmC=roomAt(vW,normalize(vec3(wn.x,0.,wn.z)),lmp);rmA=1.;rf=.04;mf=0.;diffuseColor.rgb=vec3(.02);}else{rf=.07;mf=.82;diffuseColor.rgb=mix(vec3(.62,.74,.84),vec3(.3,.36,.4),uN)*mix(vec3(1.),diffuseColor.rgb,abs(wn.y)<.2?.35:1.);}}else if(si==17){rf=.5;}else if(si==19){rf=.3;mf=.85;diffuseColor.rgb*=1.35;}else if(si==20)rf=.62;${bod ? BODF : 'else if(si==29){rf=.27;mf=1.;}else if(si==31){float nv=abs(dot(normalize(vNormal),normalize(vViewPosition)));rf=.09;mf=.1;diffuseColor.rgb*=mix(2.6,.65,nv)*(.7+.75*vn(vO.xz*6.+vO.yy*vec2(1.5,2.5)))*(1.+.9*smoothstep(.55,.62,vn(vO.xy*9.+vO.zz*7.)));}else if(si>21&&si<26)rf=.85;'}else rf=.42;
+   float big=vn((vO.xz+vO.yy)*.55);diffuseColor.rgb*=.88+.24*big;rf=tx.b;if(uQ>1.5){float lu=dot(ta,vec3(.3,.6,.1)),av=dot(textureLod(uA,vec3(tu,float(si)),5.).rgb,vec3(.3,.6,.1));float cav=clamp((lu/max(av,.01)-.45)*1.7,0.,1.);diffuseColor.rgb*=mix(.62,1.,cav);rf=clamp(rf+(.5-cav)*.18,.05,1.);}if(uQ>.5&&!nat&&aN.y<.6){float rk=dot(vO,tT),sn=vn(vec2(rk*2.3,vW.y*.26))*.6+vn(vec2(rk*8.7+3.,vW.y*.55))*.4,sa=si==5||si==12||si==15?.35:si==7?.6:1.;diffuseColor.rgb*=mix(1.,.76+.44*sn,sa)*mix(vec3(1.04,1.,.94),vec3(.95,1.,1.05),vn(vW.xz*.11+vW.y*.07+3.));rf=clamp(rf+(sn-.5)*.22*sa,.05,1.);}
+   if(si==9){mf=.35;rf=mix(rf,.75,big*.5);}}
+  else if(si==16){vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix);float lmp;if(uQ>.5&&abs(wn.y)<.2&&${occ ? 'true' : 'false'}){rmC=roomAt(vW,normalize(vec3(wn.x,0.,wn.z)),lmp);rmA=1.;rf=.04;mf=0.;diffuseColor.rgb=vec3(.02);}else{rf=.07;mf=.82;diffuseColor.rgb=mix(vec3(.62,.74,.84),vec3(.3,.36,.4),uN)*mix(vec3(1.),diffuseColor.rgb,abs(wn.y)<.2?.35:1.);}}else if(si==17){rf=.5;}else if(si==19){rf=.3;mf=.85;diffuseColor.rgb*=1.35;}${bod ? BODF : 'else if(si==20)rf=.62;else if(si==29){rf=.27;mf=1.;}else if(si==31){float nv=abs(dot(normalize(vNormal),normalize(vViewPosition)));rf=.09;mf=.1;diffuseColor.rgb*=mix(2.6,.65,nv)*(.7+.75*vn(vO.xz*6.+vO.yy*vec2(1.5,2.5)))*(1.+.9*smoothstep(.55,.62,vn(vO.xy*9.+vO.zz*7.)));}else if(si>21&&si<26)rf=.85;'}else rf=.42;
   ${occ ? 'if(uB==13.&&si<14){float sw=smoothstep(.5,.8,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*1.3)-.5)*.35+uSn*.24);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88),sw*.92);}' : ''}
   {float up=smoothstep(.2,.8,inverseTransformDirection(normalize(vNormal),viewMatrix).y);diffuseColor.rgb*=1.-.3*uWt*(.4+.6*up);rf=mix(rf,rf*.35+.05,uWt*(.35+.65*up));}
   diffuseColor.rgb*=cloud();${occ ? 'diffuseColor.rgb*=mix(.72,1.,smoothstep(-.1,1.3,vO.y));' : ''}`,
@@ -375,7 +392,11 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
           (occ && !bod ? 'totalEmissiveRadiance+=shine(normal,normalize(vViewPosition),.018)*.7;' : '') +
           // a thin bright edge from the sky, so that people stand out from what is behind them
           (bod
-            ? 'if(si>19&&uQ>.5){float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),rm=pow(1.-nv,3.);totalEmissiveRadiance+=(diffuseColor.rgb*.75+.03)*uE*rm*(si==26||si>27?.25:.75);if(si==20)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.22,.05,.02)*uE*(.4+.6*rm);}'
+            ? 'if(si>19&&uQ>.5){float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),rm=pow(1.-nv,3.);totalEmissiveRadiance+=(diffuseColor.rgb*.75+.03)*uE*rm*(si==26||si>27?.25:.75);if(si==20)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.09,.025,.012)*uE*(.4+.6*rm);' +
+              // light from behind draws a line around you: the sun by day, the moon by night
+              'vec3 vd=normalize(vViewPosition),sv=normalize((viewMatrix*vec4(uSd,0.)).xyz);float r4=pow(1.-nv,4.);totalEmissiveRadiance+=(diffuseColor.rgb*.6+.05)*(uSc*.16*r4*smoothstep(-.1,.6,dot(normal,sv))*(.35+.65*smoothstep(.2,-.6,dot(vd,sv)))+vec3(.30,.42,.70)*uN*rm*.55);' +
+              // the light that sits in an eye, on teeth and on dark glasses
+              'if(si==30||si>33){vec3 rl=reflect(-vd,normal);float gl0=smoothstep(.945,.975,dot(rl,vec3(-.42,.61,.672)))+.3*smoothstep(.975,.99,dot(rl,vec3(.5,.28,.82)));totalEmissiveRadiance+=vec3(.9,.95,1.)*gl0*(si==34?.12:.9)*mix(1.,.10,uN);if(si==35)totalEmissiveRadiance+=mix(vec3(.10,.12,.08),vec3(.55,.72,1.),smoothstep(-.10,.22,inverseTransformDirection(rl,viewMatrix).y))*uE*(.05+.5*r4);}}'
             : ''),
       );
     if (bod)
@@ -383,14 +404,20 @@ function solid(o = {}, wind = 0, occ = 1, bod = 0) {
         .replace(
           '#include <lights_physical_pars_fragment>',
           // skin: light goes in, turns red and comes out a little further on
-          T.ShaderChunk.lights_physical_pars_fragment.replace(
-            'vec3 irradiance = dotNL * directLight.color;',
-            'float dq=dot(geometryNormal,directLight.direction);vec3 irradiance=mix(vec3(dotNL),clamp((vec3(dq)+vec3(.32,.10,.06))/vec3(1.32,1.10,1.06),0.,1.),skK)*directLight.color;',
-          ),
+          T.ShaderChunk.lights_physical_pars_fragment
+            .replace(
+              'vec3 irradiance = dotNL * directLight.color;',
+              'float dq=dot(geometryNormal,directLight.direction);vec3 irradiance=mix(vec3(dotNL),clamp((vec3(dq)+vec3(.20,.07,.045))/vec3(1.20,1.07,1.045),0.,1.),skK)*directLight.color;',
+            )
+            .replace(
+              'reflectedLight.directSpecular += irradiance * BRDF_GGX(',
+              // the shine is only for the side in the light
+              'reflectedLight.directSpecular += dotNL * directLight.color * BRDF_GGX(',
+            ),
         )
         .replace(
           '#include <lights_physical_fragment>',
-          '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=ccK;if(si==20||si==25)material.clearcoatRoughness=.38;if(si==28)material.clearcoatRoughness=.16;\n#endif\n#ifdef USE_SHEEN\nmaterial.sheenColor=diffuseColor.rgb*shK*.55;\n#endif',
+          '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=ccK;if(si==20||si==25||si==33)material.clearcoatRoughness=.38;if(si==28||si==34)material.clearcoatRoughness=.16;if(si==30||si==35)material.clearcoatRoughness=.03;\n#endif\n#ifdef USE_SHEEN\nmaterial.sheenColor=diffuseColor.rgb*shK*.55;\n#endif',
         );
   };
   m.customProgramCacheKey = () => 'solid' + wind + occ + bod;
@@ -412,32 +439,58 @@ const envI = { v: 1 },
     Object.defineProperty(m, 'envMapIntensity', { get: () => envI.v });
     return m;
   };
+/* orange and pink crowns: the photographed green becomes grey first */
+const DYEF =
+  'float dy=smoothstep(1.12,1.4,vColor.r/max(vColor.g,.01));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),dy);';
+/* a card that turns to you: it stands upright, and leans back a little when you look from above. Every second one is a mirror image */
+const CARDUV = '#include <uv_vertex>\nvCq=uv;if(fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.71)>.5)vMapUv.x=1.-vMapUv.x;',
+  CARDV = `vec3 transformed;{vec3 iq=instanceMatrix[3].xyz;float sc=max(length(instanceMatrix[1].xyz),.001);vec3 f=normalize(cameraPosition-iq-vec3(0.,3.*sc,0.)),rt=normalize(vec3(f.z,0.,-f.x)),up=normalize(mix(vec3(0.,1.,0.),cross(f,rt),.6));
+ vec2 g=gustAt(iq);vec3 w=rt*position.x+up*position.y;w.xz+=g*position.y*position.y*.0045;transformed=w*mat3(instanceMatrix)/sc;}`;
 /* leaves: photographed twigs on cards, lit as one round crown, with sun shining through */
-function leafMat() {
-  const m = new T.MeshLambertMaterial({ map: leafT, alphaTest: 0.36, side: T.DoubleSide, vertexColors: true, alphaToCoverage: true });
+/* imp: the same material for a whole tree on one card, which always turns to you. See 07-far-trees.js */
+function leafMat(imp = 0) {
+  const m = new T.MeshLambertMaterial({
+    map: imp ? null : leafT,
+    alphaTest: imp ? 0.3 : 0.36,
+    side: T.DoubleSide,
+    vertexColors: true,
+    alphaToCoverage: true,
+  });
+  if (imp) m.map = imp;
+  m.customProgramCacheKey = () => 'leaf' + !!imp;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uT,uWi;\n' + WINDF)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uT,uWi;\n' + (imp ? 'varying vec2 vCq;' : '') + WINDF)
+      .replace('#include <uv_vertex>', imp ? CARDUV : '#include <uv_vertex>')
+      .replace('#include <begin_vertex>', imp ? CARDV : '#include <begin_vertex>')
       .replace(
         '#include <begin_vertex>',
         // twigs tremble on top of the bending, faster in a strong wind. Some crowns are thinner: a few of their twigs are not drawn
         `#include <begin_vertex>
-{vec3 iq=instanceMatrix[3].xyz;float v=uWd.z,am=.022+.0075*min(v,9.),f=3.+min(v,10.)*.42;transformed+=bendIn(position,instanceMatrix,1.);
+{vec3 iq=instanceMatrix[3].xyz;float v=uWd.z,am=.022+.0075*min(v,9.),f=3.+min(v,10.)*.42;am*=ownK(iq)*(.75+.5*sin(uT*.61+iq.x*.09+iq.z*.13));transformed+=bendIn(position,instanceMatrix,1.);
  transformed.x+=sin(uT*f+position.y*3.+position.z*4.+iq.x)*am;transformed.z+=cos(uT*f*.87+position.x*4.+iq.z)*am*.85;transformed.y+=sin(uT*f*1.13+position.x*5.+iq.z)*am*.5;
  {float tr=fract(sin(iq.x*12.9+iq.z*78.2)*437.5),cd=fract(sin(floor(float(gl_VertexID)*.25)*12.9898+iq.x)*43758.5);if(cd<.24*tr*tr)transformed=vec3(0.,1.,0.);}}`,
       )
       .replace('#include <project_vertex>', WPOS);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HEAD + HIGHF)
+      .replace('#include <common>', '#include <common>\n' + (imp ? 'varying vec2 vCq;' : '') + HEAD + HIGHF)
       .replace('#include <envmap_physical_pars_fragment>', ENVF)
       .replace('#include <clipping_planes_fragment>', OCC)
       .replace(
         '#include <color_fragment>',
         // a twig seen from the side would be a long smear: it fades out, except on firs, where the branches lie flat
-        'if(vMapUv.x>.5||vMapUv.y<.5)diffuseColor.a*=smoothstep(.10,.36,abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),normalize(cameraPosition-vW))));float dy=smoothstep(1.12,1.4,vColor.r/max(vColor.g,.01));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),dy);\n#include <color_fragment>\nif(uB==13.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),smoothstep(.45,.95,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*2.+vW.y)-.5)*.7+uSn*.3)*.8);\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.82)*1.22*cloud()*(1.-.2*uWt);diffuseColor.rgb=weekly(diffuseColor.rgb,1.);',
+        (imp
+          ? ''
+          : 'if(vMapUv.x>.5||vMapUv.y<.5)diffuseColor.a*=smoothstep(.10,.36,abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),normalize(cameraPosition-vW))));' +
+            DYEF) +
+          '\n#include <color_fragment>\nif(uB==13.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),smoothstep(.45,.95,inverseTransformDirection(normalize(vNormal),viewMatrix).y+(vn(vW.xz*2.+vW.y)-.5)*.7+uSn*.3)*.8);\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.82)*1.22*cloud()*(1.-.2*uWt);diffuseColor.rgb=weekly(diffuseColor.rgb,1.);',
       )
-      .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+      .replace(
+        '#include <normal_fragment_begin>',
+        (imp ? 'vec2 cq=vCq*2.-1.;vec3 normal=normalize(vec3(cq.x*.95,cq.y*.45+.42,.62));' : 'vec3 normal=normalize(vNormal);') +
+          'vec3 nonPerturbedNormal=normal;',
+      )
       .replace(
         '#include <emissivemap_fragment>',
         '{vec3 wn=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*diffuseColor.rgb*uSc*vec3(1.3,1.25,.5)*max(0.,.35-dot(wn,uSd))*.5*(1.-uN*.8);}' +
@@ -449,15 +502,25 @@ function leafMat() {
   return m;
 }
 const leafM = leafMat();
-const grassM = (() => {
-  const m = new T.MeshLambertMaterial({ side: T.DoubleSide });
+/* kind 0: the tall tufts. 1: the short grass right around you, which fades out with the distance. 2: flowers, whose petals take the
+   colour of the place and whose stems stay green */
+const plantMat = kind => {
+  const m = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: kind === 2 });
+  m.customProgramCacheKey = () => 'plant' + kind;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vY;uniform float uT,uWi;uniform vec3 uP;\n' + WINDF)
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vW;varying float vY;uniform float uT,uWi;uniform vec3 uP;\n' +
+          (kind === 1 ? 'uniform vec4 uNr;' : '') +
+          WINDF,
+      )
+      .replace('#include <color_vertex>', kind === 2 ? 'vColor=color;if(color.b>.5)vColor*=instanceColor;' : '#include <color_vertex>')
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvY=position.y;{vec3 iq=instanceMatrix[3].xyz;vec2 gu=gustAt(iq);float gv=length(gu),wa=position.y*(.16+.05*min(gv,8.));vec3 gw=vec3(gu.x*.055*position.y+(sin(uT*1.9+iq.x*.31+iq.z*.17)+.4*sin(uT*(4.3+gv*.5)+iq.z))*wa,0.,gu.y*.055*position.y+cos(uT*1.5+iq.z*.29)*wa*.7);float gl1=length(gw.xz);gw*=min(1.,position.y*.95/max(gl1,.001));gw.y=-gl1*gl1*.35;transformed+=gw*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);vec2 aw=iq.xz-uP.xz;float ad=length(aw),pu=smoothstep(1.5,.15,ad)*step(abs(iq.y-uP.y),1.2);transformed.xz+=aw/max(ad,.05)*pu*position.y*1.1;transformed.y*=1.-.62*pu;}',
+        '#include <begin_vertex>\nvY=position.y;{vec3 iq=instanceMatrix[3].xyz;vec2 gu=gustAt(iq);float gv=length(gu),wa=position.y*(.16+.05*min(gv,8.));vec3 gw=vec3(gu.x*.055*position.y+(sin(uT*1.9+iq.x*.31+iq.z*.17)+.4*sin(uT*(4.3+gv*.5)+iq.z))*wa,0.,gu.y*.055*position.y+cos(uT*1.5+iq.z*.29)*wa*.7);float gl1=length(gw.xz);gw*=min(1.,position.y*.95/max(gl1,.001));gw.y=-gl1*gl1*.35;transformed+=gw*mat3(instanceMatrix)/max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),1e-4);vec2 aw=iq.xz-uP.xz;float ad=length(aw),pu=smoothstep(1.5,.15,ad)*step(abs(iq.y-uP.y),1.2);transformed.xz+=aw/max(ad,.05)*pu*position.y*1.1;transformed.y*=1.-.62*pu;}' +
+          (kind === 1 ? 'transformed*=uNr.w*smoothstep(uNr.z,uNr.z*.62,distance(instanceMatrix[3].xz,uNr.xy));' : ''),
       )
       .replace('#include <project_vertex>', WPOS);
     s.fragmentShader = s.fragmentShader
@@ -465,13 +528,19 @@ const grassM = (() => {
       .replace('#include <envmap_physical_pars_fragment>', ENVF)
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,vec3(.72,.74,.8))*cloud()*(1.-.16*uWt)*mix(.5,1.3,smoothstep(0.,.42,vY));diffuseColor.rgb=weekly(diffuseColor.rgb,.6);',
+        '#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,vec3(.72,.74,.8))*cloud()*(1.-.16*uWt)*' +
+          ['mix(.42,1.16,smoothstep(0.,.42,vY))', 'mix(.30,1.25,smoothstep(0.,.2,vY))', '1.'][kind] +
+          ';' +
+          (kind < 2 ? 'diffuseColor.rgb=weekly(diffuseColor.rgb,.45);' : ''),
       )
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <emissivemap_fragment>', SKYL + LAMPS);
   };
   return m;
-})();
+};
+const grassM = plantMat(0),
+  nearM = plantMat(1),
+  flowerM = plantMat(2);
 
 const col = new T.Color(),
   HSL = {};

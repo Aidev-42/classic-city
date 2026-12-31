@@ -391,6 +391,20 @@ try {
   assert.ok(dis.lots >= 6 && /^Enter /.test(dis.door), JSON.stringify(dis));
   assert.ok(dis.links.length > 0 && dis.links.every(l => l === 'https:,_blank,noopener noreferrer'), JSON.stringify(dis.links));
   console.log('ok    the Projects District');
+  // the picture settings keep their word: Low has nothing heavy, High has it all
+  const pics = await b.evaluate(() => {
+    const y = __y;
+    y.shutAll();
+    y.go(1, 0, true);
+    y.P.p.set(-40, y.height(-40, 40), 40);
+    y.setLook(-40, 0, 40);
+    return { low: y.pic('low'), medium: y.pic('medium'), high: y.pic('high') };
+  });
+  assert.ok(!pics.low.grass && !pics.low.heavy && !pics.low.focus, JSON.stringify(pics));
+  assert.ok(pics.medium.grass && !pics.medium.heavy && !pics.medium.focus, JSON.stringify(pics));
+  assert.ok(pics.high.grass && pics.high.heavy === 5 && pics.high.focus && pics.high.near, JSON.stringify(pics));
+  assert.ok(pics.low.cards > pics.high.cards && pics.low.trees < pics.high.trees, JSON.stringify(pics));
+  console.log('ok    the picture settings');
   // the camera close up: it stops in front of the walker, it never jumps, and it comes back from far away
   const view = await b.evaluate(() => {
     const y = __y,

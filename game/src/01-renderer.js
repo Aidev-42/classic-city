@@ -7,10 +7,13 @@ T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment
     `bool frustumTest = inFrustum && shadowCoord.z <= 1.0;
 #if defined( SHADOWMAP_TYPE_PCF_SOFT )
  if(frustumTest&&shadowRadius>=10.){vec2 tz=1./shadowMapSize;float w=(shadowRadius-10.)/76.,an=6.2832*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),bz=0.,bn=0.;
-  for(int i=0;i<14;i++){float k=(float(i)+.3)/14.,a=an+float(i)*2.39996;k*=sqrt(k);float z=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*k*w*1.3));if(z<shadowCoord.z-.0003){bz+=z;bn+=1.;}}
-  if(bn<.5)return 1.;float r=clamp((shadowCoord.z-bz/bn)*229.*.055/76.,tz.x*1.15,w*1.8),s=0.;
+  for(int i=0;i<14;i++){float k=(float(i)+.3)/14.,a=an+float(i)*2.39996;k*=sqrt(k);float z=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*k*w*1.3));if(z<shadowCoord.z-.00013){bz+=z;bn+=1.;}}
+  if(bn<.5)return shLerp(shadowMap,shadowMapSize,shadowCoord.xy,shadowCoord.z);float r=clamp((shadowCoord.z-bz/bn)*229.*.0229*w,tz.x*1.15,w*1.8),s=0.;
   for(int i=0;i<12;i++){float k=sqrt((float(i)+.5)/12.),a=an+float(i)*2.39996;s+=shLerp(shadowMap,shadowMapSize,shadowCoord.xy+vec2(cos(a),sin(a))*k*r,shadowCoord.z-r*.35);}
-  return s/12.;}
+  // the picture of the shadows ends somewhere. There they fade, and are not cut off
+  // right where a thing touches the wall the two answers would mix like sand. There the plain one counts
+  s/=12.;float nr=smoothstep(.0013,.0004,shadowCoord.z-bz/bn);if(nr>0.)s=mix(s,min(s,shLerp(shadowMap,shadowMapSize,shadowCoord.xy,shadowCoord.z)),nr);
+  vec2 ed=abs(shadowCoord.xy-.5);return mix(s,1.,smoothstep(.42,.495,max(ed.x,ed.y)));}
 #endif`,
   )
   .replace(
@@ -30,9 +33,23 @@ const hemi = new T.HemisphereLight(0xffffff, 0x888888, 0),
 sun.castShadow = true;
 sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 230 });
-sun.shadow.bias = -0.0003;
+sun.shadow.bias = -0.00012;
 sun.shadow.normalBias = 0.045;
 sun.shadow.radius = touch ? 2.4 : 12.4; // from 10 on: soft with the distance
+/* The picture of the shadows covers only a part of the land. Close to the ground it is small and sharp, from far above it is
+   wide, and when you look along the street most of it lies in front of you. half: half its width, front: how far it moves on */
+const SHB = { half: 38, front: 0 };
+function shadowBox(near, low) {
+  const s = SHB,
+    h = near ? 27 : low ? 44 : 38;
+  s.front += ((low ? (near ? 12 : 20) : 0) - s.front) * 0.12;
+  if (s.half !== h) {
+    s.half = h;
+    Object.assign(sun.shadow.camera, { left: -h, right: h, top: h, bottom: -h }).updateProjectionMatrix();
+  }
+  // the softness is measured in parts of the picture, so it goes with its size
+  if (sun.shadow.radius > 10) sun.shadow.radius = 10 + (2.4 * 38) / h;
+}
 scene.add(hemi, sun, sun.target);
 scene.fog = new T.Fog(0xb9c7cf, 95, 215);
 /* day and night: sun, colour of the sky light, haze, exposure */
@@ -40,6 +57,8 @@ const LOOK = [
   { sky: 0xc4d6ec, gnd: 0, hi: 0.62, sun: 0xffe2ba, si: 8.4, fog: 0xb9cbd8, ex: 0.95, bl: 0.16 },
   { sky: 0x5574aa, gnd: 0, hi: 0.58, sun: 0xb4caf4, si: 3.4, fog: 0x12233b, ex: 1.5, bl: 0.5 },
 ];
+/* where the picture begins and ends, for every step that works with distances. The camera moves its near end when it comes close */
+const NF = { value: new T.Vector2(4, 330) };
 const q2 = new T.PlaneGeometry(2, 2),
   oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
   qs = new T.Scene(),
@@ -52,9 +71,10 @@ const sm = (f, un) =>
 /* The glow, only with High and Ultra. The bright parts of the picture get smaller step by step and then wide again, each step
    added to the next: a wide, soft light for little work. Single bright dots count less, or they would flicker */
 const mBright = sm(
-  `uniform sampler2D a;uniform vec2 d;vec3 g(vec2 q){vec3 c=min(texture2D(a,q).rgb,vec3(9.));float l=max(c.r,max(c.g,c.b)),k=clamp(l-1.15,0.,1.6);return c*max(k*k/3.2,l-1.95)/max(l,.001);}
+  `uniform sampler2D a;uniform vec2 d;uniform float th;vec3 g(vec2 q){vec3 c=min(texture2D(a,q).rgb,vec3(9.));float l=max(c.r,max(c.g,c.b)),k=clamp(l-th,0.,1.6);return c*max(k*k/3.2,l-th-.8)/max(l,.001);}
 void main(){vec3 s=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);vec3 c=g(u+o*d);float k=1./(1.+max(c.r,max(c.g,c.b)));s+=c*k;w+=k;}gl_FragColor=vec4(s/w,1.);}`,
-  { a: { value: null }, d: { value: new T.Vector2() } },
+  // th: from which brightness on something glows. By day it is high, so that a white wall in the sun stays a wall
+  { a: { value: null }, d: { value: new T.Vector2() }, th: { value: 1.15 } },
 );
 const mDown = sm(
   'uniform sampler2D a;uniform vec2 d;void main(){vec3 c=texture2D(a,u).rgb*4.;c+=texture2D(a,u-d).rgb+texture2D(a,u+d).rgb+texture2D(a,u+vec2(d.x,-d.y)).rgb+texture2D(a,u-vec2(d.x,-d.y)).rgb;gl_FragColor=vec4(c*.125,1.);}',
@@ -71,7 +91,7 @@ mUp.transparent = true;
 /* the picture of the last frame at half size, with the distance in the fourth channel: water and puddles mirror it */
 const mCopy = sm(
   'uniform sampler2D a,d;uniform vec2 nf;void main(){float z=texture2D(d,u).x;gl_FragColor=vec4(min(texture2D(a,u).rgb,vec3(6.)),nf.x*nf.y/(nf.y-z*(nf.y-nf.x)));}',
-  { a: { value: null }, d: { value: null }, nf: { value: new T.Vector2(4, 330) } },
+  { a: { value: null }, d: { value: null }, nf: NF },
 );
 /* contact shade: how much of the sky each spot can see, from the depth picture. The second channel is the small shadow
    right behind an edge, which no shadow map is fine enough for: a short walk towards the sun */
@@ -83,11 +103,11 @@ void main(){vec3 p=vp(u);if(-p.z>200.){gl_FragColor=vec4(1.);return;}vec3 r=vp(u
  for(int i=0;i<20;i++){float fi=float(i);if(fi>=sn)break;float k=(fi+.5)/sn,w=a+fi*2.39996,R=2.3*k*k+.10;vec2 q=u+vec2(cos(w),sin(w))*R/(-p.z)/th*.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;
   vec3 v=vp(q)-p;float m=dot(v,v),h=max(0.,dot(v,n)-.03-.0011*-p.z)/(sqrt(m)+.05);o+=h*max(0.,1.-m/7.);o2+=h*max(0.,1.-m/.55);}
  o=(o*.85+o2*.75*z1)*11./sn;float c=0.;
- if(cs>0.&&-p.z<120.&&dot(n,sd)>.05){float st=.09+.0022*-p.z;vec3 q=p+n*.03;float j=fract(a*.7);for(int i=0;i<9;i++){q+=sd*st;vec3 w=q+sd*st*j;vec2 k=(w.xy/(-w.z)/th)*.5+.5;float dz=-w.z-lz(k);if(dz>.03&&dz<.55+st*2.){c=1.-float(i)/11.;break;}}}
+ if(cs>0.&&-p.z<120.&&dot(n,sd)>.05){float st=.018+.0024*-p.z+.07*smoothstep(3.,14.,-p.z);vec3 q=p+n*.03;float j=fract(a*.7);for(int i=0;i<9;i++){q+=sd*st;vec3 w=q+sd*st*j;vec2 k=(w.xy/(-w.z)/th)*.5+.5;float dz=-w.z-lz(k);if(dz>.03&&dz<.55+st*2.){c=1.-float(i)/11.;break;}}}
  gl_FragColor=vec4(1./(1.+o*.25+o*o*.012),1.-c*cs,1.,1.);}`,
   {
     d: { value: null },
-    nf: { value: new T.Vector2(4, 330) },
+    nf: NF,
     th: { value: new T.Vector2() },
     px: { value: new T.Vector2() },
     sd: { value: V(0, 1, 0) },
@@ -98,7 +118,7 @@ void main(){vec3 p=vp(u);if(-p.z>200.){gl_FragColor=vec4(1.);return;}vec3 r=vp(u
 /* smooths the grain, but not across an edge */
 const mAB = sm(
   'uniform sampler2D a,d;uniform vec2 px,nf;float lz(vec2 q){float z=texture2D(d,q).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}void main(){vec2 s=vec2(0.);float w=0.,z=lz(u);for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 q=u+(vec2(float(i),float(j))-1.5)*px;float k=1./(.02*z+abs(lz(q)-z)*3.);s+=texture2D(a,q).rg*k;w+=k;}gl_FragColor=vec4(s/w,1.,1.);}',
-  { a: { value: null }, d: { value: null }, nf: { value: new T.Vector2(4, 330) }, px: { value: new T.Vector2() } },
+  { a: { value: null }, d: { value: null }, nf: NF, px: { value: new T.Vector2() } },
 );
 /* light that you can see in the air. For every point of a small picture the look is followed through the lowest metres of
    air, and at each step the picture of the shadows says whether the sun gets there. So the rays come down between the
@@ -116,7 +136,7 @@ void main(){float z=texture2D(d,u).x;z=nf.x*nf.y/(nf.y-z*(nf.y-nf.x));vec3 r=(cw
   {
     d: { value: null },
     sm: { value: null },
-    nf: { value: new T.Vector2(4, 330) },
+    nf: NF,
     th: { value: new T.Vector2() },
     cw: { value: null },
     ms: { value: null },
@@ -144,6 +164,27 @@ void main(){vec3 M=texture2D(a,u).rgb;float m=L(M),n=L(texture2D(a,u+vec2(0.,px.
  float sb=clamp(abs((2.*(n+s+e+w)+ne+nw+se+sw)/12.-m)/r,0.,1.);sb=sb*sb*(3.-2.*sb);of=max(of,sb*sb*.55);if(h)q=vec2(u.x,u.y+of*st);else q=vec2(u.x+of*st,u.y);gl_FragColor=vec4(texture2D(a,q).rgb,1.);}`,
   { a: { value: null }, px: { value: new T.Vector2() } },
 );
+/* the focus of a photo, only while the camera is open: what stands nearer or further away than the person gets soft.
+   f: how far away the sharp place is, k: how soft the horizon gets, R: the widest circle in pixels */
+const mDof = sm(
+  `uniform sampler2D a,d;uniform vec2 nf,px;uniform float f,k,R;
+float lz(vec2 q){float z=texture2D(d,q).x;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}
+float co(float z){float c=(1./f-1./z)*f;return c>0.?clamp((c-.06)*k,0.,1.):clamp((-c-.10)*k*.7,0.,.75);}
+void main(){float z=lz(u),c=co(z)*R,an=6.2832*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),w=1.;vec3 s=texture2D(a,u).rgb,m=s;
+ for(int i=0;i<44;i++){float r=sqrt((float(i)+.5)/44.)*R,t=an+float(i)*2.39996;vec2 q=u+vec2(cos(t),sin(t))*r*px;float y=lz(q),e=co(y)*R;
+  // something sharp keeps its edge: what lies behind it may not run over it
+  if(y>z)e=min(e,c*1.4);float g=smoothstep(r-1.2,r+.8,e);vec3 b=min(texture2D(a,q).rgb,vec3(8.));g*=1.+.25*min(3.,max(b.r,max(b.g,b.b)));s+=b*g;w+=g;}
+ gl_FragColor=vec4(s/w,1.);}`,
+  {
+    a: { value: null },
+    d: { value: null },
+    nf: NF,
+    px: { value: new T.Vector2() },
+    f: { value: 20 },
+    k: { value: 1 },
+    R: { value: 8 },
+  },
+);
 const mOut = sm(
   `uniform sampler2D a,b,ao,dz,ry;uniform vec3 rk;uniform vec2 nf;uniform float ex,k,fl,sh,nt,ak,gr,pl;uniform vec2 px;uniform vec4 fA;uniform vec3 fT;
 // the shade has half the size of the picture. Along an edge only those points count that lie at the same distance
@@ -156,7 +197,7 @@ vec3 tm(vec2 q){vec3 s=texture2D(a,q).rgb;vec2 o=mix(vec2(1.),aoAt(q),ak*(1.-smo
  // ACES film curve (the fit by Stephen Hill), from linear sRGB to linear sRGB
  c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);c=clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);
  // colour grading: cool shade, warm light, a little contrast
- float l=dot(c,vec3(.2126,.7152,.0722));c*=mix(vec3(1.),mix(vec3(.93,.98,1.10),vec3(1.035,1.,.955),smoothstep(.03,.55,l)),gr*(1.-nt*.6));c=mix(vec3(l),c,1.05);
+ float l=dot(c,vec3(.2126,.7152,.0722));c*=mix(vec3(1.),mix(vec3(.93,.98,1.10),vec3(1.035,1.,.955),smoothstep(.03,.55,l)),gr*(1.-nt*.6));{float mx=max(c.r,max(c.g,c.b)),sa=(mx-min(c.r,min(c.g,c.b)))/max(mx,.001);c=max(mix(vec3(l),c,1.04+.12*gr*(1.-sa)*(1.-sa)),0.);c=mix(c,c*c*(3.-2.*c),.10*gr);}
  // from light to the numbers a screen expects (sRGB)
  return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(.41666))-.055,step(.0031308,c));}
 void main(){vec3 c=tm(u);if(sh>0.){vec3 n=tm(u+vec2(px.x,0.))+tm(u-vec2(px.x,0.))+tm(u+vec2(0.,px.y))+tm(u-vec2(0.,px.y));c=clamp(c+(c-n*.25)*sh,0.,1.);}
@@ -171,7 +212,7 @@ void main(){vec3 c=tm(u);if(sh>0.){vec3 n=tm(u+vec2(px.x,0.))+tm(u-vec2(px.x,0.)
     dz: { value: null },
     ry: { value: null },
     rk: { value: V() },
-    nf: { value: new T.Vector2(4, 330) },
+    nf: NF,
     ak: { value: 0.9 },
     ex: { value: 1 },
     k: { value: 1 },
@@ -191,6 +232,7 @@ let rt,
   a2,
   r1, // light in the air
   r2,
+  dfT, // the photo with its focus
   fxT, // the finished picture, before its edges are smoothed
   rays = false,
   fxaa = false,
@@ -212,7 +254,7 @@ const aoPx = new T.Vector2();
 const tgt = (w, h, o = {}) =>
   new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, depthBuffer: false, ...o });
 function targets() {
-  [rt, ...gl, a1, a2, r1, r2, fxT, mrT].forEach(x => {
+  [rt, ...gl, a1, a2, r1, r2, fxT, mrT, dfT].forEach(x => {
     x?.depthTexture?.dispose();
     x?.dispose();
   });
@@ -228,8 +270,15 @@ function targets() {
   r2 = rays ? tgt(w / 3, h / 3) : null;
   fxT = fxaa ? tgt(ren.domElement.width, ren.domElement.height, { type: T.UnsignedByteType }) : null;
   if (fxaa) mFx.uniforms.px.value.set(1 / fxT.width, 1 / fxT.height);
+  dfT = null; // made when a photo asks for it
   aoPx.set(2 / w, 2 / h);
-  mAO.uniforms.d.value = mAB.uniforms.d.value = mCopy.uniforms.d.value = mOut.uniforms.dz.value = mRay.uniforms.d.value = dt;
+  mAO.uniforms.d.value =
+    mAB.uniforms.d.value =
+    mCopy.uniforms.d.value =
+    mOut.uniforms.dz.value =
+    mRay.uniforms.d.value =
+    mDof.uniforms.d.value =
+      dt;
   mAO.uniforms.px.value.set(2 / w, 2 / h);
   mOut.uniforms.px.value.set(1 / w, 1 / h);
   mOut.uniforms.sh.value = QL[ql] < FULL - 0.05 ? 0.4 : 0.22;
@@ -250,6 +299,7 @@ const pass = (m, o) => {
   ren.render(qs, oc);
 };
 function render() {
+  NF.value.set(cam.near, cam.far);
   ren.setRenderTarget(rt);
   ren.render(IN ? scI : scene, cam);
   const o = mOut.uniforms;
@@ -263,6 +313,12 @@ function render() {
     mAB.uniforms.a.value = a1.texture;
     mAB.uniforms.px.value.copy(aoPx);
     pass(mAB, a2);
+    if (more > 1) {
+      // Ultra smooths it once more, a little wider
+      mAB.uniforms.a.value = a2.texture;
+      mAB.uniforms.px.value.multiplyScalar(1.7);
+      pass(mAB, a1);
+    }
   }
   const ray = r1 && !IN && sun.shadow.map ? rayPower() : 0;
   if (ray > 0.004) {
@@ -288,6 +344,7 @@ function render() {
       m.uniforms.d.value.set((m === mUp ? 0.5 : 1) / from.width, (m === mUp ? 0.5 : 1) / from.height);
       pass(m, to);
     };
+    mBright.uniforms.th.value = IN ? 1.3 : 1.95 - 0.8 * Math.max(mix, DN.gold * 0.5);
     go(mBright, rt, gl[0]);
     for (let i = 1; i < gl.length; i++) go(mDown, gl[i - 1], gl[i]);
     ren.autoClear = false; // the way back adds to what is there
@@ -302,8 +359,19 @@ function render() {
     U.uMi.value = 1;
   } else U.uMi.value = 0;
   o.a.value = rt.texture;
+  const fo = photoFocus();
+  if (fo) {
+    dfT ??= tgt(rt.width, rt.height);
+    const q = mDof.uniforms;
+    q.a.value = rt.texture;
+    q.px.value.set(1 / rt.width, 1 / rt.height);
+    q.R.value = Math.max(3, rt.height * 0.0125);
+    [q.f.value, q.k.value] = fo;
+    pass(mDof, dfT);
+    o.a.value = dfT.texture;
+  }
   o.b.value = gl[0]?.texture || null;
-  o.ao.value = a2.texture;
+  o.ao.value = (more > 1 ? a1 : a2).texture;
   o.ak.value = aoOn ? (more > 1 ? 1 : 0.92) : 0;
   o.k.value = bloom ? LOOK[0].bl + (LOOK[1].bl - LOOK[0].bl) * mix : 0;
   if (bloom) o.k.value += 0.1 * DN.gold;

@@ -20,7 +20,13 @@ function shadowSize(n) {
    High   up to the screen 2048, by distance   yes                yes    yes                yes                    all
    Ultra  above the screen 4096, by distance   stronger           more   yes                yes                    all
    High and Ultra also have rays of light in the air, and FXAA on top of the four samples for each pixel. Medium has two
-   samples and Low none. */
+   samples and Low none. The focus of a photo is for High and Ultra too.
+   How far things go before they get simpler, in metres (07-far-trees.js):
+          light copies   one card for a tree   grass and flowers of a house   short grass around you
+   Low    26             46                    26                             none
+   Medium 34             66                    48                             half
+   High   46             92                    84                             all
+   Ultra  62             128                   130                            all */
 const PICS = {
   low: {
     px: 0.7,
@@ -140,7 +146,7 @@ function settingsSheet() {
         auto: 'Auto keeps the game fluid. It lowers the detail when your device is busy.',
         low: 'Simple shadows, calm water and no effects. For old phones and laptops.',
         medium: 'A sharp picture with waves and foam, without the most expensive effects.',
-        high: 'Soft shadows, shade in every corner, a soft glow around lights, and water that mirrors the city.',
+        high: 'Soft shadows, shade in every corner, a soft glow around lights, short grass at your feet, and water that mirrors the city.',
         ultra: 'The sharpest shadows and the smoothest edges. It needs a strong graphics card.',
       }[SET.q],
     ),

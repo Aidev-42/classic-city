@@ -89,7 +89,7 @@ const BLN = 160,
     vertexShader:
       'varying vec2 u;varying vec2 k;void main(){u=uv-.5;k=vec2(length(instanceMatrix[1].yz),instanceMatrix[1].x);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position.x,0.,position.z,1.);}',
     fragmentShader:
-      'varying vec2 u;varying vec2 k;void main(){vec2 q=max(abs(u)-vec2(.27,.33),0.);float a=mix(smoothstep(.5,.06,length(u)),smoothstep(.2,.0,length(q)),step(.001,k.y));gl_FragColor=vec4(vec3(1.-a*a*k.x*.62),1.);}',
+      'varying vec2 u;varying vec2 k;void main(){vec2 q=max(abs(u)-vec2(.27,.33),0.);float a=mix(smoothstep(.5,.06,length(u)),smoothstep(.2,.0,length(q)),step(.001,k.y));gl_FragColor=vec4(1.-min(.86,pow(a,1.35)*k.x*.80)*vec3(1.,.985,.95),1.);}',
   }),
   blobG = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
   blobI = new T.InstancedMesh(blobG, blobM, BLN);
@@ -124,7 +124,7 @@ function footShade(g, dir) {
     const e = l.foot.matrixWorld.elements,
       s = Math.sin(dir) * 0.06,
       c = Math.cos(dir) * 0.06;
-    blobL(e[12] + s, Math.max(0, e[13] - 0.15), e[14] + c, dir, 0.3, 0.5, 1.25);
+    blobL(e[12] + s, Math.max(0, e[13] - 0.15), e[14] + c, dir, 0.4, 0.62, 1.15);
   }
 }
 /* ---------- trees, rocks and crystals stand in the ground and not on it: High and Ultra ---------- */
@@ -180,6 +180,9 @@ function drawBlobs() {
       if (Math.hypot(a.p.x - look.x, a.p.z - look.z) < 24) footShade(a.g, a.dir);
     }
   for (let i = 0; i < crowdN; i++) blob(folk[i].p.x, Math.max(0, height(folk[i].p.x, folk[i].p.z)), folk[i].p.z, 1.05);
+  // the snail, and the bull with his four hooves
+  if (play && pet?.visible) blobL(pet.position.x, pet.position.y, pet.position.z, pet.rotation.y, 0.62, 1.35, 1.05);
+  if (bull?.visible && !HERE.k) bullShade();
   for (const b of bodies) if (!b.held) blob(b.p.x, b.p.y - b.K.r, b.p.z, b.K.r * (b.K.round ? 2.3 : 3.1), 0.9);
   blobI.count = blobN;
   blobI.instanceMatrix.needsUpdate = true;

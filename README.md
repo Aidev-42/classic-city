@@ -43,7 +43,7 @@ Walk with **WASD** or the arrow keys. **E** uses what is in front of you. On a p
 
 **Space** jumps. Press it again in the air to roll. In the water it dives, in a kart it boosts, in the balloon it is the burner. **E** also picks up a crate, throws it, or kicks a ball. **1** to **7** are gestures: wave, dance, sit down. On a phone they are under **More, Chat**, together with quick messages. You can swim, but without a bridge the river is too strong to cross.
 
-Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city, **H** hides all buttons, **J** opens your goals, **I** the accounts of your city and **O** the settings for sound and picture. **N** turns all sound off and on. On a phone these are under **More**. **Your city** has a page with your own numbers. A photo, a seal and those numbers can all become a card for X.
+Turn the view with the right mouse button or two fingers, zoom right down to the street, or press **V**. **P** takes a photo of your city, and with High or Ultra it can keep only you sharp, **H** hides all buttons, **J** opens your goals, **I** the accounts of your city and **O** the settings for sound and picture. **N** turns all sound off and on. On a phone these are under **More**. **Your city** has a page with your own numbers. A photo, a seal and those numbers can all become a card for X.
 
 | | |
 | --- | --- |

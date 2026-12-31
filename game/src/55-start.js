@@ -251,7 +251,7 @@ function tune(a, n) {
       ql--;
       targets();
     } else if (p.ao && !aoOn) aoOn = true;
-    else if (p.soft > sun.shadow.radius) sun.shadow.radius = p.soft;
+    else if (p.soft > 10 && sun.shadow.radius < 10) sun.shadow.radius = p.soft;
     else if (p.mir && !mirror) mirror = true;
     else if (ql > 0) {
       ql--;
@@ -271,6 +271,29 @@ Promise.all([fonts, loadTex().catch(e => console.error('textures', e))]).then(()
 /* for tests and for the curious: open the console and look at __y. Not on public servers */
 if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
   window.__y = {
+    /* the picture for a test: what is on at this setting */
+    pic(q) {
+      SET.q = q;
+      setPicture();
+      G.ride = '';
+      zoomU = zoomS = 0.3;
+      for (let i = 0; i < 24; i++) draw(0.1);
+      render();
+      PHOTO.on = PHOTO.dof = 1;
+      const o = {
+        grass: nrG.visible,
+        cards: NS.reduce((a, w) => a + (w.card ? w.card[0].count : 0), 0),
+        trees: NS.reduce((a, w) => a + (w.card ? w.ms[0].count : 0), 0),
+        focus: !!photoFocus(),
+        heavy: [aoOn, bloom, mirror, rays, fxaa].filter(Boolean).length,
+        near: NF.value.x === cam.near,
+      };
+      PHOTO.on = PHOTO.dof = 0;
+      SET.q = 'auto';
+      setPicture();
+      zoomU = zoomS = 1;
+      return o;
+    },
     OWE,
     netFix,
     booksSheet,

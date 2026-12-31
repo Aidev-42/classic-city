@@ -123,7 +123,17 @@ function kit(b, k = 0) {
     },
     crate(x, y, z, s = 0.8, c = '#a5794c', ry = 0) {
       b.of('boards').box(x, y, z, s, s, s, c, 0, ry);
-      b.box(x, y + s * 0.42, z, s * 1.03, s * 0.14, s * 1.03, '#805a36', 0, ry).box(x, y, z, s * 1.03, s * 0.12, s * 1.03, '#805a36', 0, ry);
+      b.box(x, y + s * 0.42, z, s * 1.03, s * 0.14, s * 1.03, '#805a36', 0, ry).box(
+        x,
+        y,
+        z,
+        s * 1.03,
+        s * 0.12,
+        s * 1.03,
+        '#805a36',
+        0,
+        ry,
+      );
       return K;
     },
     rail(x0, z0, x1, z1, y, h = 0.9, c = '#3a4044', st = 0.8) {
@@ -259,7 +269,14 @@ const grove = (g, list, v = 0) => {
   inst(g, w.leaf, leafM, list);
 };
 const bushes = (g, list) => inst(g, shrub(), leafM, list, i => C1.setScalar(0.85 + hash2(i, 3) * 0.3));
-const flowers = (g, list) => inst(g, GG[1], petalM, list, i => C1.set(['#d64f6e', '#e9b93c', '#f0ece0', '#9a63c4', '#d9713a'][i % 5]));
+const flowers = (g, list) =>
+  inst(
+    g,
+    FLOWER,
+    flowerM,
+    list.map(([x, z, s, y = 0]) => [x, z, s, Math.max(y, 0.42 * s + 0.03)]),
+    i => C1.set(['#d64f6e', '#e9b93c', '#f0ece0', '#9a63c4', '#d9713a'][i % 5]),
+  );
 const lawnG = (g, n, w, d, x = 0, z = 0) => {
   const r = seed((n + x * 7 + 3) | 0 || 5),
     l = [];

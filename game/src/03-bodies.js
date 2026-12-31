@@ -401,6 +401,19 @@ const DTN = { skin: 0, knit: 1, denim: 2, cotton: 3, leather: 4, hair: 5, wet: 6
           0.6,
         ],
         [(u, v) => nz(u, v, 128, 128, 15), 0.9, 0.2],
+        // short fur: locks that lie one over the other, and single hairs in them
+        [
+          (u, v) => {
+            const w = 0.09 * (nz(u, v, 6, 5, 21) - 0.5) + 0.03 * (nz(u, v, 14, 12, 22) - 0.5),
+              a = nz(u + w + 2, v, 40, 9, 23),
+              b = nz(u + w * 1.4 + 2, v, 96, 16, 24);
+            return 0.42 * a + 0.34 * b + 0.24 * nz(u + 2, v, 12, 10, 25);
+          },
+          2.6,
+          0.35,
+        ],
+        // horn: long fine lines and a few dents
+        [(u, v) => 0.5 * nz(u, v, 6, 60, 26) + 0.3 * nz(u, v, 9, 110, 27) + 0.2 * nz(u, v, 14, 14, 28), 1.5, 0.5],
       ],
       d = new Uint8Array(N * N * 4 * S.length),
       h = new Float32Array(N * N);

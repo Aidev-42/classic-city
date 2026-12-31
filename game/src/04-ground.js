@@ -55,13 +55,15 @@ const groundM = (() => {
           HEAD +
           MIRF +
           `
-vec3 gC=vec3(1.),gN=vec3(.5,.5,.8);float pud=0.;
-float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h),d=length(f-(vec2(h,fract(h*7.))-.5)*.5);return smoothstep(.05,0.,abs(d-a*.45))*(1.-a);}void lay(float i,float k,vec3 t,float w){if(w<.004)return;vec2 q=vW.xz*k;vec3 a=texture(uA,vec3(q,i)).rgb,b=texture(uA,vec3(q.yx*.31+.37,i)).rgb,n=texture(uX,vec3(q,i)).rgb;a=mix(a,sqrt(a*b),.45);gC=mix(gC,a*t,w);gN=mix(gN,n,w);}`,
+vec3 gC=vec3(1.),gN=vec3(.5,.5,.8);float pud=0.,gF=0.;
+float ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=hs1(i),a=fract(uT*1.3+h),d=length(f-(vec2(h,fract(h*7.))-.5)*.5);return smoothstep(.05,0.,abs(d-a*.45))*(1.-a);}void lay(float i,float k,vec3 t,float w){if(w<.004)return;vec2 q=vW.xz*k;vec3 a=texture(uA,vec3(q,i)).rgb,b=texture(uA,vec3(q.yx*.31+.37,i)).rgb,n=texture(uX,vec3(q,i)).rgb;const vec3 LU=vec3(.3,.6,.1);
+ // the edge between two grounds follows the blades and the crumbs. Far away the large pattern takes over, so nothing repeats in rows
+ if(uQ>.5){float e=dot(a,LU)/max(dot(b,LU),.02)-1.;w=clamp(w+e*1.7*w*(1.-w),0.,1.);}a=mix(mix(a,sqrt(a*b),.45),b,gF*.6);gC=mix(gC,a*t,w);gN=mix(gN,n,w);}`,
       )
       .replace('#include <envmap_physical_pars_fragment>', ENVF)
       .replace(
         '#include <color_fragment>',
-        `vec4 cw=texture2D(uW,(vW.xz+170.)/340.);float n1=vn(vW.xz*.9)*.5+vn(vW.xz*2.7)*.3+vn(vW.xz*8.)*.2,big=vn(vW.xz*.045)*.6+vn(vW.xz*.16)*.4,sl=1.-normalize(vQ).y;
+        `vec4 cw=texture2D(uW,(vW.xz+170.)/340.);float n1=vn(vW.xz*.9)*.5+vn(vW.xz*2.7)*.3+vn(vW.xz*8.)*.2,big=vn(vW.xz*.045)*.6+vn(vW.xz*.16)*.4,sl=1.-normalize(vQ).y;gF=smoothstep(26.,95.,distance(cameraPosition,vW));
   lay(uB,uB==13.?.1:.19,uBT*(.74+.5*big)*mix(vec3(.92,.86,.86),vec3(1.22,1.,.74),smoothstep(.3,.8,vn(vW.xz*.07+9.)*.7+n1*.3)),1.);
   gC=mix(vec3(dot(gC,vec3(.3,.6,.1))),gC,vec3(.74,.76,.86));
   float lit=smoothstep(uWD.z,uWD.z*.35,distance(vW.xz,uWD.xy))*(uB==0.?1.:.4);lay(1.,.17,vec3(1.05,1.,.8),smoothstep(.42,.62,lit*.75+(n1-.5)*.7));

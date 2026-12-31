@@ -1,7 +1,7 @@
 /* ================= Photos: a clean picture of your city, with its name on it =================
    Looks and light are three numbers in the last step of the picture, so you see them while you turn the camera.
    A large photo is not blown up: the world is drawn once more, with more pixels. */
-const PHOTO = { on: 0, e: 0.42, ph: null, was: null, blob: null, look: 0, big: 0, words: 1 };
+const PHOTO = { dof: 0, on: 0, e: 0.42, ph: null, was: null, blob: null, look: 0, big: 0, words: 1 };
 /* name, colour, contrast, how pale the dark is, tint */
 const FILMS = [
     ['None', 1, 0, 0, [1, 1, 1]],
@@ -32,6 +32,19 @@ function film(i, light = 1) {
   u.fA.value.set(a, b, c, i ? 1 : 0);
   u.fT.value.set(...k);
   u.pl.value = light;
+}
+/* what is sharp: you, or the middle of the picture when the camera does not see you. Only High and Ultra can do it */
+const FOCUS = [
+  ['All sharp', 0],
+  ['Soft', 0.62],
+  ['Softer', 1.25],
+];
+function photoFocus() {
+  if (!PHOTO.on || !PHOTO.dof || U.uQ.value < 2) return null;
+  A.set(P.p.x, P.p.y + 1.2, P.p.z).project(cam);
+  const seen = Math.abs(A.x) < 0.95 && Math.abs(A.y) < 0.95 && A.z < 1;
+  A.set(seen ? P.p.x : look.x, seen ? P.p.y + 1.2 : look.y + 1, seen ? P.p.z : look.z).applyMatrix4(cam.matrixWorldInverse);
+  return [Math.max(2, -A.z), FOCUS[PHOTO.dof][1]];
 }
 /* everything away, and back with the same key or a tap */
 function bare(on) {
@@ -106,6 +119,14 @@ function photoMenu() {
     ),
     el('span', {}, 'Light'),
     l,
+    ...(U.uQ.value > 1
+      ? row(
+          'Focus',
+          FOCUS,
+          i => i === PHOTO.dof,
+          i => (PHOTO.dof = i),
+        )
+      : []),
     ...row(
       'Photo',
       [...SIZES, ['City name']],
@@ -128,7 +149,7 @@ function photoOn() {
   zoomU = Math.min(zoomU, 0.9);
   liftU = 0;
   ql = 0;
-  aoOn = bloom = true;
+  aoOn = bloom = U.uQ.value > 1; // Low and Medium stay light, in a photo too
   targets();
   U.uD.value = V(0, 0, 0); // walls stay whole in a photo
   film(PHOTO.look);

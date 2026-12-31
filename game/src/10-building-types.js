@@ -599,6 +599,7 @@ function refresh() {
   for (const b of cur) if (b.g?.[0] && b.id === 'gallery') hang();
 }
 function mow(b) {
+  nrAgain();
   if (!tufts) return;
   const m = tufts.src;
   let hit = false;
@@ -732,6 +733,7 @@ function raze(b) {
   logged('solc', b.st, 'from a building you removed');
   b.st = 0;
   grid.delete(gk(b.i, b.j));
+  nrAgain();
   G.b = G.b.filter(q => q !== b);
   cur = G.b;
   if (b.id === 'explorer') mapAll = false;

@@ -42,10 +42,13 @@ const ptM = (() => {
       depthWrite: false,
       premultipliedAlpha: true,
       uniforms: { ns: { value: nsT }, h: { value: 600 }, z: { value: 1 }, day: { value: 1 } },
-      vertexShader: `attribute vec4 c,k;uniform float h,z;varying vec4 C;varying vec4 K;
+      vertexShader: `attribute vec4 c,k;uniform float h,z;varying vec4 C;varying vec4 K;varying float S;
         void main(){C=c;K=k;vec4 p=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;
-        gl_PointSize=max(k.x*z*projectionMatrix[1][1]*h*.5/gl_Position.w,2.);}`,
-      fragmentShader: `uniform sampler2D ns;uniform float day;varying vec4 C;varying vec4 K;
+        gl_PointSize=max(k.x*z*projectionMatrix[1][1]*h*.5/gl_Position.w,2.);S=gl_PointSize;
+        // right in front of the camera a bit would cover half the picture
+        C.a*=smoothstep(.6,2.2,gl_Position.w);}`,
+      fragmentShader: `uniform sampler2D ns;uniform float day;varying vec4 C;varying vec4 K;varying float S;
+        float ed(float d){return smoothstep(1.3/S,-1.3/S,d);} // an edge as wide as one pixel
         void main(){vec2 q=vec2(gl_PointCoord.x-.5,.5-gl_PointCoord.y);float a=0.,add=0.;vec3 c=C.rgb;
         if(K.z<.5){ // soft dust and smoke
           float n=texture2D(ns,q*.05+K.w).r;a=smoothstep(1.,.15,length(q)*2.+(n-.5)*.7);c*=(.75+.4*q.y+.2*n)*day;
@@ -56,10 +59,10 @@ const ptM = (() => {
         }else{ // solid bits tumble: they turn, and they get thin when you see their edge
           float s=sin(K.y),e=cos(K.y),w=.25+.75*abs(cos(K.y*.73+K.w*6.));vec2 r=vec2(q.x*e+q.y*s,q.y*e-q.x*s);
           r.y/=w;float l=.62+.5*w;
-          if(K.z<1.5)a=step(abs(r.x),.46)*step(abs(r.y),.17+.08*K.w);
-          else if(K.z<2.5){a=step(abs(r.y),.3*(1.-pow(abs(r.x)*2.,1.7)));l*=.82+.3*step(.02,abs(r.y));}
-          else if(K.z<3.5){float t=atan(r.y,r.x),n=1.2566,o=floor(.5+t/n);a=step(cos(o*n-t)*length(r),.27+.1*fract(sin(o*7.+K.w*40.)*9.));l*=.7+.6*fract(o*.37+K.w)+.4*r.y;}
-          else a=step(abs(r.x),.48)*step(abs(r.y),.085*(1.1-abs(r.x)*2.));
+          if(K.z<1.5)a=ed(abs(r.x)-.44)*ed(abs(r.y)-.17-.08*K.w);
+          else if(K.z<2.5){a=ed(abs(r.y)-.3*(1.-pow(abs(r.x)*2.05,1.7)));l*=.80+.32*smoothstep(.0,.03+1./S,abs(r.y))-.10*step(.7,fract((abs(r.y)*.8+r.x)*9.));}
+          else if(K.z<3.5){float t=atan(r.y,r.x),n=1.2566,o=floor(.5+t/n);a=ed(cos(o*n-t)*length(r)-.27-.1*fract(sin(o*7.+K.w*40.)*9.));l*=.7+.6*fract(o*.37+K.w)+.4*r.y;}
+          else a=ed(abs(r.x)-.47)*ed(abs(r.y)-.085*(1.1-abs(r.x)*2.));
           c*=l*day;
         }
         a*=C.a;if(a<.01)discard;gl_FragColor=vec4(c*a,a*(1.-add));}`,

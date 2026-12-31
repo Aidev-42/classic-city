@@ -455,7 +455,7 @@ function avatar(look, lod = 1) {
       .limb([0.37, 1.66, 0.1], [0.14, 1.27, 0.2], 0.018, 0.018, '#1d2022', 7);
   }
   if (t === 6) {
-    hb.of('paint')
+    hb.of('lens')
       .add(new T.CylinderGeometry(0.425, 0.425, 0.2, 40, 1, true, -1.1, 2.2), 0, 1.69, 0.02, '#14181a')
       .of('rubber')
       .add(new T.TorusGeometry(0.4, 0.03, 10, 40).scale(0.95, 1, 1), 0, 1.7, -0.01, '#1d2022', 0, 0, Math.PI / 2)

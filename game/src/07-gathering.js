@@ -34,7 +34,6 @@ const NGF = {}; // the light copies for far away
 DET = 0.45;
 for (const k in looks) NGF[k] = looks[k]().mesh(0).geometry;
 DET = 1;
-const petalM = std({ roughness: 0.7 });
 /* the colour of a blade of grass on this block */
 const BLADES = {
     Meadow: ['#6f8a3c', '#93a04e'],
@@ -61,16 +60,18 @@ let NS = [],
   nsR = 0,
   nsD = true,
   nsL = 0;
-const nearSet = (ms, far) => {
+const nearSet = (ms, far, card, wood) => {
   const m = ms[0],
     q = {
       ms,
       far,
+      card,
+      wood,
       n: m.count,
       src: m.instanceMatrix.array.slice(0, m.count * 16),
       cols: ms.map(x => (x.instanceColor ? x.instanceColor.array.slice(0, m.count * 3) : null)),
     };
-  for (const x of far ? [...ms, ...far] : ms) {
+  for (const x of [...ms, ...(far || []), ...(card || [])]) {
     x.instanceMatrix.setUsage(T.DynamicDrawUsage);
     x.instanceColor?.setUsage(T.DynamicDrawUsage);
   }
@@ -78,13 +79,13 @@ const nearSet = (ms, far) => {
   nsD = true;
   return q;
 };
-const handOver = (q, ms, i, c) => {
+const handOver = (q, ms, i, c, o1 = 0) => {
   const s = q.src,
     o = i * 16,
     d = c * 16;
   for (let k = 0; k < ms.length; k++) {
     const a = ms[k].instanceMatrix.array,
-      l = q.cols[k];
+      l = q.cols[k + o1];
     for (let w = 0; w < 16; w++) a[d + w] = s[o + w];
     if (l) {
       const e = ms[k].instanceColor.array;
@@ -94,7 +95,6 @@ const handOver = (q, ms, i, c) => {
     }
   }
 };
-const lodAt = () => [30, 36, 44, 58][U.uQ.value + (more > 1 ? 1 : 0)] ?? 44;
 function gather(R) {
   // in thick fog nobody sees that far
   R = Math.min(R, scene.fog.far * 0.9);
@@ -109,8 +109,10 @@ function gather(R) {
     L1 = near * near;
   for (const q of NS) {
     let c = 0,
-      f = 0;
+      f = 0,
+      e = 0;
     const s = q.src,
+      L2 = q.card && drawCard(q.wood) ? cardAt() ** 2 : 1e9,
       gr = q === tufts, // blades of grass: fewer on simple devices, and none where nobody could see them
       N1 = gr ? q.n * grassF : q.n,
       far = gr ? Math.min(R1, 6400) : q.small ? Math.min(R1, 4900) : R1;
@@ -122,12 +124,16 @@ function gather(R) {
       if (!s[o + 5] || d > far) continue;
       // further out the grass stands less thick
       if (gr && d > 1100 && (i & 1 || (d > 2900 && i & 2))) continue;
-      if (q.far && d > L1) handOver(q, q.far, i, f++);
+      if (d > L2) {
+        // the card has only the colour of the leaves
+        handOver(q, q.card, i, e++, 1);
+      } else if (q.far && d > L1) handOver(q, q.far, i, f++);
       else handOver(q, q.ms, i, c++);
     }
     for (const [ms, n] of [
       [q.ms, c],
       [q.far || [], f],
+      [q.card || [], e],
     ])
       for (const m of ms) {
         m.count = n;
@@ -138,6 +144,20 @@ function gather(R) {
       }
   }
   rootShade();
+  cityBits();
+}
+/* the small things that belong to a house are not drawn when it is far away, and further out they throw no shadow */
+function cityBits() {
+  const a = bitsAt() ** 2;
+  for (const b of cur)
+    for (const g of b.g || []) {
+      const d = (b.x - nsX) ** 2 + (b.z - nsZ) ** 2;
+      for (const m of g.children)
+        if (m.isInstancedMesh) {
+          m.visible = d < a;
+          m.castShadow = d < a * 0.3;
+        }
+    }
 }
 function plot(n) {
   const q = INS[n.kind + (n.v ?? '')];
@@ -573,6 +593,8 @@ function generate(i) {
     INS['tree' + v] = nearSet(
       [addI(wd[v].wood, trunkM, l), addI(wd[v].leaf, leafM, l, (c, n) => leafTint(n, c + v * 0.5))],
       [farI(wd[v].far.wood, trunkM, l), farI(wd[v].far.leaf, leafM, l, true)],
+      [farI(cardG, treeCard(wd[v]).m, l, true)],
+      wd[v],
     );
   }
   for (const k in looks) {
@@ -640,20 +662,20 @@ function generate(i) {
     land[0].add(m);
     tufts = nearSet([m]);
     const fl = ['#d7809a', '#efe8cf', '#e2b23c', '#a98ac8'],
-      w = new T.InstancedMesh(GG[1], petalM, 420);
+      w = new T.InstancedMesh(FLOWER, flowerM, touch ? 260 : 700);
     c = 0;
     if (F.b.n !== 'Ashland')
-      for (let k = 0; k < 3000 && c < 420; k++) {
+      for (let k = 0; k < 5000 && c < w.instanceMatrix.count; k++) {
         const cx = gr1() * 250 - 125,
           cz = gr1() * 250 - 125,
           ck1 = fl[(gr1() * 4) | 0];
-        for (let q = 0; q < 9 && c < 420; q++) {
+        for (let q = 0; q < 9 && c < w.instanceMatrix.count; q++) {
           const x = cx + gr1() * 4 - 2,
             z = cz + gr1() * 4 - 2,
             h = height(x, z);
           if (h < -0.1 || h > 4 || Math.hypot(x, z) < 12 || roadD(x, z) < 3) continue;
-          const s = 0.45 + gr1() * 0.3;
-          M.compose(A.set(x, h + 0.2 + gr1() * 0.12, z), Q.identity(), V(s, s * 0.7, s));
+          const s = 0.42 + gr1() * 0.3;
+          M.compose(A.set(x, h + 0.4 * s - 0.02, z), Q.setFromEuler(E.set(0, gr1() * 6.283, 0)), V(s, s, s));
           w.setMatrixAt(c, M);
           w.setColorAt(c++, col.set(ck1));
         }
@@ -813,7 +835,43 @@ const BLADE = (() => {
   g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
   return g;
 })();
-const GG = [0, new T.SphereGeometry(0.17, 7, 5)];
+/* a flower: six petals that rise a little, a yellow heart, a stem and two leaves. The middle of the head is at zero */
+const FLOWER = (() => {
+  const p = [],
+    n = [],
+    c = [],
+    tri = (k, up, ...v) => {
+      p.push(...v.flat());
+      for (let i = 0; i < 3; i++) (n.push(...up), c.push(...k[i % k.length]));
+    },
+    in1 = [0.62, 0.62, 0.66],
+    out1 = [1, 1, 1],
+    yl = [0.86, 0.52, 0.08],
+    gr = [0.13, 0.22, 0.05];
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.0472,
+      q = (r, d, y) => [Math.cos(a + d) * r, y, Math.sin(a + d) * r],
+      up = [Math.cos(a) * 0.3, 0.95, Math.sin(a) * 0.3],
+      lift = i % 2 ? 0.02 : 0;
+    tri([in1, out1, out1], up, [0, 0, 0], q(0.15, -0.42, 0.045 + lift), q(0.15, 0.42, 0.045 + lift));
+    tri([out1, out1, out1], up, q(0.15, -0.42, 0.045 + lift), q(0.215, 0, 0.035 + lift), q(0.15, 0.42, 0.045 + lift));
+    tri([yl], [0, 1, 0], [0, 0.065, 0], q(0.055, 0, 0.035), q(0.055, 1.0472, 0.035));
+  }
+  for (const [x, z] of [
+    [1, 0],
+    [0, 1],
+  ])
+    tri([gr], [0, 1, 0], [0, 0, 0], [x * 0.016, -0.42, z * 0.016], [-x * 0.016, -0.42, -z * 0.016]);
+  for (const s of [-1, 1]) tri([gr], [0, 1, 0], [0, -0.36, 0], [s * 0.15, -0.2, 0.05 * s], [s * 0.05, -0.32, 0.05]);
+  const g = new T.BufferGeometry();
+  for (const [k, a] of [
+    ['position', p],
+    ['normal', n],
+    ['color', c],
+  ])
+    g.setAttribute(k, new T.Float32BufferAttribute(a, 3));
+  return g;
+})();
 /* the shared monument on Genesis: it grows with what everybody gives */
 function monument(lv) {
   if (!land[0] || F.i) return;

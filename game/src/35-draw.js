@@ -228,8 +228,11 @@ function draw(dt) {
   else cam.clearViewOffset();
   cam.updateMatrixWorld();
   {
-    const g = (72 / sun.shadow.mapSize.x) * 8;
-    SL.set(Math.round(look.x / g) * g, look.y, Math.round(look.z / g) * g);
+    const d = camD * zoom;
+    shadowBox(!dressing && d < (SHB.half < 30 ? 27 : 24), play && camE < (SHB.front > 1 ? 0.42 : 0.36));
+    const g = ((SHB.half * 2) / sun.shadow.mapSize.x) * 8,
+      k = SHB.front / Math.max(0.2, Math.hypot(CD.x, CD.z));
+    SL.set(Math.round((look.x - CD.x * k) / g) * g, look.y, Math.round((look.z - CD.z * k) / g) * g);
   }
   sun.target.position.copy(SL);
   sun.position.copy(SL).addScaledVector(SD, DNS);
@@ -239,6 +242,7 @@ function draw(dt) {
       ? 16
       : Math.max(ss(0.68, 0.4, camE) * (touch ? 72 : 150), Math.min(120, camD * zoom * (W / H > 1 ? 0.72 : 0.62) + (touch ? 6 : 12))),
   );
+  nearGround();
   U.uSd.value.copy(sun.position).sub(sun.target.position).normalize();
   /* the street lamps and lit doors closest to the camera give real light */
   if ((ltT -= dt) <= 0) {
@@ -255,8 +259,8 @@ function draw(dt) {
           for (const l of b.g[0].userData.L || []) add(b.x + l[0], b.y + l[1], b.z + l[2], l);
           // the windows throw their light on the street in front of them, less of it when people go to bed
           if (WARMW.has(b.id)) {
-            const k = 0.62 * (1 - 0.55 * DN.late);
-            add(b.x, b.y + 1.4, b.z + 4.4, [0, 0, 0, 5.4, '#ff9a42', k]);
+            const k = 0.82 * (1 - 0.55 * DN.late);
+            add(b.x, b.y + 1.4, b.z + 4.4, [0, 0, 0, 6, '#ff9a42', k]);
             if (TYPE[b.id].pop) {
               add(b.x + 4.4, b.y + 1.4, b.z, [0, 0, 0, 4.4, '#ff9a42', k * 0.7]);
               add(b.x - 4.4, b.y + 1.4, b.z, [0, 0, 0, 4.4, '#ff9a42', k * 0.7]);

@@ -75,12 +75,12 @@ const mkBull = () => {
       if (y < 0.12) c.lerp(c3B.set('#2b241d'), 0.8); // hooves
       c.lerp(c3B.set('#4a3626'), 0.4 * ss(1.35, 1.75, y) * noise(x * 3, z * 3)); // the sun on his back
     };
-  f.add(mold('bull', BULLF, [-0.72, -0.03, -1.45], [0.72, 1.95, 1.55], 0.038), 'hair', ['#2a211c', fur], 0, { dark: 0.55 });
+  f.add(mold('bull', BULLF, [-0.72, -0.03, -1.45], [0.72, 1.95, 1.55], 0.038), 'fur', ['#493830', fur], 0, { dark: 0.55 });
   f.add(
     mold('bullHead', BHEADF, [-0.75, 1.02, 0.7], [0.75, 1.95, 1.85], 0.024),
-    'hair',
+    'fur',
     [
-      '#2a211c',
+      '#493830',
       (x, y, z, c) => {
         fur(x, y, z, c);
         c.lerp(c3B.set('#5d534d'), ss(1.6, 1.68, z) * ss(1.42, 1.3, y)); // the bare nose
@@ -90,10 +90,10 @@ const mkBull = () => {
     1,
     { dark: 0.6 },
   );
-  f.add(mold('bullJaw', BJAWF, [-0.3, 0.8, 1.05], [0.3, 1.5, 1.72], 0.022), 'hair', ['#3a302a', fur], 2, { dark: 0.6 });
+  f.add(mold('bullJaw', BJAWF, [-0.3, 0.8, 1.05], [0.3, 1.5, 1.72], 0.022), 'fur', ['#56463c', fur], 2, { dark: 0.6 });
   f.add(
     mold('bullHorn', HORNF, [-1.1, 1.45, 1.0], [1.1, 2.28, 1.5], 0.021),
-    'smooth',
+    'horn',
     [
       '#a3967f',
       (x, y, z, c) => {
@@ -107,17 +107,18 @@ const mkBull = () => {
   );
   f.add(mold('bullTail', BTAILF, [-0.12, 0.46, -1.45], [0.12, 1.48, -1.0], 0.024), 'hair', ['#241c18', fur], 3, { dark: 0.7 });
   // the grin: a dark mouth, teeth above and below
-  const up = new Batch().of('smooth'),
-    lo = new Batch().of('smooth'),
-    g1 = new Batch().of('eye');
+  const up = new Batch().of('wet'),
+    lo = new Batch().of('tooth'),
+    g1 = new Batch().of('lens');
   up.add(new T.SphereGeometry(1, 18, 12).scale(0.15, 0.06, 0.16), 0, 1.16, 1.42, '#5a1f22');
+  up.of('tooth');
   for (let i = -4; i < 5; i++) {
     const a = i * 0.27,
       x = Math.sin(a) * 0.142,
       z = 1.462 + Math.cos(a) * 0.17,
       l = Math.abs(i) * 0.006; // the corners of the mouth go up
-    up.add(new T.BoxGeometry(0.032, 0.05, 0.022), x, 1.132 + l, z, '#efe6d0', 0, a);
-    lo.add(new T.BoxGeometry(0.03, 0.045, 0.02), x * 0.93, 1.128 + l, z - 0.022, '#e6dcc4', 0, a);
+    up.rb(x, 1.132 + l, z, 0.0338, 0.068, 0.026, 0.008, '#f2ead6', 0, a);
+    lo.rb(x * 0.93, 1.128 + l, z - 0.022, 0.0318, 0.05, 0.022, 0.0075, '#e6dabf', 0, a);
   }
   // sunglasses, made for a wide head
   for (const s of [-1, 1]) {
@@ -203,6 +204,21 @@ function drawBull(dt) {
   bull.tail.rotation.set(-0.08, 0, 0.32 * Math.sin(t * 1.7) * (0.4 + 0.6 * ss(-0.2, 0.8, Math.sin(t * 0.31))));
   const b = 1 + 0.008 * Math.sin(t * 1.9);
   bull.root.scale.set(b, 1, 1);
+}
+/* the shade under him: a wide soft one, and one at each hoof */
+function bullShade() {
+  const { x, y, z } = bull.position,
+    a = bull.rotation.y,
+    s = Math.sin(a),
+    c = Math.cos(a);
+  blobL(x - s * 0.15, y, z - c * 0.15, a, 1.7, 3.1, 0.75);
+  for (const [q, w] of [
+    [0.31, 0.58],
+    [-0.31, 0.58],
+    [0.32, -1],
+    [-0.32, -1],
+  ])
+    blobL(x + c * q + s * w, y, z - s * q + c * w, a, 0.5, 0.6, 1.1);
 }
 function bullLaugh(vol = 1) {
   if (bull) bull.laugh = 1.9;
