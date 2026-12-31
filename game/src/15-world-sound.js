@@ -28,6 +28,14 @@ const SOUNDS = {
     tone(120, 0.5, 'sine', 0.1, 0.05, 52);
     tone(210, 0.18, 'sine', 0.05, 0.14, 480);
   },
+  // a deep laugh through the nose
+  bull: () => {
+    for (let i = 0; i < 5; i++) {
+      tone(118 - i * 6, 0.17, 'sawtooth', 0.05, i * 0.23, 84 - i * 4);
+      tone(236 - i * 12, 0.15, 'triangle', 0.045, i * 0.23, 160);
+    }
+    rustle(420, 0.14, 0.5, 0.6);
+  },
   boost: () => {
     rustle(900, 0.14, 0.5, 0.5);
     tone(140, 0.45, 'sawtooth', 0.055, 0, 620);
@@ -174,6 +182,7 @@ const FLAT = new Set(['ui_click', 'menu_open', 'menu_close', 'error', 'goal', 't
     goal: 0.7,
     crumble: 0.7,
     shark: 0.8,
+    bull: 1.4,
     thunder: 3.8,
     crack: 3.2,
     owl: 1.3,

@@ -82,9 +82,11 @@ const swing1 = (dx, dy) => {
   camA = wrapA(camA - dx * 0.006);
   turnTo = null;
   if (PHOTO.on) PHOTO.e = Math.max(0.05, Math.min(1.35, PHOTO.e + dy * 0.004));
+  else if (zoomS < 0.5) tiltU = Math.max(-0.11, Math.min(0.55, tiltU + dy * 0.003));
 };
 const zoomBy = k => {
-  zoomU = Math.max(PHOTO.on ? 0.22 : 0.32, Math.min(1.55, zoomU * k));
+  // from where it is now, so the way back answers at once
+  zoomU = Math.max(zoomMin(), Math.min(ZMAX, Math.max(zoomMin(), zoomU) * k));
 };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
@@ -127,7 +129,7 @@ cv.addEventListener('pointerdown', e => {
 function move(e) {
   const fg = fingers.get(e.pointerId);
   if (look1?.id === e.pointerId) {
-    swing1((e.clientX - look1.x) * 1.25, 0);
+    swing1((e.clientX - look1.x) * 1.25, e.clientY - look1.y);
     look1.x = e.clientX;
     look1.y = e.clientY;
     return;
@@ -167,7 +169,7 @@ function move(e) {
       .project(cam);
     ox = (pj.x * 0.5 + 0.5) * W;
     oy = (-pj.y * 0.5 + 0.5) * H;
-    r = 70;
+    r = 70 + 70 * closeUp(); // near you are larger on the screen, and so is the way to a full run
   }
   const dx = e.clientX - ox,
     dy = e.clientY - oy,
@@ -220,7 +222,9 @@ cv.addEventListener('pointercancel', up);
 cv.addEventListener(
   'wheel',
   e => {
-    zoomBy(1 + e.deltaY * 0.001);
+    // some mice count in lines, and some send a whole page at once
+    const d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 300 : 1);
+    zoomBy(Math.exp(Math.max(-160, Math.min(160, d)) * 0.0011));
   },
   { passive: true },
 );

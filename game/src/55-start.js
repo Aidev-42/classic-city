@@ -299,6 +299,11 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     sealCard,
     counts,
     toDistrict,
+    BULLP,
+    bullHello,
+    get bull() {
+      return bull;
+    },
     districtSheet,
     projectSheet,
     DIS,
@@ -467,12 +472,13 @@ if (!window.__server || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
     },
     setD(d) {
       camD = d;
+      camB = d / camZ;
     },
     set night(v) {
       night = mix = v;
     },
     set zoomU(v) {
-      zoomU = v;
+      zoomU = zoomS = v;
     },
     scene,
     cam,

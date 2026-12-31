@@ -1098,8 +1098,9 @@ function drawIn(dt) {
   U.uSc.value.copy(sunI.color).multiplyScalar(sunI.intensity);
   U.uSd.value.copy(sunI.position).normalize();
   mOut.uniforms.ex.value = q.cool ? 1.05 : 0.95 + 0.15 * nt;
+  zoomS *= (zoomU / zoomS) ** soft(7, dt);
   look.lerp(A.set(q.p.x * 0.42, 0.7, q.p.z * 0.42), 1 - Math.exp(-dt * 5));
-  const D = (W / H < 0.8 ? 29 : W / H < 1.2 ? 24 : 19) * Math.max(0.7, Math.min(1.25, zoomU));
+  const D = (W / H < 0.8 ? 29 : W / H < 1.2 ? 24 : 19) * Math.max(0.7, Math.min(1.25, zoomS));
   cam.clearViewOffset();
   CD.copy(CD0);
   cam.position.copy(look).addScaledVector(CD0, D);

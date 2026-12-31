@@ -406,10 +406,13 @@ function walk(dt, wx, wz, m, sp) {
   P.wade = Math.max(0, Math.min(1, (-0.95 - h) / 1));
   if (sw) return paddle(dt, wx, wz, m);
   P.dive = 0;
-  const to = sp * (0.86 + 0.24 * P.mom) * (P.hold ? 0.78 : 1) * (1 - 0.45 * P.wade),
-    grip1 = P.air > 0.05 ? 2.4 : m > 0.1 ? 9 : 12;
-  P.v.x += (wx * to * Math.min(1, m * 1.15) - P.v.x) * Math.min(1, dt * grip1);
-  P.v.z += (wz * to * Math.min(1, m * 1.15) - P.v.z) * Math.min(1, dt * grip1);
+  // right behind you every step looks larger: slower there, with more grip, and a stop is a stop
+  const c = closeUp(),
+    to = sp * (0.86 + 0.24 * P.mom) * (P.hold ? 0.78 : 1) * (1 - 0.45 * P.wade) * (1 - 0.36 * c),
+    back = along < -0.2 ? 5 * c : 0, // turning round
+    grip1 = P.air > 0.05 ? 2.4 : m > 0.1 ? 9 + 4 * c + back : 12 + 7 * c;
+  P.v.x += (wx * to * Math.min(1, m * 1.15) - P.v.x) * soft(grip1, dt);
+  P.v.z += (wz * to * Math.min(1, m * 1.15) - P.v.z) * soft(grip1, dt);
   if (P.air > 0.15) {
     // in the air the wind has a hand on you
     P.v.x += WIND.x * dt * 0.22;
@@ -418,7 +421,7 @@ function walk(dt, wx, wz, m, sp) {
   let turn = 0;
   if (m > 0.1) {
     turn = wrapA(Math.atan2(wx, wz) - P.dir);
-    P.dir += turn * Math.min(1, dt * (P.air > 0.05 ? 5 : 13));
+    P.dir += turn * soft(P.air > 0.05 ? 5 : 13 + 3 * c, dt);
   } else if (P.act === 'chop' && P.tn) P.dir += wrapA(P.tn[0] - P.dir) * Math.min(1, dt * 12);
   P.lean += (turn - P.lean) * Math.min(1, dt * 12);
   P.acc = (Math.hypot(P.v.x, P.v.z) - v0) / Math.max(dt, 1e-3);

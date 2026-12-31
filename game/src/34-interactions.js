@@ -117,6 +117,13 @@ function findAct() {
       else if (OUT[b.id]) add(d, 4.4, OUT[b.id][0], () => OUT[b.id][1](b), -1.6, { x: b.x, z: b.z, r: 3.7, sq: 1, h: 3.2 });
     }
   if (!HERE.k)
+    add(Math.hypot(BULLP.x - p.x, BULLP.z - p.z), 4.2, 'Say hello to the Classic Bull', bullHello, 0.6, {
+      x: BULLP.x,
+      z: BULLP.z,
+      r: 1.9,
+      h: 3,
+    });
+  if (!HERE.k)
     add(Math.hypot(DIS.gate.x - p.x, DIS.gate.z - p.z), 3.4, 'Read the sign', districtSheet, 0.4, {
       x: DIS.gate.x,
       z: DIS.gate.z,

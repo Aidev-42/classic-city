@@ -7,6 +7,7 @@ const S1 = V(1, 1, 1),
 let crowdN = 0,
   mix = 0,
   camD = 60,
+  camZ = 1,
   signMix = -1,
   ltT = 0,
   lmKey = '';
@@ -181,28 +182,34 @@ function draw(dt) {
   }
   aim(dt);
   if (play) {
-    A.copy(P.p).addScaledVector(P.v, G.ride ? 0.3 : 0.12);
-    look.lerp(A, 1 - Math.exp(-dt * (G.ride ? 4.5 : 5.5)));
-    camD +=
-      ((place1 ? 68 : RC.on && VIEW.race ? 21 / zoom : (G.ride === 'ship' ? 86 : G.ride ? 68 : 54) * zoomU) - camD) * Math.min(1, dt * 2.5);
+    follow(dt);
+    const own = place1 || (RC.on && VIEW.race), // here the zoom does not count
+      z = own ? 1 : zoomS;
+    if (z !== camZ) camB *= camZ / z;
+    camZ = z;
+    camB += ((place1 ? 68 : own ? 21 / zoom : G.ride === 'ship' ? 86 : G.ride ? 68 : 54) - camB) * soft(2.5, dt);
+    camD = camB * z;
   } else {
     const q = t * 0.05;
     look.set(Math.sin(q) * 30, 0, Math.cos(q) * 24 - 6);
-    camD = 92;
+    camD = camB = 92;
+    camZ = 1;
   }
   $('hud').hidden = dressing || !play || PHOTO.on > 0;
   if (dressing) {
     if (pet) pet.visible = false;
     look.copy(P.p);
-    camD += ((W > 900 ? 6.6 : 8) - camD) * Math.min(1, dt * 7);
+    camD = camB += ((W > 900 ? 6.6 : 8) - camB) * soft(7, dt);
+    camZ = 1;
     P.dir = Math.PI * 0.25 + Math.sin(t * 0.7) * 0.7;
   }
   cam.position.copy(look).addScaledVector(CD, dressing ? camD : clearWay(dt, camD * zoom));
   if (shake > 0) {
     shake -= dt;
     if (!calm) {
-      cam.position.x += Math.sin(t * 91) * shake * 0.7;
-      cam.position.y += Math.cos(t * 77) * shake * 0.7;
+      const k = 0.7 * Math.max(0.2, Math.min(1, camD / 54)); // the same in the picture, near and far
+      cam.position.x += Math.sin(t * 91) * shake * k;
+      cam.position.y += Math.cos(t * 77) * shake * k;
     }
   }
   {
@@ -213,8 +220,9 @@ function draw(dt) {
       cam.updateProjectionMatrix();
     }
   }
-  overGround();
-  cam.lookAt(look.x, look.y + 1 + 1.6 * ss(0.6, 0.2, camE), look.z);
+  overGround(dt);
+  nearCut();
+  cam.lookAt(look.x, look.y + 1 + (1.6 - 1 * closeUp()) * ss(0.6, 0.2, camE), look.z);
   if (dressing) W > 900 ? cam.setViewOffset(W, H, W * 0.2, 0, W, H) : cam.setViewOffset(W, H, 0, H * 0.25, W, H);
   else if (!play && W > 900) cam.setViewOffset(W, H, -W * 0.17, 0, W, H);
   else cam.clearViewOffset();

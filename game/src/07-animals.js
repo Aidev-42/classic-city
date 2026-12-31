@@ -195,6 +195,7 @@ whenIdle(() => (shark = mkShark()));
 const WH1 = { up: 0, blow: 0 };
 function drawWhale(dt) {
   if (shark) drawShark(dt);
+  drawBull(dt);
   if (!whale) return;
   const k = (t * 0.12) % 1,
     a = k * 6.283,

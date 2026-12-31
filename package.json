@@ -1,6 +1,6 @@
 {
   "name": "classic-city",
-  "version": "4.11.0",
+  "version": "4.12.0",
   "description": "A 3D multiplayer city builder in step with Solana Classic, with a real Proof of History chain in every browser and a public notary.",
   "license": "MIT",
   "homepage": "https://classic-city-production.up.railway.app",

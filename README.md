@@ -14,6 +14,7 @@
 - **The city leaderboard.** One number: building levels. A new building counts one, every upgrade counts one more, roads and decoration count nothing. The server counts it, you see your place, who is ahead and by how much, and you can visit every city on the list. No wallet needed, and burning real $SOLC changes nothing. The data is at `/leaderboard.json`.
 - **The slot race.** One lap on Genesis, alone or side by side with others who are online. Everybody has the same kart, the server times every lap, and every week starts a new board.
 - **The Projects District.** Everybody who builds on Solana Classic can have a house on Genesis. Players walk in, read about the project and open its site. The list is one file: [docs/PROJECTS.md](docs/PROJECTS.md).
+- **The Classic Bull.** He stands next to the district, wears sunglasses and laughs. Say hello to him.
 - **The Tower of Days.** Every day Genesis needs one thing. When the players bring enough, the shared tower grows by a floor.
 - **The parcel run.** As soon as your first house stands you get a borrowed kart. Bring the post to your neighbours before the time is up, knock trees down on the way, beat your best.
 - **A chest every day.** Something is buried on your block. The closer you come, the faster it beeps. Twelve finds make a set.

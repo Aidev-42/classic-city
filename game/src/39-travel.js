@@ -143,7 +143,7 @@ function go(k, side = 0, quiet = false, stay = false, then = null) {
 /* the curtain stays until the new place has been drawn a few times, and then the camera comes down to you */
 function arrive(quiet) {
   if (quiet) return void ($('jump').className = '');
-  if (!calm && play) camD = Math.max(camD, 84 * Math.max(0.8, zoomU));
+  if (!calm && play) camB = Math.max(camB, 84);
   let n = 0;
   const wait1 = () => (++n < 4 ? requestAnimationFrame(wait1) : ($('jump').className = ''));
   requestAnimationFrame(wait1);

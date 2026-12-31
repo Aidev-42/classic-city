@@ -391,6 +391,50 @@ try {
   assert.ok(dis.lots >= 6 && /^Enter /.test(dis.door), JSON.stringify(dis));
   assert.ok(dis.links.length > 0 && dis.links.every(l => l === 'https:,_blank,noopener noreferrer'), JSON.stringify(dis.links));
   console.log('ok    the Projects District');
+  // the camera close up: it stops in front of the walker, it never jumps, and it comes back from far away
+  const view = await b.evaluate(() => {
+    const y = __y,
+      dt = 1 / 30,
+      far = () => y.cam.position.distanceTo(y.P.p),
+      run = (n, x, z) => {
+        let most = 0,
+          c = y.cam.position.clone();
+        for (let i = 0; i < n; i++) {
+          y.steer(x, z);
+          y.step(dt);
+          y.draw(dt);
+          most = Math.max(most, y.cam.position.distanceTo(c));
+          c = y.cam.position.clone();
+        }
+        y.steer(0, 0);
+        return most;
+      },
+      wheel = d => document.querySelector('#c').dispatchEvent(new window.WheelEvent('wheel', { deltaY: d }));
+    y.shutAll();
+    y.go(0, 0, true);
+    y.P.p.set(-20, 0, 56);
+    y.setLook(-20, 0, 56);
+    y.zoomU = 1;
+    run(60, 0, 0);
+    const start = far();
+    for (let i = 0; i < 40; i++) wheel(-100);
+    run(120, 0, 0);
+    const near = far(),
+      step = run(60, 1, 0),
+      speed = Math.hypot(y.P.v.x, y.P.v.z);
+    run(20, 0, 0);
+    for (let i = 0; i < 60; i++) wheel(100);
+    run(120, 0, 0);
+    const out = { start, near, step, speed, far: far(), cut: y.cam.near };
+    y.zoomU = 1;
+    run(60, 0, 0);
+    y.go(1, 0, true);
+    return out;
+  });
+  assert.ok(view.near > 2.4 && view.near < 16 && view.near < view.start / 3, JSON.stringify(view));
+  assert.ok(view.step < 1.2 && view.speed > 2 && view.speed < 8, JSON.stringify(view));
+  assert.ok(view.far > view.start && view.far < 130, JSON.stringify(view));
+  console.log('ok    the camera close up');
   // with a mouse the ring for the thumb never shows, also after a click into the world
   assert.equal(
     await b.evaluate(() => {

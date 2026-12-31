@@ -126,6 +126,7 @@ function photoOn() {
   SIT = null;
   Object.assign(PHOTO, { on: 1, e: Math.min(0.5, camE), ph: null, was: [zoomU, camA, ql, aoOn, bloom] });
   zoomU = Math.min(zoomU, 0.9);
+  liftU = 0;
   ql = 0;
   aoOn = bloom = true;
   targets();

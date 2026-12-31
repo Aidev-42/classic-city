@@ -104,6 +104,7 @@ function boxHit(x, z, r) {
   for (const o of old) if (Math.abs(x - o.x) < 2.5 + r && Math.abs(z - o.z) < 2.5 + r) return [o.x, o.z, 2.5];
   for (const p of POI) if (p.k !== 'whale' && Math.abs(x - p.x) < 2.8 + r && Math.abs(z - p.z) < 2.8 + r) return [p.x, p.z, 2.8];
   if (HERE.k === 0 && Math.abs(x - TW.x) < 2.9 + r && Math.abs(z - TW.z) < 2.9 + r) return [TW.x, TW.z, 2.9];
+  if (HERE.k === 0 && Math.abs(x - BULLP.x) < 1 + r && Math.abs(z - BULLP.z) < 1 + r) return [BULLP.x, BULLP.z, 1];
   if (HERE.k === 0 && SE.m && Math.abs(x - SEB.x) < 3.2 + r && Math.abs(z - SEB.z) < 0.3 + r) return [SEB.x, SEB.z, 0.3];
   if (HERE.k === 0 && LC.g && Math.hypot(x - LCP.x, z - LCP.z) < 4.6 + r) return [LCP.x, LCP.z, 2.6];
   if (HERE.k === 0 && window.__server && Math.abs(x - BOARD.x) < 2.6 + r && Math.abs(z - BOARD.z) < 0.3 + r) return [BOARD.x, BOARD.z, 0.3];
