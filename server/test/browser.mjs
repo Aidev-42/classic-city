@@ -115,6 +115,8 @@ const drive = (p, together = false) =>
     }
     y.mv.x = y.mv.y = 0;
     await new Promise(r => setTimeout(r, 800));
+    // on a slow machine the other car may still be on its way
+    for (let i = 0; together && i < 150 && y.RC.heat && y.heatOrder().some(q => !q.ms); i++) await new Promise(r => setTimeout(r, 100));
     const h = together && y.RC.heat && y.heatOrder().map(q => [q.n, q.ms]);
     return h || (y.G.rc ? y.G.rc[1] : document.querySelector('#msg').textContent);
   }, together);
